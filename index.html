@@ -1,1 +1,1323 @@
-PLACEHOLDER
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="description" content="LiveOS – deine persönliche Allzweck-KI.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LiveOS">
+  <link rel="icon" type="image/svg+xml" href="./assets/liveos-icon.svg?v=liveos-ai-v1">
+  <link rel="apple-touch-icon" sizes="192x192" href="./assets/liveos-icon-192.png?v=liveos-ai-v1">
+  <link rel="manifest" href="./manifest.webmanifest?v=liveos-ai-v1">
+  <title>LiveOS</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f5f8;
+      --page-glow-a: rgba(215, 224, 240, .62);
+      --page-glow-b: rgba(231, 225, 238, .47);
+      --glass: rgba(255,255,255,.66);
+      --glass-strong: rgba(255,255,255,.82);
+      --glass-solid: rgba(255,255,255,.94);
+      --glass-soft: rgba(250,251,253,.66);
+      --ink: #172033;
+      --ink-strong: #101827;
+      --muted: #778195;
+      --muted-2: #9ba4b2;
+      --line: rgba(38,51,73,.09);
+      --line-strong: rgba(38,51,73,.14);
+      --accent: #263b5c;
+      --accent-2: #405777;
+      --accent-soft: rgba(44,64,96,.08);
+      --danger: #bd5960;
+      --success: #467864;
+      --shadow: 0 22px 65px rgba(39,51,73,.095), 0 2px 8px rgba(39,51,73,.035);
+      --shadow-soft: 0 8px 26px rgba(39,51,73,.065), 0 1px 3px rgba(39,51,73,.03);
+      --shadow-inset: inset 0 1px 0 rgba(255,255,255,.84);
+      --r-2xl: 28px;
+      --r-xl: 22px;
+      --r-lg: 17px;
+      --r-md: 13px;
+      --sidebar: 286px;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100dvh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 9% 5%, var(--page-glow-a), transparent 31%),
+        radial-gradient(ellipse at 92% 91%, var(--page-glow-b), transparent 32%),
+        linear-gradient(145deg, #f7f8fa 0%, var(--page) 48%, #f1f3f7 100%);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(64,87,119,.24); outline-offset: 2px;
+    }
+    .svg-defs { position:absolute; width:0; height:0; overflow:hidden; }
+    .app-shell { display:flex; gap:15px; min-height:100dvh; padding:14px; }
+    .glass-panel {
+      border:1px solid rgba(255,255,255,.88);
+      background:var(--glass);
+      -webkit-backdrop-filter:blur(26px) saturate(145%);
+      backdrop-filter:blur(26px) saturate(145%);
+      box-shadow:var(--shadow-soft), var(--shadow-inset);
+    }
+    .sidebar {
+      position:relative; z-index:30; display:flex; flex:0 0 var(--sidebar); flex-direction:column;
+      width:var(--sidebar); min-height:calc(100dvh - 28px); padding:18px 15px 14px;
+      border-radius:var(--r-2xl); overflow:hidden;
+    }
+    .brand { display:flex; align-items:center; gap:12px; padding:3px 7px 21px; }
+    .brand-icon {
+      display:block; width:45px; height:45px; flex:0 0 45px; border-radius:14px;
+      filter:drop-shadow(0 7px 12px rgba(15,23,42,.16));
+    }
+    .brand-name { color:var(--ink-strong); font-size:20px; font-weight:790; letter-spacing:-.8px; line-height:1; }
+    .brand-sub { margin-top:5px; color:#8791a0; font-size:9px; font-weight:750; letter-spacing:1.55px; text-transform:uppercase; }
+    .new-chat {
+      display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:46px;
+      border:1px solid rgba(255,255,255,.18); border-radius:14px; color:#fff; cursor:pointer;
+      background:linear-gradient(135deg,#263b5b 0%,#344b6c 100%);
+      box-shadow:0 8px 19px rgba(28,44,69,.19), inset 0 1px 0 rgba(255,255,255,.16);
+      font-size:12px; font-weight:730; transition:transform .16s, filter .16s, box-shadow .16s;
+    }
+    .new-chat:hover { filter:brightness(1.07); box-shadow:0 11px 22px rgba(28,44,69,.22), inset 0 1px 0 rgba(255,255,255,.16); }
+    .new-chat:active { transform:scale(.985); }
+    .new-chat svg { width:17px; height:17px; }
+    .section-label { margin:24px 9px 9px; color:#929baa; font-size:9px; font-weight:820; letter-spacing:1.45px; text-transform:uppercase; }
+    .search-wrap { position:relative; margin:0 1px 8px; }
+    .search-wrap svg { position:absolute; top:50%; left:12px; width:15px; height:15px; color:#929baa; transform:translateY(-50%); pointer-events:none; }
+    .history-search {
+      width:100%; height:39px; padding:0 12px 0 36px; border:1px solid rgba(255,255,255,.76); border-radius:12px;
+      outline:0; color:var(--ink); background:rgba(241,243,247,.7); font-size:11px;
+      box-shadow:inset 0 1px 2px rgba(31,45,68,.025); transition:background .16s,box-shadow .16s,border-color .16s;
+    }
+    .history-search:focus { border-color:rgba(59,79,111,.22); background:rgba(255,255,255,.91); box-shadow:0 0 0 3px rgba(47,66,98,.07); }
+    .history { min-height:0; flex:1; overflow:auto; padding:2px 1px 13px; scrollbar-width:thin; scrollbar-color:rgba(133,145,163,.25) transparent; }
+    .history-group { margin-top:15px; }
+    .history-heading { padding:0 9px 7px; color:#9aa3b0; font-size:9px; font-weight:790; letter-spacing:1px; text-transform:uppercase; }
+    .history-row { display:flex; align-items:center; gap:3px; margin:2px 0; padding:2px; border-radius:12px; transition:background .15s; }
+    .history-row:hover { background:rgba(255,255,255,.54); }
+    .history-row.active { background:rgba(45,64,96,.085); }
+    .history-open { display:flex; align-items:center; gap:9px; min-width:0; flex:1; padding:8px 8px; border:0; border-radius:9px; color:#687488; background:transparent; text-align:left; cursor:pointer; font-size:11px; }
+    .history-open svg { width:14px; height:14px; flex:0 0 auto; color:#98a1af; }
+    .history-open span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .history-row.active .history-open { color:#263b5c; font-weight:720; }
+    .history-row.active .history-open svg { color:#475d7c; }
+    .history-delete { display:grid; width:26px; height:27px; flex:0 0 26px; place-items:center; border:0; border-radius:8px; color:#a0a8b4; background:transparent; cursor:pointer; opacity:0; transition:opacity .15s,color .15s,background .15s; }
+    .history-row:hover .history-delete, .history-delete:focus-visible { opacity:1; }
+    .history-delete:hover { color:var(--danger); background:rgba(189,89,96,.08); }
+    .history-delete svg { width:13px; height:13px; }
+    .history-empty { padding:11px 9px; color:#9aa3b0; font-size:11px; line-height:1.55; }
+    .sidebar-foot { padding-top:11px; border-top:1px solid var(--line); }
+    .sidebar-action { display:flex; align-items:center; gap:10px; width:100%; padding:10px 9px; border:0; border-radius:11px; color:#667287; background:transparent; text-align:left; cursor:pointer; font-size:11px; font-weight:680; transition:background .15s,color .15s; }
+    .sidebar-action:hover { color:var(--ink); background:rgba(255,255,255,.62); }
+    .sidebar-action svg { width:16px; height:16px; }
+    .profile { display:flex; align-items:center; gap:10px; margin-top:8px; padding:12px 8px 3px; border-top:1px solid rgba(38,51,73,.055); }
+    .profile-avatar { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; border:1px solid rgba(255,255,255,.88); border-radius:50%; color:#fff; background:linear-gradient(145deg,#465b78,#1e304b); box-shadow:0 3px 9px rgba(31,46,70,.15); font-size:11px; font-weight:800; }
+    .profile-name { color:#344057; font-size:11px; font-weight:740; }
+    .profile-caption { margin-top:3px; color:#98a1af; font-size:9px; }
+
+    .main {
+      position:relative; display:flex; flex:1; flex-direction:column; min-width:0; min-height:calc(100dvh - 28px);
+      overflow:hidden; border-radius:var(--r-2xl); background:rgba(255,255,255,.48);
+    }
+    .topbar {
+      display:flex; align-items:center; justify-content:space-between; flex:0 0 65px; height:65px; gap:12px;
+      padding:0 26px; border-bottom:1px solid rgba(38,51,73,.07); background:rgba(255,255,255,.36);
+    }
+    .top-left { display:flex; align-items:center; gap:11px; min-width:0; }
+    .mobile-menu { display:none; width:34px; height:34px; place-items:center; border:1px solid transparent; border-radius:10px; color:#657187; background:transparent; cursor:pointer; }
+    .mobile-menu:hover { border-color:var(--line); background:rgba(255,255,255,.7); }
+    .mobile-menu svg { width:18px; height:18px; }
+    .crumb { min-width:0; overflow:hidden; color:#9aa3b0; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+    .crumb strong { color:#46536a; font-weight:730; }
+    .top-right { display:flex; align-items:center; gap:9px; }
+    .top-label { display:inline-flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid rgba(255,255,255,.85); border-radius:999px; color:#798394; background:rgba(255,255,255,.47); font-size:9px; font-weight:720; white-space:nowrap; box-shadow:0 2px 7px rgba(30,44,65,.025); }
+    .top-label svg { width:13px; height:13px; color:#546782; }
+    .top-icon { display:grid; width:35px; height:35px; place-items:center; border:1px solid transparent; border-radius:11px; color:#788395; background:transparent; cursor:pointer; transition:all .15s; }
+    .top-icon:hover { color:#33415a; border-color:var(--line); background:rgba(255,255,255,.75); }
+    .top-icon svg { width:17px; height:17px; }
+    .main-content { display:flex; flex:1; flex-direction:column; width:100%; min-height:0; max-width:1100px; margin:0 auto; padding:27px 43px 23px; }
+    .welcome { display:flex; flex:1; flex-direction:column; justify-content:center; padding:18px 0 26px; text-align:center; animation:welcome-in .55s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes welcome-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .welcome-icon-wrap { position:relative; width:82px; height:82px; margin:0 auto 21px; }
+    .welcome-icon-wrap::before { content:""; position:absolute; inset:-9px; border:1px solid rgba(255,255,255,.82); border-radius:29px; box-shadow:0 0 0 7px rgba(255,255,255,.15); }
+    .welcome-icon { position:relative; display:block; width:82px; height:82px; border-radius:25px; box-shadow:0 14px 31px rgba(17,29,48,.20),0 2px 6px rgba(17,29,48,.12); }
+    .eyebrow { color:#7f8a9b; font-size:9px; font-weight:820; letter-spacing:1.9px; text-transform:uppercase; }
+    .welcome h1 { margin:12px 0 9px; color:#172033; font-size:clamp(29px,4.2vw,42px); font-weight:790; letter-spacing:-1.8px; line-height:1.12; }
+    .welcome-copy { max-width:500px; margin:0 auto; color:#7b8698; font-size:13px; line-height:1.75; }
+    .suggestions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; width:min(100%,740px); margin:30px auto 0; text-align:left; }
+    .suggestion {
+      display:flex; align-items:flex-start; gap:12px; min-height:78px; padding:14px 15px; border:1px solid rgba(255,255,255,.9);
+      border-radius:16px; color:var(--ink); background:rgba(255,255,255,.49); text-align:left; cursor:pointer;
+      box-shadow:0 5px 15px rgba(37,49,71,.035),inset 0 1px 0 rgba(255,255,255,.8);
+      -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+      transition:transform .17s,border-color .17s,box-shadow .17s,background .17s;
+    }
+    .suggestion:hover { transform:translateY(-2px); border-color:rgba(92,105,129,.22); background:rgba(255,255,255,.76); box-shadow:0 10px 23px rgba(37,49,71,.075),inset 0 1px 0 #fff; }
+    .suggestion:active { transform:scale(.99); }
+    .suggestion-icon { display:grid; width:33px; height:33px; flex:0 0 33px; place-items:center; border:1px solid rgba(255,255,255,.9); border-radius:11px; color:#52617a; background:rgba(237,240,245,.78); }
+    .suggestion-icon svg { width:16px; height:16px; }
+    .suggestion-title { display:block; margin:1px 0 4px; color:#344158; font-size:11px; font-weight:760; }
+    .suggestion-copy { display:block; color:#8b95a4; font-size:10px; line-height:1.5; }
+
+    .chat-stream { display:none; flex:1; min-height:0; overflow:auto; padding:3px 7px 20px; scrollbar-width:thin; scrollbar-color:rgba(133,145,163,.28) transparent; }
+    .chat-stream.visible { display:block; }
+    .message { display:flex; gap:12px; margin:15px 0 24px; animation:message-in .24s ease both; }
+    @keyframes message-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .message.user { flex-direction:row-reverse; }
+    .message-avatar { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; margin-top:2px; border:1px solid rgba(255,255,255,.92); border-radius:12px; color:#56647b; background:rgba(255,255,255,.62); box-shadow:0 3px 9px rgba(37,49,71,.055),inset 0 1px 0 #fff; }
+    .message-avatar svg { width:16px; height:16px; }
+    .message-avatar.brand-avatar { padding:0; overflow:hidden; border:0; background:#0f172a; box-shadow:0 3px 9px rgba(15,23,42,.16); }
+    .message-avatar.brand-avatar svg { width:100%; height:100%; }
+    .message-body { min-width:0; max-width:min(79%,740px); }
+    .message.user .message-body { display:flex; flex-direction:column; align-items:flex-end; }
+    .message-meta { display:flex; align-items:center; gap:7px; margin:0 4px 6px; color:#9aa3b0; font-size:9px; font-weight:650; }
+    .message.user .message-meta { justify-content:flex-end; }
+    .message-bubble { padding:13px 15px; border:1px solid rgba(255,255,255,.91); border-radius:5px 17px 17px 17px; color:#354158; background:rgba(255,255,255,.65); box-shadow:0 5px 17px rgba(37,49,71,.045),inset 0 1px 0 rgba(255,255,255,.96); font-size:12px; line-height:1.72; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+    .message.user .message-bubble { border-color:rgba(42,59,86,.12); border-radius:17px 5px 17px 17px; color:#fff; background:linear-gradient(135deg,#314763,#263a56); box-shadow:0 7px 17px rgba(33,49,75,.14),inset 0 1px 0 rgba(255,255,255,.16); }
+    .message-actions { display:flex; justify-content:flex-end; gap:5px; margin:6px 3px 0; }
+    .message-action { display:inline-flex; align-items:center; gap:5px; padding:4px 6px; border:0; border-radius:7px; color:#99a2af; background:transparent; font-size:9px; cursor:pointer; }
+    .message-action:hover { color:#40516c; background:rgba(255,255,255,.55); }
+    .message-action svg { width:12px; height:12px; }
+    .system-note { display:flex; gap:10px; width:min(100% - 46px,700px); margin:13px 0 22px 46px; padding:12px 14px; border:1px solid rgba(255,255,255,.9); border-radius:14px; color:#778195; background:rgba(255,255,255,.43); box-shadow:0 4px 13px rgba(37,49,71,.035),inset 0 1px 0 rgba(255,255,255,.9); font-size:10px; line-height:1.55; }
+    .system-note svg { width:15px; height:15px; flex:0 0 15px; color:#526681; }
+    .day-divider { display:flex; align-items:center; gap:12px; margin:20px 2px; color:#a1a9b5; font-size:9px; font-weight:720; letter-spacing:.9px; text-transform:uppercase; }
+    .day-divider::before,.day-divider::after { content:""; height:1px; flex:1; background:rgba(45,58,80,.075); }
+    .composer-zone { flex:0 0 auto; padding-top:12px; }
+    .composer {
+      padding:12px 13px 10px; border:1px solid rgba(255,255,255,.96); border-radius:20px;
+      background:rgba(255,255,255,.64); box-shadow:0 13px 36px rgba(35,47,70,.075),0 1px 3px rgba(35,47,70,.025),inset 0 1px 0 rgba(255,255,255,.95);
+      -webkit-backdrop-filter:blur(24px) saturate(150%); backdrop-filter:blur(24px) saturate(150%);
+      transition:border-color .16s,box-shadow .16s,background .16s;
+    }
+    .composer:focus-within { border-color:rgba(69,86,115,.25); background:rgba(255,255,255,.79); box-shadow:0 14px 38px rgba(35,47,70,.08),0 0 0 3px rgba(54,73,103,.045),inset 0 1px 0 #fff; }
+    .prompt-input { display:block; width:100%; min-height:46px; max-height:190px; resize:none; padding:5px 6px 8px; border:0; outline:0; color:#29364d; background:transparent; font-size:13px; line-height:1.65; }
+    .prompt-input::placeholder { color:#9da6b4; }
+    .composer-bottom { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:5px; }
+    .composer-hint { display:flex; align-items:center; gap:7px; color:#99a3b1; font-size:9px; }
+    .composer-hint svg { width:13px; height:13px; color:#687992; }
+    .send-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 14px; border:0; border-radius:11px; color:#fff; background:linear-gradient(135deg,#2c425f,#1e304c); box-shadow:0 5px 13px rgba(35,51,77,.18),inset 0 1px 0 rgba(255,255,255,.14); font-size:10px; font-weight:760; cursor:pointer; transition:transform .15s,filter .15s,opacity .15s; }
+    .send-btn:hover { filter:brightness(1.1); }
+    .send-btn:active { transform:scale(.97); }
+    .send-btn:disabled { opacity:.36; cursor:not-allowed; box-shadow:none; }
+    .send-btn svg { width:14px; height:14px; }
+    .composer-footnote { margin:10px auto 0; color:#a0a8b4; font-size:9px; line-height:1.5; text-align:center; }
+
+    .overlay { position:fixed; z-index:80; inset:0; display:none; align-items:center; justify-content:center; padding:17px; background:rgba(24,34,52,.24); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+    .overlay.open { display:flex; }
+    .modal { width:min(100%,510px); max-height:min(90dvh,740px); overflow:auto; padding:23px; border:1px solid rgba(255,255,255,.93); border-radius:24px; background:rgba(250,251,253,.88); -webkit-backdrop-filter:blur(30px) saturate(150%); backdrop-filter:blur(30px) saturate(150%); box-shadow:0 28px 90px rgba(22,34,55,.23),inset 0 1px 0 rgba(255,255,255,.92); animation:welcome-in .2s ease both; }
+    .modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; margin-bottom:19px; }
+    .modal-title { margin:0; color:#1b2639; font-size:21px; font-weight:790; letter-spacing:-.7px; }
+    .modal-subtitle { margin:6px 0 0; color:#838e9e; font-size:11px; line-height:1.6; }
+    .close-btn { display:grid; width:32px; height:32px; flex:0 0 32px; place-items:center; border:1px solid rgba(255,255,255,.9); border-radius:10px; color:#7c8798; background:rgba(240,242,246,.7); cursor:pointer; }
+    .close-btn svg { width:15px; height:15px; }
+    .setting-group { padding:15px 0; border-top:1px solid rgba(38,51,73,.075); }
+    .setting-label { margin-bottom:7px; color:#46536a; font-size:11px; font-weight:760; }
+    .setting-help { margin-top:6px; color:#939dab; font-size:10px; line-height:1.55; }
+    .setting-input,.setting-select { width:100%; height:42px; padding:0 12px; border:1px solid rgba(42,57,81,.10); border-radius:11px; outline:0; color:#3e4c63; background:rgba(255,255,255,.78); font-size:11px; }
+    .setting-row { display:flex; align-items:center; justify-content:space-between; gap:15px; color:#46536a; font-size:11px; }
+    .switch { appearance:none; width:40px; height:23px; flex:0 0 40px; border:0; border-radius:99px; background:#d8dde5; position:relative; cursor:pointer; transition:background .2s; }
+    .switch::after { content:""; position:absolute; top:3px; left:3px; width:17px; height:17px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.16); transition:transform .2s; }
+    .switch:checked { background:#344b6b; }
+    .switch:checked::after { transform:translateX(17px); }
+    .setting-status { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid rgba(255,255,255,.9); border-radius:13px; background:rgba(255,255,255,.56); color:#69758a; font-size:10px; line-height:1.55; }
+    .setting-status svg { width:16px; height:16px; flex:0 0 auto; color:#546781; }
+    .modal-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:15px; }
+    .text-danger { padding:8px 3px; border:0; color:var(--danger); background:transparent; font-size:10px; font-weight:700; cursor:pointer; }
+    .done-btn { height:39px; padding:0 18px; border:0; border-radius:11px; color:#fff; background:#2b405f; font-size:11px; font-weight:750; cursor:pointer; box-shadow:0 5px 13px rgba(35,51,77,.14); }
+    .toast { position:fixed; z-index:100; left:50%; bottom:24px; max-width:calc(100vw - 28px); padding:11px 15px; border:1px solid rgba(255,255,255,.8); border-radius:13px; color:#fff; background:#202d43; box-shadow:var(--shadow); opacity:0; pointer-events:none; transform:translate(-50%,14px); font-size:10px; line-height:1.45; text-align:center; transition:opacity .2s,transform .2s; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .mobile-scrim { display:none; }
+    .compact-chat .message { margin:10px 0 15px; }
+    .compact-chat .message-bubble { padding:10px 12px; }
+
+    @media (min-width:1250px) { .main-content { padding-left:58px; padding-right:58px; } }
+    @media (max-width:920px) {
+      .app-shell { padding:9px; gap:0; }
+      .sidebar { position:fixed; top:9px; bottom:9px; left:9px; width:min(292px,calc(100vw - 54px)); min-height:0; transform:translateX(calc(-100% - 15px)); transition:transform .24s ease; }
+      .sidebar.open { transform:translateX(0); }
+      .mobile-scrim.open { display:block; position:fixed; z-index:29; inset:0; background:rgba(24,34,52,.19); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+      .mobile-menu { display:grid; }
+      .history-delete { opacity:.62; }
+      .main { min-height:calc(100dvh - 18px); }
+      .topbar { padding:0 18px; }
+      .main-content { padding:23px 25px 20px; }
+    }
+    @media (max-width:580px) {
+      .app-shell { padding:0; }
+      .main { min-height:100dvh; border:0; border-radius:0; }
+      .topbar { height:58px; flex-basis:58px; padding:0 12px; }
+      .top-label { padding:6px 8px; font-size:8px; }
+      .top-label svg { width:12px; height:12px; }
+      .top-icon { width:32px; height:32px; }
+      .main-content { padding:15px 14px calc(13px + env(safe-area-inset-bottom)); }
+      .welcome { padding:22px 0 23px; }
+      .welcome-icon-wrap,.welcome-icon { width:70px; height:70px; }
+      .welcome-icon { border-radius:22px; }
+      .welcome h1 { margin-top:11px; font-size:30px; letter-spacing:-1.15px; }
+      .welcome-copy { max-width:340px; font-size:11px; }
+      .suggestions { grid-template-columns:1fr; gap:8px; margin-top:23px; }
+      .suggestion { min-height:63px; padding:11px 12px; }
+      .chat-stream { padding:1px 0 13px; }
+      .message { gap:8px; margin:12px 0 18px; }
+      .message-avatar { width:29px; height:29px; flex-basis:29px; border-radius:10px; }
+      .message-body { max-width:87%; }
+      .message-bubble { padding:10px 12px; font-size:11px; }
+      .system-note { width:calc(100% - 37px); margin-left:37px; font-size:9px; }
+      .composer { border-radius:17px; padding:9px 10px 8px; }
+      .prompt-input { min-height:43px; font-size:13px; }
+      .composer-hint { font-size:8px; }
+      .send-btn { height:34px; padding:0 12px; }
+      .composer-footnote { max-width:320px; font-size:8px; }
+    }
+    /* Typography refinement: clearer, slightly stronger, more comfortable to read. */
+    .brand-sub { font-size:10px; letter-spacing:1.35px; }
+    .new-chat { font-size:13px; font-weight:740; }
+    .section-label,.history-heading { font-size:10px; letter-spacing:1.15px; }
+    .history-search { font-size:12px; font-weight:520; }
+    .history-open { font-size:12px; font-weight:560; }
+    .history-empty { font-size:12px; line-height:1.6; }
+    .sidebar-action { font-size:12px; font-weight:700; }
+    .profile-name { font-size:12px; font-weight:760; }
+    .profile-caption { font-size:10px; }
+    .crumb { font-size:11px; }
+    .top-label { font-size:10px; font-weight:740; }
+    .eyebrow { font-size:10px; letter-spacing:1.55px; }
+    .welcome-copy { font-size:14px; line-height:1.72; }
+    .suggestion-title { font-size:13px; font-weight:820; letter-spacing:-.12px; }
+    .suggestion-copy { color:#778397; font-size:11.5px; font-weight:580; line-height:1.55; }
+    .message-meta { font-size:11px; font-weight:680; }
+    .message-bubble { font-size:14.5px; font-weight:500; line-height:1.68; }
+    .message-action { font-size:10.5px; font-weight:620; }
+    .system-note { font-size:12px; font-weight:520; line-height:1.62; }
+    .day-divider { font-size:10px; }
+    .composer-zone { padding-top:14px; }
+    .composer { padding:13px 15px 12px; border-radius:21px; }
+    .prompt-input { min-height:49px; padding:7px 7px 9px; color:#26354b; font-size:16px; font-weight:520; line-height:1.55; }
+    .prompt-input::placeholder { color:#8793a4; font-weight:500; }
+    .composer-hint { color:#78869a; font-size:10.5px; font-weight:560; }
+    .composer-hint svg { width:14px; height:14px; }
+    .send-btn {
+      min-width:100px; height:42px; padding:0 15px; gap:9px; border-radius:13px;
+      color:#fff; background:#263c5a; box-shadow:0 5px 13px rgba(35,51,77,.16),inset 0 1px 0 rgba(255,255,255,.13);
+      font-size:12.5px; font-weight:760; letter-spacing:.01em;
+    }
+    .send-btn svg { width:17px; height:17px; stroke-width:2.2; }
+    .send-btn:disabled { opacity:1; color:#8a97aa; background:rgba(48,67,94,.12); box-shadow:none; cursor:not-allowed; }
+    .send-btn:not(:disabled):hover { background:#1e324e; filter:none; box-shadow:0 7px 17px rgba(35,51,77,.2); }
+    .composer-footnote { color:#8490a0; font-size:10.5px; font-weight:500; line-height:1.55; }
+    .modal-subtitle { font-size:12px; }
+    .setting-label { font-size:12px; }
+    .setting-help { font-size:11px; }
+    .setting-input,.setting-select { font-size:12.5px; font-weight:520; }
+    .setting-row { font-size:12px; font-weight:520; }
+    .setting-status { font-size:11px; line-height:1.6; }
+    .text-danger { font-size:11px; }
+    .done-btn { font-size:12px; }
+    .toast { font-size:11px; }
+
+    @media (max-width:580px) {
+      .top-label { font-size:9px; }
+      .welcome-copy { font-size:13px; }
+      .suggestion-title { font-size:12.5px; font-weight:820; }
+      .suggestion-copy { font-size:11.5px; font-weight:580; }
+      .message-meta { font-size:10.5px; }
+      .message-bubble { font-size:14px; line-height:1.65; }
+      .system-note { font-size:11.5px; }
+      .prompt-input { min-height:47px; font-size:16px; }
+      .composer-hint { font-size:10px; }
+      .send-btn { min-width:94px; height:42px; padding:0 13px; font-size:12px; }
+      .composer-footnote { max-width:340px; font-size:10px; }
+    }
+
+    /* Final polish: clear controls, stronger shortcut cue, icon-only send action. */
+    .key-hint { color:#53647d; font-weight:820; letter-spacing:.01em; }
+    .composer-hint { font-weight:580; }
+    .send-btn {
+      display:inline-grid; place-items:center; width:43px; min-width:43px; height:43px;
+      flex:0 0 43px; padding:0; border:0; border-radius:14px; gap:0;
+      color:#fff; background:#263c5a;
+      box-shadow:0 5px 13px rgba(35,51,77,.16),inset 0 1px 0 rgba(255,255,255,.13);
+      cursor:pointer; transition:transform .15s,background .15s,box-shadow .15s,opacity .15s;
+    }
+    .send-btn svg { display:block; width:19px; height:19px; stroke-width:1.85; }
+    .send-btn:disabled { opacity:.48; color:#74839a; background:rgba(48,67,94,.13); box-shadow:none; cursor:not-allowed; }
+    .send-btn:not(:disabled):hover { background:#1e324e; box-shadow:0 7px 17px rgba(35,51,77,.2); }
+    .send-btn:active:not(:disabled) { transform:scale(.94); }
+    .sidebar-action svg,.top-icon svg { width:17px; height:17px; stroke-width:1.75; }
+    .sidebar-action { gap:11px; }
+    @media (max-width:580px) {
+      .send-btn { width:42px; min-width:42px; height:42px; flex-basis:42px; border-radius:13px; }
+      .send-btn svg { width:18px; height:18px; }
+      .composer-hint { font-size:10px; }
+      .suggestion-copy { font-size:11.5px; }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; }
+    }
+
+    /* Secure account gate */
+    body.auth-booting .app-shell { visibility:hidden; }
+    .auth-gate {
+      position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+      padding:24px; overflow:auto;
+      background:
+        radial-gradient(ellipse at 14% 12%, rgba(216,225,240,.72), transparent 34%),
+        radial-gradient(ellipse at 89% 84%, rgba(224,220,238,.56), transparent 37%),
+        linear-gradient(145deg,#eef1f6 0%,#f6f7fa 55%,#edf0f5 100%);
+    }
+    .auth-card {
+      width:min(100%,520px); padding:clamp(24px,5vw,42px); border:1px solid rgba(255,255,255,.92);
+      border-radius:30px; background:rgba(255,255,255,.72); box-shadow:0 24px 80px rgba(38,51,75,.12),inset 0 1px 0 #fff;
+      -webkit-backdrop-filter:blur(28px) saturate(155%); backdrop-filter:blur(28px) saturate(155%);
+    }
+    .auth-brand { display:flex; align-items:center; gap:13px; margin-bottom:33px; }
+    .auth-brand-icon { width:52px; height:52px; padding:8px; border-radius:17px; background:#0f172a; box-shadow:0 8px 20px rgba(15,23,42,.16); }
+    .auth-brand-icon svg { width:100%; height:100%; display:block; }
+    .auth-brand-name { color:#1e293b; font-size:20px; font-weight:850; letter-spacing:-.7px; }
+    .auth-brand-sub { margin-top:2px; color:#8490a2; font-size:11px; font-weight:650; letter-spacing:.04em; }
+    .auth-kicker { color:#71809a; font-size:10px; font-weight:850; letter-spacing:.16em; text-transform:uppercase; }
+    .auth-title { margin:9px 0 0; color:#1e293b; font-size:clamp(27px,5vw,35px); font-weight:850; line-height:1.13; letter-spacing:-1.3px; }
+    .auth-copy { max-width:410px; margin:11px 0 24px; color:#748197; font-size:14px; font-weight:520; line-height:1.7; }
+    .auth-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:21px; border:1px solid rgba(226,231,239,.86); border-radius:14px; background:rgba(238,241,246,.8); }
+    .auth-tab { min-height:40px; border:0; border-radius:10px; color:#778399; background:transparent; font:700 12px inherit; font-size:12px; font-weight:730; cursor:pointer; }
+    .auth-tab.active { color:#263750; background:rgba(255,255,255,.95); box-shadow:0 2px 8px rgba(28,42,65,.09); }
+    .auth-fields { display:grid; gap:13px; }
+    .auth-field { display:grid; gap:7px; }
+    .auth-field label { color:#526078; font-size:11px; font-weight:760; }
+    .auth-input { width:100%; height:48px; padding:0 14px; border:1px solid rgba(218,225,235,.95); border-radius:13px; outline:none; color:#233249; background:rgba(255,255,255,.88); font:600 14px inherit; font-size:14px; box-shadow:inset 0 1px 1px rgba(30,45,68,.025); transition:border-color .16s,box-shadow .16s; }
+    .auth-input:focus { border-color:rgba(90,112,148,.55); box-shadow:0 0 0 4px rgba(85,109,149,.09); }
+    .auth-input::placeholder { color:#a0a9b8; font-weight:500; }
+    .auth-primary { width:100%; min-height:49px; margin-top:5px; border:0; border-radius:14px; color:#fff; background:linear-gradient(135deg,#304766,#1d304b); box-shadow:0 8px 18px rgba(39,58,86,.19),inset 0 1px 0 rgba(255,255,255,.17); font-size:13px; font-weight:820; letter-spacing:.01em; cursor:pointer; transition:transform .15s,filter .15s,opacity .15s; }
+    .auth-primary:hover:not(:disabled) { filter:brightness(1.07); transform:translateY(-1px); }
+    .auth-primary:disabled { opacity:.55; cursor:wait; }
+    .auth-message { display:none; margin:14px 0 0; padding:11px 13px; border:1px solid #dfe7f1; border-radius:12px; color:#51647f; background:rgba(243,247,252,.9); font-size:11px; font-weight:620; line-height:1.6; }
+    .auth-message.show { display:block; }
+    .auth-message.error { border-color:#f1d8d6; color:#a34543; background:#fff6f5; }
+    .auth-message.success { border-color:#d6e8df; color:#3e7259; background:#f4fbf7; }
+    .auth-links { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+    .auth-link { padding:5px 0; border:0; color:#64758e; background:transparent; font-size:11px; font-weight:720; cursor:pointer; }
+    .auth-link:hover { color:#243c5d; text-decoration:underline; text-underline-offset:3px; }
+    .auth-privacy { display:flex; gap:9px; align-items:flex-start; margin-top:24px; padding-top:18px; border-top:1px solid rgba(109,126,151,.14); color:#8a95a6; font-size:10px; line-height:1.65; }
+    .auth-privacy svg { width:15px; height:15px; flex:0 0 15px; margin-top:1px; color:#71839e; }
+    .auth-loading { display:flex; align-items:center; justify-content:center; gap:10px; min-height:180px; color:#7b8799; font-size:12px; font-weight:650; }
+    .auth-spinner { width:17px; height:17px; border:2px solid rgba(73,95,129,.2); border-top-color:#415b7d; border-radius:50%; animation:authSpin .7s linear infinite; }
+    @keyframes authSpin { to { transform:rotate(360deg); } }
+    .profile-caption { max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .account-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 13px; border:1px solid rgba(222,228,237,.85); border-radius:13px; background:rgba(247,249,252,.76); }
+    .account-email { min-width:0; color:#58677e; font-size:11px; font-weight:700; overflow-wrap:anywhere; }
+    .signout-btn { flex:0 0 auto; padding:8px 11px; border:1px solid rgba(205,214,226,.9); border-radius:10px; color:#58677e; background:#fff; font-size:10px; font-weight:780; cursor:pointer; }
+    .signout-btn:hover { color:#a34543; border-color:#e8c9c6; background:#fff9f8; }
+    .typing-indicator { display:flex; align-items:center; gap:10px; margin:14px 0 20px 38px; color:#65748b; font-size:12px; font-weight:700; }
+    .typing-dots { position:relative; display:block; width:36px; height:36px; flex:0 0 36px; padding:0; border:1px solid rgba(255,255,255,.96); border-radius:50%; background:rgba(255,255,255,.76); box-shadow:0 5px 15px rgba(35,47,70,.07),inset 0 1px 0 #fff; }
+    .typing-dots::after { content:""; position:absolute; inset:6px; border:1px solid rgba(91,110,139,.10); border-radius:50%; }
+    .typing-dots i { position:absolute; z-index:1; top:15px; left:15px; display:block; width:6px; height:6px; border-radius:50%; background:#425a7a; transform:rotate(0deg) translateX(10px); animation:typingOrbit 1.35s cubic-bezier(.55,.08,.35,.92) infinite; }
+    .typing-dots i:nth-child(2) { animation-delay:-.45s; background:#71839e; }
+    .typing-dots i:nth-child(3) { animation-delay:-.9s; background:#a6b1c0; }
+    @keyframes typingOrbit { 0% { opacity:.48; transform:rotate(0deg) translateX(10px) scale(.8); } 50% { opacity:1; transform:rotate(180deg) translateX(10px) scale(1.05); } 100% { opacity:.48; transform:rotate(360deg) translateX(10px) scale(.8); } }
+    @media (prefers-reduced-motion:reduce) { .typing-dots i { animation:none; } }
+    .source-list { display:grid; gap:7px; margin:10px 2px 2px; padding:11px 12px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.50); box-shadow:0 4px 13px rgba(37,49,71,.035),inset 0 1px 0 rgba(255,255,255,.84); }
+    .source-heading { display:flex; align-items:center; gap:7px; color:#596982; font-size:10px; font-weight:820; letter-spacing:.06em; text-transform:uppercase; }
+    .source-heading svg { width:13px; height:13px; }
+    .source-links { display:grid; gap:5px; }
+    .source-link { display:flex; align-items:center; gap:8px; min-width:0; padding:5px 6px; border-radius:8px; color:#526680; text-decoration:none; transition:background .15s,color .15s; }
+    .source-link:hover { color:#263b5c; background:rgba(226,233,243,.58); }
+    .source-link svg { width:13px; height:13px; flex:0 0 13px; opacity:.72; }
+    .source-link span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:680; }
+    .source-query { margin-top:2px; color:#8793a4; font-size:9.5px; line-height:1.55; }
+    .trust-notes { display:grid; gap:3px; margin:9px auto 0; max-width:620px; color:#7d899a; font-size:10px; line-height:1.55; text-align:center; }
+    .trust-notes strong { color:#58677e; font-weight:780; }
+    @media (max-width:580px) {
+      .auth-gate { align-items:flex-start; padding:16px; }
+      .auth-card { margin:auto 0; padding:23px 20px; border-radius:24px; }
+      .auth-brand { margin-bottom:27px; }
+      .auth-title { font-size:29px; }
+      .auth-copy { margin-bottom:21px; font-size:13px; }
+      .auth-privacy { margin-top:20px; }
+    }
+  </style>
+</head>
+<body class="auth-booting">
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="liveos-app-icon" viewBox="0 0 1600 1600">
+      <rect width="1600" height="1600" fill="#0F172A"/>
+      <path fill="#fff" fill-rule="evenodd" d="M 623,330 L589,361 L572,384 L555,420 L549,446 L501,466 L473,485 L445,513 L423,545 L406,585 L398,622 L398,663 L402,687 L413,721 L392,744 L374,772 L363,796 L354,828 L350,864 L351,886 L364,942 L376,968 L395,997 L425,1029 L443,1042 L444,1067 L453,1106 L464,1134 L483,1167 L502,1191 L524,1212 L554,1234 L580,1248 L615,1261 L643,1267 L711,1268 L738,1263 L781,1248 L804,1236 L842,1208 L866,1183 L890,1148 L907,1111 L914,1084 L918,1081 L1166,1081 L1188,1090 L1197,1100 L1202,1117 L1184,1139 L1176,1168 L1180,1197 L1191,1217 L1216,1238 L1238,1245 L1263,1244 L1290,1232 L1305,1218 L1315,1202 L1321,1177 L1319,1156 L1311,1136 L1293,1116 L1288,1084 L1276,1057 L1264,1040 L1237,1016 L1210,1002 L1176,994 L920,993 L921,866 L1007,865 L1024,881 L1040,890 L1062,895 L1079,894 L1100,887 L1121,871 L1134,851 L1139,833 L1138,806 L1127,781 L1108,762 L1087,752 L1056,750 L1044,753 L1024,763 L1008,778 L921,778 L921,649 L1199,649 L1211,662 L1229,673 L1247,678 L1267,678 L1283,674 L1303,663 L1324,637 L1331,609 L1327,582 L1312,557 L1282,537 L1264,533 L1236,536 L1217,545 L1200,561 L1103,559 L1103,475 L1110,451 L1120,440 L1131,447 L1152,453 L1175,452 L1199,443 L1212,433 L1227,412 L1234,384 L1231,359 L1220,338 L1195,316 L1169,308 L1144,310 L1118,322 L1105,334 L1094,351 L1071,364 L1053,380 L1036,401 L1024,423 L1013,466 L1013,559 L921,561 L919,457 L911,423 L887,376 L873,358 L847,334 L803,309 L774,300 L747,296 L718,296 L682,302 L659,310 Z M 738,387 L768,394 L792,408 L808,425 L820,448 L825,469 L824,663 L813,698 L792,731 L774,749 L752,764 L698,786 L683,805 L680,830 L688,849 L702,862 L717,868 L735,868 L773,856 L825,827 L825,1048 L822,1067 L806,1106 L795,1122 L773,1144 L753,1158 L716,1173 L689,1177 L660,1176 L622,1165 L591,1146 L564,1119 L546,1087 L547,1083 L599,1085 L624,1077 L636,1065 L643,1049 L644,1037 L640,1020 L628,1005 L611,996 L546,992 L519,982 L494,966 L468,939 L454,914 L446,887 L445,857 L453,824 L469,795 L493,771 L529,749 L538,738 L544,722 L544,708 L536,689 L523,677 L513,672 L497,670 L494,666 L493,628 L499,604 L508,586 L532,557 L557,541 L561,543 L575,567 L596,581 L620,582 L643,570 L651,560 L657,544 L655,520 L645,502 L640,482 L642,456 L650,435 L660,420 L687,398 L712,389 Z"/>
+    </symbol>
+  </svg>
+
+  <div class="auth-gate" id="authGate" aria-label="Bei LiveOS anmelden">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
+        <div><div class="auth-brand-name">LiveOS</div><div class="auth-brand-sub">Deine persönliche KI</div></div>
+      </div>
+      <div id="authLoading" class="auth-loading"><span class="auth-spinner" aria-hidden="true"></span><span>LiveOS wird sicher gestartet …</span></div>
+      <div id="authFormWrap" hidden>
+        <div class="auth-kicker">DEIN PERSÖNLICHER KI-RAUM</div>
+        <h1 class="auth-title" id="authTitle">Willkommen zurück.</h1>
+        <p class="auth-copy" id="authCopy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
+        <div class="auth-tabs" id="authTabs">
+          <button class="auth-tab active" type="button" data-auth-mode="signin">Anmelden</button>
+          <button class="auth-tab" type="button" data-auth-mode="signup">Konto erstellen</button>
+        </div>
+        <form class="auth-fields" id="authForm" novalidate>
+          <div class="auth-field" id="authNameGroup" hidden>
+            <label for="authName">Dein Name</label>
+            <input class="auth-input" id="authName" name="name" type="text" autocomplete="name" maxlength="50" placeholder="Wie sollen wir dich nennen?">
+          </div>
+          <div class="auth-field" id="authEmailGroup">
+            <label for="authEmail">E-Mail-Adresse</label>
+            <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
+          </div>
+          <div class="auth-field" id="authPasswordGroup">
+            <label for="authPassword" id="authPasswordLabel">Passwort</label>
+            <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen" required>
+          </div>
+          <div class="auth-field" id="authConfirmGroup" hidden>
+            <label for="authConfirm">Passwort wiederholen</label>
+            <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Passwort erneut eingeben">
+          </div>
+          <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+          <button class="auth-primary" id="authSubmit" type="submit">Anmelden</button>
+        </form>
+        <div class="auth-links" id="authLinks">
+          <button class="auth-link" id="forgotPasswordBtn" type="button">Passwort vergessen?</button>
+          <button class="auth-link" id="backToSignInBtn" type="button" hidden>Zur Anmeldung</button>
+        </div>
+      </div>
+      <div class="auth-privacy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <span>Deine Unterhaltungen werden deinem Konto zugeordnet und geschützt gespeichert. Für Antworten werden deine Nachrichten an Google Gemini übermittelt. Dein Gemini-Schlüssel bleibt ausschließlich auf dem Server.</span>
+      </div>
+    </section>
+  </div>
+  <div class="app-shell">
+    <aside class="sidebar glass-panel" id="sidebar" aria-label="LiveOS Navigation">
+      <div class="brand">
+        <svg class="brand-icon" role="img" aria-label="LiveOS Icon"><use href="#liveos-app-icon"></use></svg>
+        <div><div class="brand-name">LiveOS</div><div class="brand-sub">Deine persönliche KI</div></div>
+      </div>
+      <button class="new-chat" id="newChatBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Neue Unterhaltung
+      </button>
+      <div class="section-label">Deine Unterhaltungen</div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m16.2 16.2 4 4"/></svg>
+        <input id="historySearch" class="history-search" type="search" placeholder="Chats durchsuchen …" aria-label="Unterhaltungen durchsuchen">
+      </div>
+      <div class="history" id="historyList" aria-live="polite"></div>
+      <div class="sidebar-foot">
+        <button class="sidebar-action" id="openSettingsBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
+          Einstellungen
+        </button>
+        <button class="sidebar-action" id="exportChatsBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg>
+          Unterhaltungen exportieren
+        </button>
+        <div class="profile">
+          <div class="profile-avatar" id="profileAvatar">L</div>
+          <div><div class="profile-name" id="profileName">Mein LiveOS</div><div class="profile-caption" id="profileEmail">Angemeldet</div></div>
+        </div>
+      </div>
+    </aside>
+    <div class="mobile-scrim" id="mobileScrim"></div>
+
+    <main class="main glass-panel">
+      <header class="topbar">
+        <div class="top-left">
+          <button class="mobile-menu" id="mobileMenuBtn" type="button" aria-label="Menü öffnen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="crumb">LiveOS <span style="padding:0 7px;color:#c0c7d2">/</span><strong id="topTitle">Neue Unterhaltung</strong></div>
+        </div>
+        <div class="top-right">
+          <div class="top-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="7" opacity=".55"/></svg>Deine persönliche KI</div>
+          <button class="top-icon" id="topSettingsBtn" type="button" title="Einstellungen öffnen" aria-label="Einstellungen öffnen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="main-content" aria-label="Unterhaltung">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon-wrap"><svg class="welcome-icon" role="img" aria-label="LiveOS Icon"><use href="#liveos-app-icon"></use></svg></div>
+          <div class="eyebrow">DEIN RAUM FÜR IDEEN & LÖSUNGEN</div>
+          <h1 id="welcomeTitle">Womit kann ich dir helfen?</h1>
+          <p class="welcome-copy">Von der ersten Idee bis zur fertigen Lösung. Entwickle Projekte, stelle Fragen, löse Probleme und denke gemeinsam mit LiveOS weiter.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Hilf mir, eine moderne App zu planen. Lass uns die Idee strukturieren und die wichtigsten Funktionen festlegen.">
+              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/></svg></span>
+              <span><span class="suggestion-title">Ein Projekt entwickeln</span><span class="suggestion-copy">Ideen strukturieren und Schritt für Schritt umsetzen</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Erkläre mir ein schwieriges Thema verständlich und mit einem einfachen Beispiel.">
+              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.6 1.3c-.8 1-2.2 1.2-2.2 2.8M12 17h.01"/></svg></span>
+              <span><span class="suggestion-title">Etwas verstehen</span><span class="suggestion-copy">Komplexe Themen einfach erklärt bekommen</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Ich möchte eine Web-App programmieren. Hilf mir, eine saubere technische Lösung zu planen und anschließend den Code zu erstellen.">
+              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="m7 9 2.5 2.5L7 14m5.5 0H16"/></svg></span>
+              <span><span class="suggestion-title">Code schreiben</span><span class="suggestion-copy">Webseiten, Tools und eigene Apps entwickeln</span></span>
+            </button>
+            <button class="suggestion" data-prompt="Hilf mir beim Brainstorming. Entwickle mit mir mehrere kreative Ideen und bewerte ihre Vor- und Nachteile.">
+              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M8 14c-1.3-1-2-2.5-2-4a6 6 0 1 1 12 0c0 1.5-.7 3-2 4-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"/></svg></span>
+              <span><span class="suggestion-title">Neue Ideen finden</span><span class="suggestion-copy">Kreative Ansätze entwickeln und verbessern</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="chat-stream" id="chatStream" aria-live="polite"></div>
+        <div class="composer-zone">
+          <form class="composer" id="composerForm" autocomplete="off">
+            <textarea class="prompt-input" id="promptInput" rows="1" placeholder="Schreibe eine Nachricht an LiveOS …" aria-label="Nachricht an LiveOS"></textarea>
+            <div class="composer-bottom">
+              <div class="composer-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/></svg><span>Enter zum Senden · <strong class="key-hint">Shift + Enter</strong> für Zeilenumbruch</span></div>
+              <button class="send-btn" id="sendBtn" type="submit" aria-label="Senden" title="Senden" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.15 3.35 13.55 19.7a1.05 1.05 0 0 1-1.9.08L9 13.55l-6.23-2.7a1.05 1.05 0 0 1 .08-1.9l16.35-6.6a1.05 1.05 0 0 1 .95.95Z"/><path d="m9 13.55 8.55-8.55"/></svg></button>
+            </div>
+          </form>
+          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Deine Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Bei Web-Recherchen zeigt LiveOS verfügbare Quellen direkt unter der Antwort.</span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section class="modal">
+      <div class="modal-head">
+        <div><h2 class="modal-title" id="settingsTitle">Einstellungen</h2><p class="modal-subtitle">Passe LiveOS und deinen persönlichen Arbeitsbereich an.</p></div>
+        <button class="close-btn" id="closeSettingsBtn" type="button" aria-label="Einstellungen schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="setting-group">
+        <div class="setting-label">Dein LiveOS-Konto</div>
+        <div class="account-row"><span class="account-email" id="accountEmailSetting">–</span><button class="signout-btn" id="signOutBtn" type="button">Abmelden</button></div>
+        <div class="setting-help">Deine Unterhaltungen liegen in deinem privaten Konto und sind nach der Anmeldung auch auf anderen Geräten verfügbar.</div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-label">Wie soll LiveOS dich ansprechen?</div>
+        <input class="setting-input" id="displayNameInput" type="text" maxlength="32" placeholder="Dein Anzeigename">
+        <div class="setting-help">Dein Anzeigename wird mit deinem LiveOS-Konto synchronisiert.</div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-label">Antwortstil</div>
+        <select class="setting-select" id="replyStyle"><option value="balanced">Ausgewogen</option><option value="direct">Direkt und knapp</option><option value="detailed">Ausführlich und erklärend</option><option value="creative">Kreativ und locker</option></select>
+        <div class="setting-help">LiveOS berücksichtigt diesen Stil bei neuen Antworten.</div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-row"><span>Komfortable kompakte Chatansicht</span><input class="switch" id="compactToggle" type="checkbox" aria-label="Kompakte Chatansicht aktivieren"></div>
+        <div class="setting-help">Zeigt Nachrichten etwas dichter an, ohne die Lesbarkeit zu verlieren.</div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-row"><span>Lokale Chat-Kopie auf diesem Gerät speichern</span><input class="switch" id="saveHistoryToggle" type="checkbox" aria-label="Chatverlauf speichern"></div>
+        <div class="setting-help">Deine Chats bleiben in deinem LiveOS-Konto gespeichert. Diese Option steuert nur die zusätzliche Kopie im aktuellen Browser.</div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-label">KI-Verbindung</div>
+        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>Gemini 4 Hydrogen und Google Search sind in der geschützten Serverfunktion eingerichtet. Der API-Schlüssel bleibt ausschließlich in Supabase Secrets und wird nie an den Browser ausgeliefert.</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="text-danger" id="clearChatsBtn" type="button">Alle Unterhaltungen löschen</button>
+        <button class="done-btn" id="doneSettingsBtn" type="button">Änderungen speichern</button>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
+      const CHAT_TABLE = 'liveos_ai_conversations';
+      const LEGACY_STORAGE_KEY = 'liveos-conversations-v1';
+      const CACHE_PREFIX = 'liveos-conversations-v2:';
+      const SETTINGS_KEY = 'liveos-preferences-v1';
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const supabase = window.supabase?.createClient
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+          })
+        : null;
+
+      const sidebar = $('#sidebar');
+      const mobileScrim = $('#mobileScrim');
+      const welcome = $('#welcome');
+      const chatStream = $('#chatStream');
+      const promptInput = $('#promptInput');
+      const sendBtn = $('#sendBtn');
+      const composerForm = $('#composerForm');
+      const topTitle = $('#topTitle');
+      const historyList = $('#historyList');
+      const toast = $('#toast');
+      const settingsOverlay = $('#settingsOverlay');
+      const authGate = $('#authGate');
+      const authForm = $('#authForm');
+      let chats = [];
+      let activeChatId = null;
+      let currentUser = null;
+      let preferences = loadPreferences();
+      let toastTimer = null;
+      let authMode = 'signin';
+      let authBusy = false;
+      let chatBusy = false;
+      let loadingUserId = null;
+      let localCacheKey = null;
+
+      const icons = {
+        chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg>',
+        code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-1-12-4 16"/></svg>',
+        user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg>'
+      };
+
+      function safeParse(value, fallback) {
+        try { const parsed = JSON.parse(value); return parsed ?? fallback; } catch { return fallback; }
+      }
+      function readStorage(key) {
+        try { return window.localStorage.getItem(key); } catch { return null; }
+      }
+      function writeStorage(key, value) {
+        try { window.localStorage.setItem(key, value); return true; } catch { return false; }
+      }
+      function makeId() {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+      }
+      function loadPreferences() {
+        const value = safeParse(readStorage(SETTINGS_KEY), {});
+        return {
+          displayName: typeof value.displayName === 'string' ? value.displayName.slice(0, 50) : '',
+          replyStyle: ['balanced','direct','detailed','creative'].includes(value.replyStyle) ? value.replyStyle : 'balanced',
+          compact: value.compact === true,
+          saveHistory: value.saveHistory !== false
+        };
+      }
+      function persistPreferences() { return writeStorage(SETTINGS_KEY, JSON.stringify(preferences)); }
+      function cleanMessages(messages) {
+        if (!Array.isArray(messages)) return [];
+        return messages.filter(message => message && ['user','assistant','system'].includes(message.role) && typeof message.text === 'string')
+          .slice(-240).map(message => {
+            const citations = Array.isArray(message.citations) ? message.citations.slice(0, 16).map(source => {
+              try {
+                const parsed = new URL(String(source?.url || ''));
+                if (!['https:','http:'].includes(parsed.protocol)) return null;
+                return { title: String(source.title || parsed.hostname).slice(0, 180), url: parsed.href };
+              } catch { return null; }
+            }).filter(Boolean) : [];
+            const searchQueries = Array.isArray(message.searchQueries)
+              ? message.searchQueries.slice(0, 8).map(value => String(value).slice(0, 180)).filter(Boolean)
+              : [];
+            return {
+              role: message.role,
+              text: message.text.slice(0, 50000),
+              time: typeof message.time === 'string' ? message.time : '',
+              citations,
+              searchQueries
+            };
+          });
+      }
+      function normalizeChat(row) {
+        const created = row.created_at ? Date.parse(row.created_at) : (Number(row.createdAt) || Date.now());
+        const updated = row.updated_at ? Date.parse(row.updated_at) : (Number(row.updatedAt) || created);
+        return {
+          id: String(row.id || makeId()),
+          title: typeof row.title === 'string' ? row.title.slice(0, 120) : 'Neue Unterhaltung',
+          createdAt: Number.isFinite(created) ? created : Date.now(),
+          updatedAt: Number.isFinite(updated) ? updated : Date.now(),
+          messages: cleanMessages(row.messages),
+          geminiInteractionId: typeof row.gemini_interaction_id === 'string' ? row.gemini_interaction_id : (row.geminiInteractionId || null),
+          pending: false
+        };
+      }
+      function cacheKey(userId) { return `${CACHE_PREFIX}${userId}`; }
+      function persistLocalCache() {
+        if (!currentUser || !preferences.saveHistory) {
+          if (localCacheKey) { try { localStorage.removeItem(localCacheKey); } catch {} }
+          return false;
+        }
+        localCacheKey = cacheKey(currentUser.id);
+        const saved = writeStorage(localCacheKey, JSON.stringify(chats.slice(0,100)));
+        return saved;
+      }
+      function loadCachedChats(userId) {
+        const key = cacheKey(userId);
+        const parsed = safeParse(readStorage(key), []);
+        return Array.isArray(parsed) ? parsed.map(normalizeChat) : [];
+      }
+      function loadLegacyChats() {
+        const parsed = safeParse(readStorage(LEGACY_STORAGE_KEY), []);
+        return Array.isArray(parsed) ? parsed.map(normalizeChat).filter(chat => chat.messages.length) : [];
+      }
+      function getRedirectUrl() {
+        if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
+          return `${window.location.origin}${window.location.pathname}`;
+        }
+        return 'https://liveos-smart.github.io/LiveOS/';
+      }
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 3400);
+      }
+      function timeNow(timestamp = Date.now()) {
+        return new Intl.DateTimeFormat('de-DE', { hour:'2-digit', minute:'2-digit' }).format(new Date(timestamp));
+      }
+      function startOfDay(time) { const date = new Date(time); date.setHours(0,0,0,0); return date.getTime(); }
+      function groupLabel(timestamp) {
+        const days = Math.floor((startOfDay(Date.now()) - startOfDay(timestamp)) / 86400000);
+        if (days <= 0) return 'Heute';
+        if (days === 1) return 'Gestern';
+        if (days < 7) return 'Letzte 7 Tage';
+        return 'Älter';
+      }
+      function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+      }
+
+      function setAuthMessage(text, kind = 'info') {
+        const box = $('#authMessage');
+        box.textContent = text;
+        box.className = `auth-message show ${kind}`;
+      }
+      function clearAuthMessage() {
+        const box = $('#authMessage');
+        box.textContent = '';
+        box.className = 'auth-message';
+      }
+      function setAuthMode(mode) {
+        authMode = mode;
+        clearAuthMessage();
+        const isSignIn = mode === 'signin';
+        const isSignUp = mode === 'signup';
+        const isForgot = mode === 'forgot';
+        const isRecovery = mode === 'recovery';
+        $('#authTabs').hidden = !(isSignIn || isSignUp);
+        $$('.auth-tab').forEach(button => button.classList.toggle('active', button.dataset.authMode === mode));
+        $('#authNameGroup').hidden = !isSignUp;
+        $('#authEmailGroup').hidden = isRecovery;
+        $('#authPasswordGroup').hidden = isForgot;
+        $('#authConfirmGroup').hidden = !(isSignUp || isRecovery);
+        $('#authPasswordLabel').textContent = isRecovery ? 'Neues Passwort' : 'Passwort';
+        $('#authPassword').autocomplete = isSignUp || isRecovery ? 'new-password' : 'current-password';
+        $('#authTitle').textContent = isSignUp ? 'Dein LiveOS beginnt hier.' : isForgot ? 'Passwort zurücksetzen.' : isRecovery ? 'Neues Passwort festlegen.' : 'Willkommen zurück.';
+        $('#authCopy').textContent = isSignUp
+          ? 'Erstelle dein persönliches Konto. Deine Unterhaltungen bleiben sicher deinem Zugang zugeordnet.'
+          : isForgot
+            ? 'Wir senden dir einen Link, mit dem du ein neues Passwort festlegen kannst.'
+            : isRecovery
+              ? 'Wähle ein neues Passwort für dein LiveOS-Konto.'
+              : 'Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.';
+        $('#authSubmit').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Reset-Link senden' : isRecovery ? 'Passwort speichern' : 'Anmelden';
+        $('#forgotPasswordBtn').hidden = !(isSignIn);
+        $('#backToSignInBtn').hidden = !(isForgot || isRecovery);
+        $('#authPassword').required = !(isForgot);
+        $('#authConfirm').required = isSignUp || isRecovery;
+      }
+      function showAuthGate() {
+        document.body.classList.remove('app-authenticated');
+        document.body.classList.add('auth-booting');
+        $('#authLoading').hidden = true;
+        $('#authFormWrap').hidden = false;
+        authGate.style.display = 'flex';
+      }
+      function showApp() {
+        document.body.classList.remove('auth-booting');
+        document.body.classList.add('app-authenticated');
+        authGate.style.display = 'none';
+      }
+      function translateAuthError(error) {
+        const message = String(error?.message || error || '').toLowerCase();
+        if (message.includes('invalid login credentials')) return 'E-Mail-Adresse oder Passwort ist nicht korrekt.';
+        if (message.includes('email not confirmed')) return 'Bitte bestätige zuerst deine E-Mail-Adresse über den Link in deinem Postfach.';
+        if (message.includes('user already registered')) return 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich stattdessen an.';
+        if (message.includes('password should be at least') || message.includes('weak password')) return 'Bitte wähle ein stärkeres Passwort mit mindestens 8 Zeichen.';
+        if (message.includes('rate limit') || message.includes('too many requests')) return 'Zu viele Versuche in kurzer Zeit. Warte kurz und versuche es erneut.';
+        if (message.includes('redirect') || message.includes('callback')) return 'Die Rücksprungadresse ist in Supabase noch nicht freigegeben. Ergänze die LiveOS-Adresse unter Authentication → URL Configuration.';
+        if (message.includes('failed to fetch') || message.includes('network')) return 'Supabase ist gerade nicht erreichbar. Prüfe deine Internetverbindung und lade LiveOS erneut.';
+        return error?.message || 'Das hat leider nicht funktioniert. Bitte versuche es erneut.';
+      }
+      async function submitAuth(event) {
+        event.preventDefault();
+        if (authBusy || !supabase) return;
+        const email = $('#authEmail').value.trim().toLowerCase();
+        const password = $('#authPassword').value;
+        const name = $('#authName').value.trim();
+        const confirmation = $('#authConfirm').value;
+        if (['signin','signup','forgot'].includes(authMode) && !email) { setAuthMessage('Bitte gib deine E-Mail-Adresse ein.', 'error'); return; }
+        if (authMode === 'signup' && !name) { setAuthMessage('Bitte gib deinen Anzeigenamen ein.', 'error'); return; }
+        if (authMode === 'signup' || authMode === 'recovery') {
+          if (password.length < 8) { setAuthMessage('Bitte verwende mindestens 8 Zeichen für dein Passwort.', 'error'); return; }
+          if (password !== confirmation) { setAuthMessage('Die beiden Passwörter stimmen nicht überein.', 'error'); return; }
+        }
+        authBusy = true;
+        $('#authSubmit').disabled = true;
+        $('#authSubmit').textContent = 'Einen Moment …';
+        clearAuthMessage();
+        try {
+          if (authMode === 'signup') {
+            const { data, error } = await supabase.auth.signUp({
+              email, password,
+              options: { data: { display_name: name }, emailRedirectTo: getRedirectUrl() }
+            });
+            if (error) throw error;
+            if (data.session) {
+              preferences.displayName = name;
+              persistPreferences();
+              await activateUser(data.session.user, true);
+            } else {
+              setAuthMode('signin');
+              $('#authEmail').value = email;
+              setAuthMessage('Fast geschafft! Öffne die Bestätigungs-E-Mail von Supabase und klicke auf den Link. Danach kannst du dich hier anmelden.', 'success');
+            }
+          } else if (authMode === 'signin') {
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            await activateUser(data.user || data.session?.user, true);
+          } else if (authMode === 'forgot') {
+            const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: getRedirectUrl() });
+            if (error) throw error;
+            setAuthMessage('Falls ein Konto zu dieser Adresse gehört, erhältst du eine E-Mail mit einem Link zum Zurücksetzen des Passworts.', 'success');
+          } else if (authMode === 'recovery') {
+            const { data, error } = await supabase.auth.updateUser({ password });
+            if (error) throw error;
+            setAuthMessage('Dein Passwort wurde geändert. LiveOS wird geöffnet …', 'success');
+            await activateUser(data.user || currentUser, true);
+          }
+        } catch (error) {
+          setAuthMessage(translateAuthError(error), 'error');
+        } finally {
+          authBusy = false;
+          $('#authSubmit').disabled = false;
+          $('#authSubmit').textContent = authMode === 'signup' ? 'Konto erstellen' : authMode === 'forgot' ? 'Reset-Link senden' : authMode === 'recovery' ? 'Passwort speichern' : 'Anmelden';
+        }
+      }
+
+      function profileDisplayName() {
+        const metaName = currentUser?.user_metadata?.display_name;
+        return preferences.displayName.trim() || (typeof metaName === 'string' ? metaName.trim() : '') || currentUser?.email?.split('@')[0] || 'Mein LiveOS';
+      }
+      function renderProfile() {
+        const name = profileDisplayName();
+        $('#profileName').textContent = name;
+        $('#profileAvatar').textContent = [...name][0]?.toLocaleUpperCase('de-DE') || 'L';
+        $('#profileEmail').textContent = currentUser?.email || 'Angemeldet';
+        $('#accountEmailSetting').textContent = currentUser?.email || '–';
+      }
+      function renderHistory(query = $('#historySearch').value) {
+        const normalized = query.trim().toLocaleLowerCase('de-DE');
+        const filtered = [...chats].sort((a,b) => b.updatedAt - a.updatedAt).filter(chat => chat.title.toLocaleLowerCase('de-DE').includes(normalized));
+        const order = ['Heute','Gestern','Letzte 7 Tage','Älter'];
+        const grouped = new Map(order.map(key => [key, []]));
+        filtered.forEach(chat => grouped.get(groupLabel(chat.updatedAt)).push(chat));
+        const html = order.filter(key => grouped.get(key).length).map(key => `
+          <section class="history-group"><div class="history-heading">${key}</div>
+            ${grouped.get(key).map(chat => `
+              <div class="history-row ${chat.id === activeChatId ? 'active' : ''}">
+                <button class="history-open" type="button" data-chat-id="${escapeHTML(chat.id)}" aria-label="Unterhaltung öffnen: ${escapeHTML(chat.title)}">${historyIcon(chat.title)}<span>${escapeHTML(chat.title)}</span></button>
+                <button class="history-delete" type="button" data-delete-chat="${escapeHTML(chat.id)}" title="Unterhaltung löschen" aria-label="Unterhaltung löschen">${icons.trash}</button>
+              </div>`).join('')}
+          </section>`).join('');
+        historyList.innerHTML = html || `<div class="history-empty">${chats.length ? 'Keine passenden Unterhaltungen gefunden.' : 'Hier erscheinen deine Unterhaltungen, sobald du deinen ersten Chat startest.'}</div>`;
+      }
+      function renderWelcome() {
+        const name = profileDisplayName();
+        $('#welcomeTitle').textContent = name && name !== 'Mein LiveOS' ? `Womit kann ich dir helfen, ${name}?` : 'Womit kann ich dir helfen?';
+      }
+      function renderSourceList(message) {
+        const sources = Array.isArray(message.citations) ? message.citations : [];
+        const queries = Array.isArray(message.searchQueries) ? message.searchQueries : [];
+        if (!sources.length && !queries.length) return '';
+        const links = sources.map(source => {
+          let parsed;
+          try { parsed = new URL(source.url); } catch { return ''; }
+          if (!['https:','http:'].includes(parsed.protocol)) return '';
+          const title = source.title || parsed.hostname;
+          return `<a class="source-link" href="${escapeHTML(parsed.href)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg><span>${escapeHTML(title)}</span></a>`;
+        }).join('');
+        const queryLine = queries.length ? `<div class="source-query">Suchanfragen: ${queries.map(escapeHTML).join(' · ')}</div>` : '';
+        return `<section class="source-list" aria-label="Quellen der Antwort"><div class="source-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg>Quellen${sources.length ? ` · ${sources.length}` : ''}</div>${links ? `<div class="source-links">${links}</div>` : ''}${queryLine}</section>`;
+      }
+      function renderMessage(message, index) {
+        if (message.role === 'system') {
+          return `<div class="system-note">${icons.info}<span>${escapeHTML(message.text)}</span></div>`;
+        }
+        const isUser = message.role === 'user';
+        const avatar = isUser ? icons.user : '<svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg>';
+        const copyAction = `<div class="message-actions"><button class="message-action" type="button" data-copy-message="${index}">${icons.copy}Text kopieren</button></div>`;
+        const sources = !isUser ? renderSourceList(message) : '';
+        return `<article class="message ${isUser ? 'user' : 'assistant'}">
+          <div class="message-avatar ${isUser ? '' : 'brand-avatar'}">${avatar}</div>
+          <div class="message-body"><div class="message-meta">${isUser ? 'Du' : 'LiveOS'} · ${escapeHTML(message.time || '')}</div>
+            <div class="message-bubble">${escapeHTML(message.text)}</div>${sources}${copyAction}
+          </div>
+        </article>`;
+      }
+      function renderChat() {
+        const chat = getActiveChat();
+        const hasMessages = Boolean(chat && chat.messages.length);
+        welcome.style.display = hasMessages ? 'none' : 'flex';
+        chatStream.classList.toggle('visible', hasMessages);
+        topTitle.textContent = hasMessages ? chat.title : 'Neue Unterhaltung';
+        if (!hasMessages) { chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : ''; return; }
+        chatStream.innerHTML = chat.messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : '');
+        requestAnimationFrame(() => { chatStream.scrollTop = chatStream.scrollHeight; });
+      }
+      function renderAll() {
+        renderHistory(); renderChat(); renderWelcome(); renderProfile();
+        document.body.classList.toggle('compact-chat', preferences.compact);
+      }
+      function getActiveChat() { return chats.find(chat => chat.id === activeChatId) || null; }
+      function historyIcon(title) {
+        const text = title.toLowerCase();
+        return /code|app|programm|html|javascript|entwickl/.test(text) ? icons.code : icons.chat;
+      }
+      function addMessage(role, text, citationData = {}) {
+        const chat = getActiveChat();
+        if (!chat) return;
+        const now = Date.now();
+        chat.messages.push({
+          role, text, time: timeNow(now),
+          citations: Array.isArray(citationData.citations) ? citationData.citations : [],
+          searchQueries: Array.isArray(citationData.searchQueries) ? citationData.searchQueries : []
+        });
+        chat.updatedAt = now;        if (role === 'user' && (chat.title === 'Neue Unterhaltung' || chat.title === 'Neuer Chat')) {
+          const title = text.trim().replace(/\s+/g,' ');
+          chat.title = title.length > 39 ? `${title.slice(0,39)}…` : title;
+        }
+      }
+      function rowFromChat(chat) {
+        return {
+          id: chat.id,
+          user_id: currentUser.id,
+          title: chat.title.slice(0,120),
+          messages: cleanMessages(chat.messages),
+          gemini_interaction_id: chat.geminiInteractionId || null,
+          created_at: new Date(chat.createdAt).toISOString(),
+          updated_at: new Date(chat.updatedAt).toISOString()
+        };
+      }
+      async function persistChat(chat, showErrors = false) {
+        if (!currentUser || !supabase || !chat) return false;
+        persistLocalCache();
+        const { error } = await supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' });
+        if (error) {
+          if (showErrors) showToast(`Chat konnte nicht synchronisiert werden: ${error.message}`);
+          return false;
+        }
+        return true;
+      }
+      async function deleteGeminiInteraction(chat) {
+        if (!chat?.geminiInteractionId) return true;
+        const { data, error } = await supabase.functions.invoke('liveos-chat', {
+          body: { action: 'delete', conversationId: chat.id }
+        });
+        if (error) {
+          let message = error.message || 'Die bei Google gespeicherte KI-Sitzung konnte nicht gelöscht werden.';
+          try {
+            if (error.context && typeof error.context.json === 'function') {
+              const body = await error.context.json();
+              message = body.error || message;
+            }
+          } catch {}
+          showToast(message);
+          return false;
+        }
+        if (data?.error) { showToast(data.error); return false; }
+        return true;
+      }
+      async function deleteCloudChat(id) {
+        if (!currentUser) return true;
+        const { error } = await supabase.from(CHAT_TABLE).delete().eq('id', id).eq('user_id', currentUser.id);
+        if (error) { showToast(`Unterhaltung konnte nicht aus der Cloud gelöscht werden: ${error.message}`); return false; }
+        return true;
+      }
+      async function loadCloudChats() {
+        const userId = currentUser?.id;
+        if (!userId) return;
+        const { data, error } = await supabase.from(CHAT_TABLE)
+          .select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at')
+          .eq('user_id', userId).order('updated_at', { ascending:false }).limit(100);
+        if (error) {
+          chats = loadCachedChats(userId);
+          renderAll();
+          showToast(`Cloud-Verlauf konnte nicht geladen werden: ${error.message}`);
+          return;
+        }
+        let cloudChats = (data || []).map(normalizeChat);
+        let legacyChats = loadLegacyChats();
+        const cached = loadCachedChats(userId);
+        const allLocal = [...cached, ...legacyChats];
+        if (allLocal.length) {
+          const cloudIds = new Set(cloudChats.map(chat => chat.id));
+          const onlyLocal = allLocal.filter(chat => !cloudIds.has(chat.id));
+          if (onlyLocal.length && window.confirm(`Es wurden ${onlyLocal.length} lokale Unterhaltung(en) auf diesem Gerät gefunden. Möchtest du sie in dein LiveOS-Konto übernehmen?`)) {
+            for (const chat of onlyLocal.slice(0,100)) {
+              if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id)) chat.id = makeId();
+              await supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' });
+            }
+            const refreshed = await supabase.from(CHAT_TABLE).select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at').eq('user_id', userId).order('updated_at',{ascending:false}).limit(100);
+            if (!refreshed.error) cloudChats = (refreshed.data || []).map(normalizeChat);
+          }
+        }
+        try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch {}
+        chats = cloudChats.sort((a,b) => b.updatedAt - a.updatedAt);
+        activeChatId = null;
+        persistLocalCache();
+        renderAll();
+      }
+      async function activateUser(user, force = false) {
+        if (!user?.id) return;
+        if (!force && loadingUserId === user.id) return;
+        if (loadingUserId === user.id && currentUser?.id === user.id) return;
+        loadingUserId = user.id;
+        currentUser = user;
+        const metaName = user.user_metadata?.display_name;
+        if (typeof metaName === 'string' && metaName.trim() && !preferences.displayName.trim()) {
+          preferences.displayName = metaName.trim().slice(0,50);
+          persistPreferences();
+        }
+        showApp();
+        renderAll();
+        await loadCloudChats();
+        loadingUserId = null;
+      }
+      function createChat() {
+        if (!currentUser) return;
+        const now = Date.now();
+        const chat = { id:makeId(), title:'Neue Unterhaltung', createdAt:now, updatedAt:now, messages:[], geminiInteractionId:null, pending:false };
+        chats.unshift(chat);
+        activeChatId = chat.id;
+        renderAll(); closeSidebar(); promptInput.focus();
+        persistChat(chat, true);
+      }
+      async function sendMessage(text) {
+        const clean = text.trim();
+        if (!clean || chatBusy || !currentUser) return;
+        if (!getActiveChat()) createChat();
+        const chat = getActiveChat();
+        if (!chat) return;
+        chatBusy = true;
+        sendBtn.disabled = true;
+        addMessage('user', clean);
+        chat.pending = true;
+        promptInput.value = '';
+        updateComposer();
+        renderAll();
+        try {
+          const saved = await persistChat(chat, true);
+          if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
+          const { data, error } = await supabase.functions.invoke('liveos-chat', {
+            body: { conversationId: chat.id, replyStyle: preferences.replyStyle }
+          });
+          if (error) {
+            let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
+            try {
+              const response = error.context;
+              if (response && typeof response.json === 'function') {
+                const body = await response.json();
+                detail = body.error || body.message || detail;
+                if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.';
+              }
+            } catch {}
+            throw new Error(detail);
+          }
+          if (!data || data.error) {
+            if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.');
+            throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
+          }
+          if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
+          chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
+          addMessage('assistant', data.text.trim(), { citations: data.citations || [], searchQueries: data.searchQueries || [] });
+        } catch (error) {
+          chat.messages.push({ role:'system', text:`LiveOS konnte gerade nicht antworten: ${error.message || 'Unbekannter Fehler'}`, time:timeNow() });
+        } finally {
+          chat.pending = false;
+          chatBusy = false;
+          await persistChat(chat, false);
+          renderAll();
+          updateComposer();
+        }
+      }
+      function updateComposer() {
+        sendBtn.disabled = !promptInput.value.trim() || chatBusy;
+        promptInput.style.height = 'auto';
+        promptInput.style.height = `${Math.min(promptInput.scrollHeight,190)}px`;
+      }
+      function closeSidebar() { sidebar.classList.remove('open'); mobileScrim.classList.remove('open'); }
+      function openSettings() {
+        $('#displayNameInput').value = preferences.displayName;
+        $('#replyStyle').value = preferences.replyStyle;
+        $('#compactToggle').checked = preferences.compact;
+        $('#saveHistoryToggle').checked = preferences.saveHistory;
+        $('#accountEmailSetting').textContent = currentUser?.email || '–';
+        settingsOverlay.classList.add('open');
+        $('#closeSettingsBtn').focus();
+      }
+      function closeSettings() { settingsOverlay.classList.remove('open'); }
+      async function saveSettings() {
+        const newName = $('#displayNameInput').value.trim().slice(0,50);
+        preferences = {
+          displayName:newName,
+          replyStyle:$('#replyStyle').value,
+          compact:$('#compactToggle').checked,
+          saveHistory:$('#saveHistoryToggle').checked
+        };
+        persistPreferences();
+        if (currentUser && newName !== (currentUser.user_metadata?.display_name || '')) {
+          const { data, error } = await supabase.auth.updateUser({ data:{ display_name:newName } });
+          if (error) showToast(`Anzeigename konnte nicht synchronisiert werden: ${error.message}`);
+          else if (data.user) currentUser = data.user;
+        }
+        if (preferences.saveHistory) persistLocalCache(); else if (localCacheKey) { try { localStorage.removeItem(localCacheKey); } catch {} }
+        showToast('Einstellungen gespeichert.');
+        renderAll(); closeSettings();
+      }
+      function exportChats() {
+        const payload = { app:'LiveOS', exportedAt:new Date().toISOString(), account:currentUser?.email || null, conversations:chats };
+        const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = `liveos-unterhaltungen-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        showToast('Deine Unterhaltungen wurden exportiert.');
+      }
+      async function deleteChat(id) {
+        const chat = chats.find(item => item.id === id);
+        if (!chat) return;
+        if (!window.confirm(`Unterhaltung „${chat.title}“ wirklich löschen?`)) return;
+        if (!(await deleteGeminiInteraction(chat))) return;
+        if (!(await deleteCloudChat(id))) return;
+        chats = chats.filter(item => item.id !== id);
+        if (activeChatId === id) activeChatId = null;
+        persistLocalCache(); renderAll(); showToast('Unterhaltung gelöscht.');
+      }
+      async function deleteAllChats() {
+        if (!chats.length) { showToast('Es gibt noch keine Unterhaltungen.'); return; }
+        if (!window.confirm('Möchtest du wirklich alle LiveOS-Unterhaltungen aus deinem Konto löschen?')) return;
+        for (const chat of chats) {
+          if (!(await deleteGeminiInteraction(chat))) {
+            showToast('Nicht alle Google-KI-Sitzungen konnten gelöscht werden. Die Chatdaten wurden deshalb nicht entfernt.');
+            return;
+          }
+        }
+        const { error } = await supabase.from(CHAT_TABLE).delete().eq('user_id', currentUser.id);
+        if (error) { showToast(`Chats konnten nicht vollständig gelöscht werden: ${error.message}`); return; }
+        chats = []; activeChatId = null; persistLocalCache(); renderAll(); closeSettings();
+        showToast('Alle Unterhaltungen wurden gelöscht.');
+      }
+      function copyMessage(index) {
+        const chat = getActiveChat();
+        const message = chat?.messages[index];
+        if (!message) return;
+        const copyText = message.text;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(copyText).then(() => showToast('Text kopiert.')).catch(() => fallbackCopy(copyText));
+        } else fallbackCopy(copyText);
+      }
+      function fallbackCopy(text) {
+        const field = document.createElement('textarea'); field.value = text; field.style.position = 'fixed'; field.style.opacity = '0';
+        document.body.append(field); field.select();
+        try { document.execCommand('copy'); showToast('Text kopiert.'); } catch { showToast('Kopieren ist in diesem Browser nicht verfügbar.'); }
+        field.remove();
+      }
+      async function signOut() {
+        closeSettings();
+        const { error } = await supabase.auth.signOut();
+        if (error) showToast(`Abmelden nicht möglich: ${error.message}`);
+      }
+      async function handleSession(session) {
+        if (session?.user) {
+          if (currentUser?.id === session.user.id && document.body.classList.contains('app-authenticated')) return;
+          await activateUser(session.user, true);
+        } else {
+          currentUser = null; loadingUserId = null; chats = []; activeChatId = null; localCacheKey = null;
+          closeSettings(); closeSidebar(); showAuthGate(); setAuthMode('signin'); renderAll();
+        }
+      }
+      async function initialize() {
+        if (!supabase) {
+          showAuthGate(); $('#authLoading').hidden = true; $('#authFormWrap').hidden = false;
+          setAuthMessage('Die Supabase-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite erneut.', 'error');
+          return;
+        }
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            currentUser = session?.user || currentUser;
+            showAuthGate();
+            setAuthMode('recovery');
+            return;
+          }
+          setTimeout(() => handleSession(session), 0);
+        });
+        try {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) throw error;
+          if (data.session?.user) await activateUser(data.session.user, true);
+          else { showAuthGate(); setAuthMode('signin'); }
+        } catch (error) {
+          showAuthGate(); setAuthMode('signin');
+          setAuthMessage(`LiveOS konnte den Anmeldestatus nicht laden: ${translateAuthError(error)}`, 'error');
+        }
+      }
+
+      $('#newChatBtn').addEventListener('click', createChat);
+      $('#mobileMenuBtn').addEventListener('click', () => { sidebar.classList.add('open'); mobileScrim.classList.add('open'); });
+      mobileScrim.addEventListener('click', closeSidebar);
+      $('#openSettingsBtn').addEventListener('click', openSettings);
+      $('#topSettingsBtn').addEventListener('click', openSettings);
+      $('#closeSettingsBtn').addEventListener('click', closeSettings);
+      $('#doneSettingsBtn').addEventListener('click', saveSettings);
+      $('#clearChatsBtn').addEventListener('click', deleteAllChats);
+      $('#exportChatsBtn').addEventListener('click', exportChats);
+      $('#signOutBtn').addEventListener('click', signOut);
+      settingsOverlay.addEventListener('click', event => { if (event.target === settingsOverlay) closeSettings(); });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeSidebar(); } });
+      $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
+      historyList.addEventListener('click', event => {
+        const deleteButton = event.target.closest('[data-delete-chat]');
+        if (deleteButton) { deleteChat(deleteButton.dataset.deleteChat); return; }
+        const openButton = event.target.closest('[data-chat-id]');
+        if (!openButton) return;
+        activeChatId = openButton.dataset.chatId;
+        renderAll(); closeSidebar();
+      });
+      composerForm.addEventListener('submit', event => { event.preventDefault(); sendMessage(promptInput.value); });
+      promptInput.addEventListener('input', updateComposer);
+      promptInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); composerForm.requestSubmit(); }
+      });
+      $$('.suggestion').forEach(button => button.addEventListener('click', () => {
+        promptInput.value = button.dataset.prompt || ''; updateComposer(); promptInput.focus();
+      }));
+      chatStream.addEventListener('click', event => {
+        const button = event.target.closest('[data-copy-message]');
+        if (button) copyMessage(Number(button.dataset.copyMessage));
+      });
+      authForm.addEventListener('submit', submitAuth);
+      $$('.auth-tab').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+      $('#forgotPasswordBtn').addEventListener('click', () => setAuthMode('forgot'));
+      $('#backToSignInBtn').addEventListener('click', () => setAuthMode('signin'));
+      $('#authPassword').addEventListener('keydown', event => { if (event.key === 'Enter' && authMode !== 'signup' && authMode !== 'recovery') authForm.requestSubmit(); });
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>
