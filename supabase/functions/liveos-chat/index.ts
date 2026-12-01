@@ -283,25 +283,71 @@ Deno.serve(async (req: Request) => {
         : {}),
     });
   } catch (error) {
-    const status = statusOf(error);
-    const message = safeErrorMessage(error);
-    if (status === 401 || status === 403 || /permission|api key|credential/i.test(message)) {
-      return jsonResponse(502, {
-        code: "GEMINI_AUTH_FAILED",
-        error: "Google hat den Gemini-Schlüssel oder den Zugriff abgelehnt. LiveOS benötigt einen Gemini Enterprise Agent Platform Express-Mode API-Key, nicht nur einen normalen Gemini-Developer-API-Key aus AI Studio.",
-      }, headers);
+    let status = statusOf(error);
+    let message = safeErrorMessage(error);
+    const previousInteractionExpired = Boolean(conversation.gemini_interaction_id) &&
+      (status === 404 || /previous_interaction|interaction.*not found|not found.*interaction|expired interaction/i.test(message));
+
+    // Google stores an Interactions session for seven days. If it has expired,
+    // rebuild the model context from the full transcript saved in Supabase.
+    if (previousInteractionExpired) {
+      const eligibleMessages = messages.filter((entry: any) =>
+        (entry?.role === "user" || entry?.role === "assistant") &&
+        typeof entry.text === "string" &&
+        entry.text.trim()
+      );
+      const selectedMessages: any[] = [];
+      let remainingCharacters = 140000;
+      for (let i = eligibleMessages.length - 1; i >= 0; i--) {
+        const entry = eligibleMessages[i];
+        const text = String(entry.text);
+        if (text.length > remainingCharacters) {
+          if (selectedMessages.length === 0) {
+            selectedMessages.push({ ...entry, text: text.slice(-remainingCharacters) });
+          }
+          break;
+        }
+        selectedMessages.push(entry);
+        remainingCharacters -= text.length;
+        if (remainingCharacters <= 0) break;
+      }
+      selectedMessages.reverse();
+
+      const rebuiltSteps = selectedMessages.map((entry: any) => ({
+        type: entry.role === "user" ? "user_input" : "model_output",
+        content: [{ type: "text", text: String(entry.text) }],
+      }));
+
+      try {
+        interaction = await ai.interactions.create({
+          model,
+          input: rebuiltSteps,
+          system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+          tools: [{ type: "google_search" }],
+          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+        });
+      } catch (recoveryError) {
+        status = statusOf(recoveryError);
+        message = safeErrorMessage(recoveryError);
+      }
     }
-    if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
-      return jsonResponse(429, { error: "Das Gemini-Nutzungslimit wurde erreicht. Bitte warte kurz und versuche es erneut." }, headers);
+
+    if (!interaction) {
+      if (status === 401 || status === 403 || /permission|api key|credential/i.test(message)) {
+        return jsonResponse(502, {
+          code: "GEMINI_AUTH_FAILED",
+          error: "Google hat den Gemini-Schlüssel oder den Zugriff abgelehnt. LiveOS benötigt einen Gemini Enterprise Agent Platform Express-Mode API-Key, nicht nur einen normalen Gemini-Developer-API-Key aus AI Studio.",
+        }, headers);
+      }
+      if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
+        return jsonResponse(429, { error: "Das Gemini-Nutzungslimit wurde erreicht. Bitte warte kurz und versuche es erneut." }, headers);
+      }
+      if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
+        return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder deinen Agent-Platform-Zugang derzeit nicht unterstützt." }, headers);
+      }
+      console.error("LiveOS Gemini request failed:", status, message.slice(0, 500));
+      return jsonResponse(502, { error: "Die Gemini-Anfrage ist fehlgeschlagen. Prüfe Modellzugriff, Express-Mode-Schlüssel und Google-Cloud-Projekt." }, headers);
     }
-    if (conversation.gemini_interaction_id && /previous_interaction|interaction.*not found|not found.*interaction/i.test(message)) {
-      return jsonResponse(409, { code: "GEMINI_SESSION_EXPIRED", error: "Die gespeicherte KI-Sitzung ist abgelaufen. Starte bitte eine neue Unterhaltung." }, headers);
-    }
-    if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
-      return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder deinen Agent-Platform-Zugang derzeit nicht unterstützt." }, headers);
-    }
-    console.error("LiveOS Gemini request failed:", status, message.slice(0, 500));
-    return jsonResponse(502, { error: "Die Gemini-Anfrage ist fehlgeschlagen. Prüfe Modellzugriff, Express-Mode-Schlüssel und Google-Cloud-Projekt." }, headers);
   }
 
   const outputText = typeof interaction?.output_text === "string"
