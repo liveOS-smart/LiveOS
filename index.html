@@ -896,18 +896,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
         <span id="bonusStateText">Dein Bonusstatus wird geladen …</span>
       </div>
-      <section class="bonus-admin" id="bonusAdminPanel" hidden>
-        <div class="bonus-admin-head">
-          <div><h3 class="bonus-admin-title">Serververwaltung</h3><p class="bonus-admin-copy">Erstelle einmalige Codes und verwalte aktive Bonuszugänge.</p></div>
-          <button class="bonus-admin-btn" id="generateBonusBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Code generieren</button>
-        </div>
-        <div class="bonus-generated" id="bonusGeneratedPanel" hidden>
-          <div class="bonus-generated-row"><code class="bonus-generated-code" id="generatedBonusCode">LIVEOS-XXXXX-XXXXX</code><button class="bonus-copy-btn" id="copyGeneratedBonusBtn" type="button">Kopieren</button></div>
-          <div class="bonus-generated-meta" id="bonusCountdown">Gültig für 30 Sekunden</div>
-        </div>
-        <div class="bonus-list-heading">Aktive Bonuszugänge</div>
-        <div class="bonus-active-list" id="bonusActiveList"><div class="bonus-empty">Wird geladen …</div></div>
-      </section>
+      
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -942,9 +931,6 @@
       const toast = $('#toast');
       const settingsOverlay = $('#settingsOverlay');
       const bonusOverlay = $('#bonusOverlay');
-      let bonusCountdownTimer = null;
-      let generatedBonusExpiresAt = 0;
-      let currentGeneratedBonusCode = '';
       const authGate = $('#authGate');
       const authForm = $('#authForm');
       let chats = [];
@@ -1088,41 +1074,17 @@
         if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
         bonusCountdownTimer = null;
       }
-      async function refreshBonusAdminList() {
-        const list = $('#bonusActiveList');
-        list.innerHTML = '<div class="bonus-empty">Wird geladen …</div>';
-        const result = await invokeBonus('admin-list');
-        const users = Array.isArray(result.users) ? result.users : [];
-        if (!users.length) {
-          list.innerHTML = '<div class="bonus-empty">Aktuell hat niemand einen aktiven Bonuszugang.</div>';
-          return;
-        }
-        list.innerHTML = users.map(user => {
-          const label = user.name || user.email || 'LiveOS-Nutzer';
-          const email = user.email || 'Keine E-Mail hinterlegt';
-          const date = user.redeemedAt ? new Intl.DateTimeFormat('de-DE', { dateStyle:'medium', timeStyle:'short' }).format(new Date(user.redeemedAt)) : '';
-          return '<div class="bonus-user-row">' +
-            '<div class="bonus-user-info"><div class="bonus-user-name">' + escapeHTML(label) + '</div>' +
-            '<div class="bonus-user-email">' + escapeHTML(email) + '</div>' +
-            '<div class="bonus-user-date">Aktiv seit ' + escapeHTML(date) + '</div></div>' +
-            '<button class="bonus-revoke-btn" type="button" data-revoke-bonus="' + escapeHTML(user.userId) + '">Entziehen</button></div>';
-        }).join('');
-      }
       async function openBonusModal() {
         if (!currentUser) { showToast('Bitte melde dich zuerst bei LiveOS an.'); return; }
         bonusOverlay.classList.add('open');
         setBonusFeedback('Codes sind nur kurz gültig und können einmal eingelöst werden.');
         $('#bonusCodeInput').value = '';
         $('#bonusStateText').textContent = 'Dein Bonusstatus wird geladen …';
-        $('#bonusAdminPanel').hidden = true;
-        $('#bonusGeneratedPanel').hidden = true;
         try {
           const status = await invokeBonus('status');
           $('#bonusStateText').textContent = status.hasBonus
             ? 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.'
             : 'Für dein Konto ist derzeit kein Bonus aktiv. Löse hier einen gültigen Code ein.';
-          $('#bonusAdminPanel').hidden = !status.isAdmin;
-          if (status.isAdmin) await refreshBonusAdminList();
         } catch (error) {
           $('#bonusStateText').textContent = error.message || 'Der Bonusstatus konnte nicht geladen werden.';
           setBonusFeedback(error.message || 'Die Bonusfunktion ist nicht erreichbar.', 'error');
@@ -1141,7 +1103,6 @@
           $('#bonusStateText').textContent = 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.';
           setBonusFeedback(result.alreadyActive ? 'Dein Bonus war bereits aktiv.' : 'Code erfolgreich eingelöst. Dein Bonus ist jetzt aktiv.', 'success');
           showToast('LiveOS-Bonus aktiviert.');
-          if (!$('#bonusAdminPanel').hidden) await refreshBonusAdminList();
         } catch (error) {
           setBonusFeedback(error.message || 'Der Code konnte nicht eingelöst werden.', 'error');
         } finally {
@@ -1149,62 +1110,6 @@
           button.textContent = 'Einlösen';
         }
       }
-      function updateBonusCountdown() {
-        const seconds = Math.max(0, Math.ceil((generatedBonusExpiresAt - Date.now()) / 1000));
-        $('#bonusCountdown').textContent = seconds > 0
-          ? 'Noch ' + seconds + ' Sekunden gültig · Einmalig verwendbar'
-          : 'Code abgelaufen · Erstelle bei Bedarf einen neuen';
-        if (seconds <= 0 && bonusCountdownTimer) {
-          clearInterval(bonusCountdownTimer);
-          bonusCountdownTimer = null;
-        }
-      }
-      async function generateBonusCode() {
-        const button = $('#generateBonusBtn');
-        button.disabled = true;
-        button.textContent = 'Wird erstellt …';
-        try {
-          const result = await invokeBonus('admin-generate');
-          currentGeneratedBonusCode = String(result.code || '');
-          generatedBonusExpiresAt = new Date(result.expiresAt).getTime();
-          $('#generatedBonusCode').textContent = currentGeneratedBonusCode;
-          $('#bonusGeneratedPanel').hidden = false;
-          if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
-          updateBonusCountdown();
-          bonusCountdownTimer = setInterval(updateBonusCountdown, 250);
-          setBonusFeedback('Der neue Code wurde erstellt. Teile ihn direkt mit der Person.', 'success');
-        } catch (error) {
-          setBonusFeedback(error.message || 'Der Code konnte nicht erstellt werden.', 'error');
-        } finally {
-          button.disabled = false;
-          button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Code generieren';
-        }
-      }
-      async function copyGeneratedBonusCode() {
-        if (!currentGeneratedBonusCode) return;
-        if (Date.now() >= generatedBonusExpiresAt) {
-          setBonusFeedback('Der Code ist bereits abgelaufen. Erstelle einen neuen.', 'error');
-          return;
-        }
-        try {
-          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(currentGeneratedBonusCode);
-          else { fallbackCopy(currentGeneratedBonusCode); return; }
-          setBonusFeedback('Code kopiert. Du kannst ihn jetzt direkt weitergeben.', 'success');
-        } catch {
-          fallbackCopy(currentGeneratedBonusCode);
-        }
-      }
-      async function revokeBonusUser(userId) {
-        if (!window.confirm('Soll dieser Bonuszugang wirklich sofort entzogen werden?')) return;
-        try {
-          const result = await invokeBonus('admin-revoke', { targetUserId: userId });
-          showToast(result.revoked > 0 ? 'Bonuszugang wurde entzogen.' : 'Für diesen Nutzer war kein aktiver Bonus mehr vorhanden.');
-          await refreshBonusAdminList();
-        } catch (error) {
-          showToast(error.message || 'Bonuszugang konnte nicht entzogen werden.');
-        }
-      }
-
       function timeNow(timestamp = Date.now()) {
         return new Intl.DateTimeFormat('de-DE', { hour:'2-digit', minute:'2-digit' }).format(new Date(timestamp));
       }
@@ -1722,12 +1627,6 @@
       bonusOverlay.addEventListener('click', event => { if (event.target === bonusOverlay) closeBonusModal(); });
       $('#redeemBonusBtn').addEventListener('click', redeemBonusCode);
       $('#bonusCodeInput').addEventListener('keydown', event => { if (event.key === 'Enter') redeemBonusCode(); });
-      $('#generateBonusBtn').addEventListener('click', generateBonusCode);
-      $('#copyGeneratedBonusBtn').addEventListener('click', copyGeneratedBonusCode);
-      $('#bonusActiveList').addEventListener('click', event => {
-        const button = event.target.closest('[data-revoke-bonus]');
-        if (button) revokeBonusUser(button.dataset.revokeBonus);
-      });
       document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeBonusModal(); closeSidebar(); } });
       $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
       historyList.addEventListener('click', event => {
