@@ -1,31 +1,40 @@
-# LiveOS – Mach dir dein Leben einfach.
+# LiveOS – persönliche Allzweck-KI
 
-LiveOS vereint persönliche Finanzen und Alltagsorganisation in einer App.
+Responsive KI-Chat-App mit E-Mail-Registrierung, Anmeldung, E-Mail-Bestätigung, Passwort-Wiederherstellung, privaten synchronisierten Chats und Gemini 4 Hydrogen über eine geschützte Supabase Edge Function.
 
-## Online
+## Projekt
+- Live-App: https://liveos-smart.github.io/LiveOS/
+- Supabase-Projekt: `hwopliqwicmzpeuvzvlk` (eu-central-1)
+- Gemini-Modell: `gemini-4-hydrogen`
+- Google Search Grounding: aktiv; echte Quellen und Suchanfragen erscheinen unter der Antwort, sofern Google Zitate zurückgibt.
 
-https://liveos-smart.github.io/LiveOS/
+## Backend
+- `public.liveos_ai_conversations`: private Chatdaten, RLS ist aktiviert.
+- `public.liveos_ai_rate_limits`: private Anfragezähler; direkte Browser-Lese-/Schreibrechte sind entzogen.
+- `public.consume_liveos_ai_quota(...)`: maximal 20 Nachrichten/Minute und 200/Tag pro Benutzer.
+- `liveos-chat`: aktive Edge Function mit JWT-Prüfung; prüft Konto und Chat-Eigentum, ruft Gemini auf und liefert echte Quellenzitate.
 
-## Bereiche
+## Einmalige Supabase-Einstellungen
+1. Authentication → URL Configuration: Site URL `https://liveos-smart.github.io/LiveOS/`.
+2. Redirect URLs: `https://liveos-smart.github.io/LiveOS/**` hinzufügen.
+3. Authentication → Providers → Email: Registrierungen und E-Mail/Passwort aktivieren; E-Mail-Bestätigung eingeschaltet lassen.
+4. Project Settings → Edge Functions → Secrets: `GEMINI_API_KEY` muss als Secret gesetzt sein. Optional: `GEMINI_MODEL=gemini-4-hydrogen`.
+5. Für zuverlässigen E-Mail-Versand eigenen SMTP-Anbieter konfigurieren; der eingebaute Supabase-Testversand ist rate-limited.
 
-- **Home:** Überblick über Monatsfinanzen, kommende Termine und offene Aufgaben.
-- **Finanzen:** Monatsgehalt erfassen, Ausgaben manuell eintragen und Monatsübersicht ansehen.
-- **Kalender:** Termine, Geburtstage, Erinnerungen und geplante Anrufe eintragen.
-- **Listen:** To-dos mit Fälligkeit und Priorität sowie mehrere eigene Checklisten, z. B. Einkaufslisten.
-- **Mehr:** Notizen, Datenexport und lokale Datenverwaltung.
+**Wichtig:** Den Gemini-API-Key niemals in `index.html` oder GitHub eintragen. Er gehört ausschließlich in Supabase Edge Function Secrets.
 
-## Erster Start
+## KI und Recherche
+- Interactions API mit `gemini-4-hydrogen`, `thinking_level=high`, `max_output_tokens=65536` und `google_search`.
+- Google Search entscheidet je nach Frage selbst, ob Suche nötig ist. Quellen erscheinen nur, wenn Google Zitate zurückgibt.
+- KI kann Fehler machen. LiveOS weist auf die Überprüfung wichtiger Informationen hin.
+- Beim Löschen eines Chats fordert LiveOS auch die Löschung der zugehörigen Google-Interaktion an.
 
-Beim ersten Öffnen zeigt LiveOS ein fünfstufiges Tutorial. Es kann jederzeit übersprungen werden.
+## Datenschutz und Löschung
+- Chatnachrichten werden in der eigenen Supabase-Benutzertabelle gespeichert und durch RLS abgeschirmt.
+- Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Google Search kann zusätzliche Suchanfragen ausführen und je nach Tarif Kosten verursachen.
 
-## Speicherung und Bankverbindung
+## Originales App-Icon
+Das unveränderte LiveOS-Gehirn-SVG liegt in `assets/liveos-icon.svg`.
 
-Diese erste Version speichert Einträge lokal im Browser. Supabase-Synchronisierung und automatische Bankumsatz-Importe sind noch nicht aktiviert. Die Bankverbindung bleibt freiwillig und wird erst nach Einbindung eines regulierten Kontoinformationsdienstes freigeschaltet.
-
-## Vorherige OS3-Version
-
-Die bisherige LiveOS-OS3-Chatseite bleibt als os3.html im Repository erhalten. Die training/ und supabase/ Verzeichnisse bleiben ebenfalls bestehen.
-
-## Technische Grundlage
-
-Die neue Startseite übernimmt die originalen Stilregeln und das Navigations-/Karten-Design des Urlaub-Assistenten. Die Daten der ersten Version werden clientseitig mit localStorage gespeichert. Das LiveOS-Gehirn-Symbol liegt unter assets/liveos-icon.png.
+## Notfallkopie
+Die vorherige Alltagsassistent-Version bleibt als `index-alltagsassistent-backup.html` erhalten.
