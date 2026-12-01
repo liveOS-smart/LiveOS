@@ -212,7 +212,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const model = (Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen").replace(/^models\//, "");
-  const ai = new GoogleGenAI({ enterprise: true, apiKey: geminiKey });
+  const ai = new GoogleGenAI({ apiKey: geminiKey });
 
   if (body.action === "delete") {
     if (!conversation.gemini_interaction_id) return jsonResponse(200, { deleted: false }, headers);
