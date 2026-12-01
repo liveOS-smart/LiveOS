@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !ALLOWED_ORIGINS.has(origin)) {
     return jsonResponse(403, { error: "Diese Herkunft ist für LiveOS nicht freigegeben." }, headers);
   }
-  if (req.method === "OPTIONS") return new Response("ok", { status: 204, headers });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed." }, headers);
 
   const authorization = req.headers.get("Authorization") || "";
@@ -227,27 +227,48 @@ Deno.serve(async (req: Request) => {
 
   if (body.action && body.action !== "chat") return jsonResponse(400, { error: "Unbekannte Aktion." }, headers);
 
-  // The quota RPC is callable only with the server-side service role key.
-  // Browser clients cannot invoke it or change their counters.
-  const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_liveos_ai_quota", {
-    method: "POST",
+  // Bonuszugänge werden serverseitig geprüft. Ein aktiver Bonus umgeht nur
+  // die LiveOS-interne Quote, nicht die separaten Limits des Gemini-Anbieters.
+  const bonusUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_bonus_codes");
+  bonusUrl.searchParams.set("select", "id");
+  bonusUrl.searchParams.set("redeemed_by", "eq." + user.id);
+  bonusUrl.searchParams.set("redeemed_at", "not.is.null");
+  bonusUrl.searchParams.set("revoked_at", "is.null");
+  bonusUrl.searchParams.set("limit", "1");
+  const bonusResponse = await fetch(bonusUrl, {
     headers: {
       apikey: serviceRoleKey,
       Authorization: "Bearer " + serviceRoleKey,
-      "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      p_user_id: user.id,
-      p_minute_limit: 20,
-      p_daily_limit: 200,
-    }),
   });
-  if (!quotaResponse.ok) {
-    return jsonResponse(503, { error: "Die serverseitige Nutzungssicherung konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
+  if (!bonusResponse.ok) {
+    return jsonResponse(503, { error: "Der Bonusstatus konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
   }
-  const quotaAllowed = await quotaResponse.json().catch(() => false);
-  if (quotaAllowed !== true) {
-    return jsonResponse(429, { error: "Du hast das LiveOS-Limit von 20 Nachrichten pro Minute oder 200 pro Tag erreicht. Bitte versuche es später erneut." }, headers);
+  const bonusRows = await bonusResponse.json();
+  const hasActiveBonus = Array.isArray(bonusRows) && bonusRows.length > 0;
+
+  // Without a bonus, enforce the normal server-side limits.
+  if (!hasActiveBonus) {
+    const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_liveos_ai_quota", {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: "Bearer " + serviceRoleKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_user_id: user.id,
+        p_minute_limit: 20,
+        p_daily_limit: 200,
+      }),
+    });
+    if (!quotaResponse.ok) {
+      return jsonResponse(503, { error: "Die serverseitige Nutzungssicherung konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
+    }
+    const quotaAllowed = await quotaResponse.json().catch(() => false);
+    if (quotaAllowed !== true) {
+      return jsonResponse(429, { error: "Du hast das LiveOS-Limit von 20 Nachrichten pro Minute oder 200 pro Tag erreicht. Bitte versuche es später erneut." }, headers);
+    }
   }
 
   const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
@@ -273,7 +294,6 @@ Deno.serve(async (req: Request) => {
       model,
       input: latestUserMessage.text,
       system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
-      tools: [{ type: "google_search" }],
       generation_config: {
         max_output_tokens: 65536,
         thinking_level: "high",
@@ -323,8 +343,7 @@ Deno.serve(async (req: Request) => {
           model,
           input: rebuiltSteps,
           system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
-          tools: [{ type: "google_search" }],
-          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+              generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
       } catch (recoveryError) {
         status = statusOf(recoveryError);
@@ -336,7 +355,7 @@ Deno.serve(async (req: Request) => {
       if (status === 401 || status === 403 || /permission|api key|credential/i.test(message)) {
         return jsonResponse(502, {
           code: "GEMINI_AUTH_FAILED",
-          error: "Google hat den Gemini-Schlüssel oder den Zugriff abgelehnt. LiveOS benötigt einen Gemini Enterprise Agent Platform Express-Mode API-Key, nicht nur einen normalen Gemini-Developer-API-Key aus AI Studio.",
+          error: "Google hat den Gemini-API-Schlüssel oder den Modellzugriff abgelehnt. Prüfe den API-Key und die Modellfreigabe in Google AI Studio.",
         }, headers);
       }
       if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
