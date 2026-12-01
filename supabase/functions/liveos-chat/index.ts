@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(500, { error: "Die serverseitige Supabase-Konfiguration fehlt. Prüfe die automatisch bereitgestellten Supabase-Schlüssel der Edge Function." }, headers);
   }
 
-  let body: { action?: string; conversationId?: string; replyStyle?: string };
+  let body: { action?: string; conversationId?: string; replyStyle?: string; message?: string };
   try {
     body = await req.json();
   } catch {
@@ -241,7 +241,7 @@ Deno.serve(async (req: Request) => {
     }, headers);
   }
 
-  const model = String(conversation.gemini_model || Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen").replace(/^models\//, "");
+  const model = String(conversation.gemini_model || "gemini-3.5-flash-lite").replace(/^models\//, "");
   const ai = new GoogleGenAI({ apiKey: geminiKey });
 
   if (body.action === "delete") {
@@ -301,13 +301,40 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
-  const latestUserMessage = [...messages].reverse().find((message: any) => message?.role === "user" && typeof message.text === "string");
-  if (!latestUserMessage?.text?.trim()) {
-    return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf." }, headers);
+  let messages: any[] = [];
+  if (Array.isArray(conversation.messages)) {
+    messages = [...conversation.messages];
+  } else if (typeof conversation.messages === "string") {
+    try {
+      const parsedMessages = JSON.parse(conversation.messages);
+      if (Array.isArray(parsedMessages)) messages = parsedMessages;
+    } catch {
+      messages = [];
+    }
   }
-  if (latestUserMessage.text.length > 30000) {
+
+  // The client includes the just-sent text explicitly. This avoids relying only
+  // on a second database read immediately after the client saved the chat.
+  const requestMessage = typeof body.message === "string" ? body.message.trim() : "";
+  if (requestMessage.length > 30000) {
     return jsonResponse(413, { error: "Diese Nachricht ist zu lang. Bitte teile sie in kleinere Nachrichten auf." }, headers);
+  }
+
+  let latestUserMessage = [...messages].reverse().find((message: any) =>
+    message?.role === "user" && typeof message.text === "string" && message.text.trim()
+  );
+
+  if (requestMessage) {
+    // When the saved row is one turn behind, rebuild the in-memory transcript
+    // with the exact current input rather than failing with a missing-message error.
+    if (!latestUserMessage || latestUserMessage.text.trim() !== requestMessage) {
+      messages.push({ role: "user", text: requestMessage });
+    }
+    latestUserMessage = { role: "user", text: requestMessage };
+  }
+
+  if (!latestUserMessage?.text?.trim()) {
+    return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf. Bitte sende sie erneut." }, headers);
   }
 
   const replyStyles: Record<string, string> = {
@@ -356,19 +383,19 @@ Deno.serve(async (req: Request) => {
     }
 
     // A 503/high-demand response is a temporary capacity problem, not an
-    // authentication or quota failure. Rebuild the saved transcript and switch
-    // to the stable Flash model as a one-turn fallback.
+    // authentication or quota failure. Try the other production Flash model.
     const temporarilyOverloaded = status === 503 ||
       /high demand|temporarily overloaded|service unavailable/i.test(message);
     if (!interaction && temporarilyOverloaded) {
+      const fallbackModel = model === "gemini-3.8-flash" ? "gemini-3.5-flash-lite" : "gemini-3.8-flash";
       try {
         interaction = await ai.interactions.create({
-          model: model === "gemini-3.8-flash" ? "gemini-4-hydrogen" : "gemini-3.8-flash",
+          model: fallbackModel,
           input: buildTranscriptSteps(messages),
           system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
           generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
-        usedModel = model === "gemini-3.8-flash" ? "gemini-4-hydrogen" : "gemini-3.8-flash";
+        usedModel = fallbackModel;
         console.warn("LiveOS switched models after a Gemini 503. Active model:", usedModel);
       } catch (fallbackError) {
         status = statusOf(fallbackError);
