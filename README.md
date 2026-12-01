@@ -32,7 +32,7 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Anmeldung, E-Mail-Bestätigung,
 
 ## Datenschutz und Löschung
 - Chatnachrichten werden in der eigenen Supabase-Benutzertabelle gespeichert und durch RLS abgeschirmt.
-- Google Interactions sind laut Google standardmäßig sieben Tage gespeichert; die Supabase-Chattexte bleiben separat bestehen.
+- Google Interactions sind laut Google standardmäßig sieben Tage gespeichert; die Supabase-Chattexte bleiben separat bestehen. Wenn eine Google-Sitzung abgelaufen ist, stellt LiveOS den Kontext aus dem gespeicherten Gesprächsverlauf wieder her.
 - Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Google Search kann zusätzliche Suchanfragen ausführen und je nach Tarif Kosten verursachen.
 
 ## Originales App-Icon
