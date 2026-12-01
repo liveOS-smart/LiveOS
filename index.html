@@ -514,12 +514,16 @@
     .top-right { gap:12px; }
     .top-label { display:none; }
     .bonus-nav-btn {
-      width:40px; min-height:40px; padding:0; border:0; border-radius:10px;
-      color:#3978d4; background:transparent; box-shadow:none;
+      display:inline-flex; align-items:center; justify-content:center; gap:9px;
+      min-height:44px; padding:0 2px; border:0; border-radius:10px;
+      color:#4c85dc; background:transparent; box-shadow:none;
+      font-size:18px; font-weight:740; letter-spacing:-.25px;
+      white-space:nowrap; cursor:pointer; transition:color .16s,opacity .16s;
     }
-    .bonus-nav-btn:hover { color:#245fb4; background:#f4f7fc; transform:none; }
-    .bonus-nav-btn svg { width:22px; height:22px; }
-    .bonus-nav-label { display:none; }
+    .bonus-nav-btn:hover { color:#3474ce; background:transparent; opacity:.88; transform:none; }
+    .bonus-nav-btn svg { display:block; width:30px; height:30px; flex:0 0 30px; }
+    .bonus-nav-label { display:inline; }
+
     .top-icon {
       width:40px; height:40px; border:0; border-radius:10px;
       color:#292929; background:transparent;
@@ -678,7 +682,9 @@
       .topbar { height:58px; flex-basis:58px; padding:0 12px; }
       .crumb { font-size:16px; }
       .top-right { gap:4px; }
-      .bonus-nav-btn,.top-icon { width:35px; min-height:35px; height:35px; }
+      .bonus-nav-btn { min-height:38px; gap:6px; font-size:14px; }
+      .bonus-nav-btn svg { width:24px; height:24px; flex-basis:24px; }
+      .top-icon { width:35px; min-height:35px; height:35px; }
       .main-content { padding:13px 13px calc(13px + env(safe-area-inset-bottom)); }
       .message { margin:14px 0 22px; }
       .message.assistant .message-bubble { font-size:15px; line-height:1.68; }
@@ -788,11 +794,10 @@
           <div class="crumb">LiveOS <span style="padding:0 7px;color:#c0c7d2">/</span><strong id="topTitle">Neue Unterhaltung</strong></div>
         </div>
         <div class="top-right">
-          <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Bonus-Code eintragen" title="Bonus-Code eintragen">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v11H3z"/><path d="M2 7h20v3H2z"/><path d="M12 7v14"/><path d="M12 7H7.6a2.1 2.1 0 1 1 2.1-2.1C9.7 6.1 12 7 12 7Z"/><path d="M12 7h4.4a2.1 2.1 0 1 0-2.1-2.1C14.3 6.1 12 7 12 7Z"/></svg>
-            <span class="bonus-nav-label">Code eintragen</span>
+          <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Kostenloses Angebot öffnen" title="Kostenloses Angebot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.7a2.45 2.45 0 1 1 2.45-2.45C10.15 5.85 12 7 12 7Z"/><path d="M12 7h4.3a2.45 2.45 0 1 0-2.45-2.45C13.85 5.85 12 7 12 7Z"/></svg>
+            <span class="bonus-nav-label">Kostenloses Angebot</span>
           </button>
-          <div class="top-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="7" opacity=".55"/></svg>Deine persönliche KI</div>
           <button class="top-icon" id="topSettingsBtn" type="button" title="Einstellungen öffnen" aria-label="Einstellungen öffnen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
           </button>
