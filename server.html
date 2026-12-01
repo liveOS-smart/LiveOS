@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f9">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>LiveOS · Serververwaltung</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root{color-scheme:light;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20242b;background:#f5f6f8}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:linear-gradient(145deg,#f8f9fb,#eef1f5);-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}
+    .shell{width:min(100% - 32px,920px);margin:0 auto;padding:36px 0 56px}
+    .head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-mark{display:grid;width:44px;height:44px;place-items:center;border:1px solid #e8ebf0;border-radius:14px;background:#fff;color:#2e405b;font-size:19px;font-weight:850;box-shadow:0 3px 12px rgba(30,42,60,.05)}
+    h1{margin:0;color:#171b22;font-size:24px;letter-spacing:-.7px}
+    .sub{margin:5px 0 0;color:#818a98;font-size:13px}
+    .linkbtn,.secondary,.primary,.danger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #e3e7ed;border-radius:12px;background:#fff;color:#424d5f;font-size:13px;font-weight:680;text-decoration:none;cursor:pointer}
+    .primary{border-color:#2d4669;background:#2d4669;color:#fff;box-shadow:0 5px 14px rgba(35,55,85,.14)}
+    .primary:disabled{opacity:.55;cursor:not-allowed}
+    .danger{border-color:#f1dfe0;color:#a64850;background:#fff}
+    .card{padding:22px;border:1px solid rgba(255,255,255,.95);border-radius:22px;background:rgba(255,255,255,.85);box-shadow:0 14px 40px rgba(33,47,68,.07)}
+    .card h2{margin:0;font-size:18px;letter-spacing:-.3px}
+    .hint{margin:7px 0 0;color:#818b9a;font-size:13px;line-height:1.55}
+    .gate{max-width:480px;margin:9vh auto 0}
+    .field{display:grid;gap:7px;margin-top:16px}
+    label{color:#4b5668;font-size:12px;font-weight:720}
+    input{width:100%;height:45px;padding:0 13px;border:1px solid #e3e7ec;border-radius:12px;outline:0;background:#fff;color:#20242b}
+    input:focus{border-color:#8da5c5;box-shadow:0 0 0 3px rgba(79,122,177,.1)}
+    .actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+    .gate .primary{width:100%;margin-top:20px}
+    .feedback{min-height:19px;margin-top:11px;color:#7e8998;font-size:12px;line-height:1.5}
+    .feedback.error{color:#a44951}.feedback.success{color:#387e64}
+    [hidden]{display:none!important}
+    .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .section{margin-top:19px}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .section-head h3{margin:0;font-size:14px;color:#344154}
+    .generated{margin-top:14px;padding:15px;border:1px solid #e7ebf1;border-radius:15px;background:#f9fafb}
+    .generated-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    code{color:#2c4364;font-size:17px;font-weight:850;letter-spacing:1.2px;overflow-wrap:anywhere}
+    .muted{margin:8px 0 0;color:#858e9b;font-size:12px}
+    .list{display:grid;gap:9px}
+    .empty{padding:16px;border:1px dashed #dce1e8;border-radius:14px;color:#8791a0;font-size:13px;text-align:center}
+    .user{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid #e8ebf0;border-radius:14px;background:#fff}
+    .user-info{min-width:0}.user-name{color:#344052;font-size:13px;font-weight:760;overflow-wrap:anywhere}
+    .user-meta{margin-top:4px;color:#8a93a0;font-size:11px;overflow-wrap:anywhere}
+    .footer{margin-top:16px;color:#9aa1ab;font-size:11px;line-height:1.5}
+    @media(max-width:600px){.shell{width:min(100% - 22px,920px);padding-top:20px}.head{align-items:flex-start}.head .linkbtn{padding:0 10px}.card{padding:17px;border-radius:18px}h1{font-size:21px}.user{align-items:flex-start;flex-direction:column;width:100%}.user .danger{width:100%}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="head">
+      <div class="brand">
+        <div class="brand-mark">L</div>
+        <div><h1>LiveOS Server</h1><p class="sub">Private Bonusverwaltung</p></div>
+      </div>
+      <a class="linkbtn" href="./">Zurück zu LiveOS</a>
+    </header>
+
+    <section class="card gate" id="loginCard" hidden>
+      <h2>Administrator-Anmeldung</h2>
+      <p class="hint">Melde dich mit deinem LiveOS-Administratorkonto an. Nur das freigegebene Administratorkonto erhält Zugriff.</p>
+      <form id="loginForm">
+        <div class="field"><label for="email">E-Mail</label><input id="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="password">Passwort</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <button class="primary" id="loginBtn" type="submit">Anmelden</button>
+      </form>
+      <div class="feedback" id="loginFeedback" aria-live="polite"></div>
+    </section>
+
+    <section class="card gate" id="deniedCard" hidden>
+      <h2>Kein Serverzugriff</h2>
+      <p class="hint" id="deniedText">Dieses Konto ist nicht als LiveOS-Administrator freigegeben.</p>
+      <div class="actions" style="margin-top:18px"><button class="secondary" id="switchAccountBtn">Anderes Konto verwenden</button></div>
+    </section>
+
+    <section class="card" id="loadingCard">
+      <h2>Server wird geprüft …</h2><p class="hint">LiveOS prüft deine Anmeldung und die Administratorberechtigung.</p>
+    </section>
+
+    <section id="adminCard" hidden>
+      <div class="card">
+        <div class="section-head">
+          <div><h2>Bonusverwaltung</h2><p class="hint">Codes erstellen, aktive Bonuszugänge einsehen und Zugänge widerrufen.</p></div>
+          <div class="top-actions">
+            <button class="secondary" id="refreshBtn" type="button">Aktualisieren</button>
+            <button class="secondary" id="signOutBtn" type="button">Abmelden</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>Einmaligen Bonus-Code erstellen</h3><button class="primary" id="generateBtn" type="button">Code generieren</button></div>
+          <p class="hint">Ein Code ist 30 Sekunden gültig und kann nur einmal eingelöst werden. Er wird nur hier angezeigt.</p>
+          <div class="generated" id="generatedPanel" hidden>
+            <div class="generated-row"><code id="generatedCode"></code><button class="secondary" id="copyBtn" type="button">Kopieren</button></div>
+            <p class="muted" id="countdown"></p>
+          </div>
+          <div class="feedback" id="generateFeedback" aria-live="polite"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>Aktive Bonuszugänge</h3><span class="muted" id="activeCount">–</span></div>
+          <div class="list" id="activeList"><div class="empty">Wird geladen …</div></div>
+        </div>
+      </div>
+      <p class="footer">Verwaltungsdaten werden serverseitig abgerufen. Die Datenbank ist nicht öffentlich lesbar; Verwaltungsaktionen werden zusätzlich anhand deiner angemeldeten Administrator-ID geprüft.</p>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
+      const $ = id => document.getElementById(id);
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { autoRefreshToken:true, persistSession:true, detectSessionInUrl:true }
+      });
+      let currentCode = '';
+      let expiresAt = 0;
+      let countdownTimer = null;
+
+      function feedback(id, message, kind='') {
+        $(id).textContent = message;
+        $(id).className = 'feedback' + (kind ? ' ' + kind : '');
+      }
+      function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      }
+      async function invokeBonus(action, payload={}) {
+        const {data,error} = await supabase.functions.invoke('liveos-bonus',{body:{action,...payload}});
+        if(error) {
+          let msg = error.message || 'Die Serverfunktion ist nicht erreichbar.';
+          try { const body = await error.context?.json?.(); msg = body?.error || body?.message || msg; } catch {}
+          throw new Error(msg);
+        }
+        if(!data || data.error) throw new Error(data?.error || 'Keine gültige Serverantwort.');
+        return data;
+      }
+      function showOnly(id) {
+        ['loginCard','deniedCard','loadingCard','adminCard'].forEach(key => $(key).hidden = key !== id);
+      }
+      async function checkAdmin() {
+        showOnly('loadingCard');
+        try {
+          const {data:{session}} = await supabase.auth.getSession();
+          if(!session) { showOnly('loginCard'); return; }
+          const status = await invokeBonus('status');
+          if(!status.isAdmin) {
+            $('deniedText').textContent = 'Dieses Konto darf die LiveOS-Serververwaltung nicht öffnen.';
+            showOnly('deniedCard');
+            return;
+          }
+          showOnly('adminCard');
+          feedback('generateFeedback','Administratorzugriff bestätigt.','success');
+          await loadActiveUsers();
+        } catch(error) {
+          feedback('loginFeedback',error.message || 'Serverprüfung fehlgeschlagen.','error');
+          showOnly('loginCard');
+        }
+      }
+      async function loadActiveUsers() {
+        $('activeList').innerHTML = '<div class="empty">Wird geladen …</div>';
+        try {
+          const result = await invokeBonus('admin-list');
+          const users = Array.isArray(result.users) ? result.users : [];
+          $('activeCount').textContent = String(users.length) + (users.length === 1 ? ' aktiver Zugang' : ' aktive Zugänge');
+          if(!users.length) {
+            $('activeList').innerHTML = '<div class="empty">Aktuell hat niemand einen aktiven Bonuszugang.</div>';
+            return;
+          }
+          $('activeList').innerHTML = users.map(user => {
+            const label = user.name || user.email || 'LiveOS-Nutzer';
+            const date = user.redeemedAt ? new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(new Date(user.redeemedAt)) : '';
+            return '<article class="user"><div class="user-info"><div class="user-name">'+escapeHTML(label)+'</div><div class="user-meta">'+escapeHTML(user.email || 'Keine E-Mail hinterlegt')+' · Aktiv seit '+escapeHTML(date)+'</div></div><button class="danger" type="button" data-revoke="'+escapeHTML(user.userId)+'">Zugang entziehen</button></article>';
+          }).join('');
+        } catch(error) {
+          $('activeList').innerHTML = '<div class="empty">'+escapeHTML(error.message || 'Liste konnte nicht geladen werden.')+'</div>';
+        }
+      }
+      function updateCountdown() {
+        const seconds = Math.max(0,Math.ceil((expiresAt-Date.now())/1000));
+        $('countdown').textContent = seconds > 0 ? 'Noch '+seconds+' Sekunden gültig · einmalig verwendbar' : 'Code abgelaufen. Erstelle bei Bedarf einen neuen.';
+        $('copyBtn').disabled = seconds <= 0;
+        if(seconds <= 0 && countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      }
+      async function generateCode() {
+        const button = $('generateBtn');
+        button.disabled = true; button.textContent = 'Wird erstellt …';
+        feedback('generateFeedback','');
+        try {
+          const result = await invokeBonus('admin-generate');
+          currentCode = String(result.code || '');
+          expiresAt = new Date(result.expiresAt).getTime();
+          if(!currentCode || !Number.isFinite(expiresAt)) throw new Error('Der Server hat keinen gültigen Code zurückgegeben.');
+          $('generatedCode').textContent = currentCode;
+          $('generatedPanel').hidden = false;
+          if(countdownTimer) clearInterval(countdownTimer);
+          updateCountdown();
+          countdownTimer = setInterval(updateCountdown,250);
+          feedback('generateFeedback','Code wurde sicher erstellt. Teile ihn direkt mit der gewünschten Person.','success');
+        } catch(error) {
+          feedback('generateFeedback',error.message || 'Code konnte nicht erstellt werden.','error');
+        } finally {
+          button.disabled = false; button.textContent = 'Code generieren';
+        }
+      }
+      async function copyCode() {
+        if(!currentCode || Date.now() >= expiresAt) { feedback('generateFeedback','Der Code ist bereits abgelaufen.','error'); return; }
+        try {
+          await navigator.clipboard.writeText(currentCode);
+          feedback('generateFeedback','Code kopiert.','success');
+        } catch {
+          feedback('generateFeedback','Kopieren wurde vom Browser blockiert. Bitte markiere den Code manuell.','error');
+        }
+      }
+      async function revoke(userId) {
+        if(!confirm('Soll dieser Bonuszugang sofort entzogen werden?')) return;
+        try {
+          const result = await invokeBonus('admin-revoke',{targetUserId:userId});
+          feedback('generateFeedback',result.revoked > 0 ? 'Bonuszugang wurde entzogen.' : 'Für diesen Nutzer war kein aktiver Bonus mehr vorhanden.', 'success');
+          await loadActiveUsers();
+        } catch(error) {
+          feedback('generateFeedback',error.message || 'Bonuszugang konnte nicht entzogen werden.','error');
+        }
+      }
+
+      $('loginForm').addEventListener('submit',async event=>{
+        event.preventDefault();
+        $('loginBtn').disabled = true;
+        feedback('loginFeedback','Anmeldung wird geprüft …');
+        try {
+          const {error} = await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+          if(error) throw error;
+          await checkAdmin();
+        } catch(error) {
+          feedback('loginFeedback',error.message || 'Anmeldung fehlgeschlagen.','error');
+        } finally { $('loginBtn').disabled = false; }
+      });
+      $('switchAccountBtn').addEventListener('click',async()=>{
+        await supabase.auth.signOut();
+        showOnly('loginCard');
+      });
+      $('signOutBtn').addEventListener('click',async()=>{
+        await supabase.auth.signOut();
+        if(countdownTimer) clearInterval(countdownTimer);
+        showOnly('loginCard');
+      });
+      $('generateBtn').addEventListener('click',generateCode);
+      $('copyBtn').addEventListener('click',copyCode);
+      $('refreshBtn').addEventListener('click',loadActiveUsers);
+      $('activeList').addEventListener('click',event=>{
+        const button = event.target.closest('[data-revoke]');
+        if(button) revoke(button.dataset.revoke);
+      });
+      checkAdmin();
+    })();
+  </script>
+</body>
+</html>
