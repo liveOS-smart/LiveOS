@@ -497,6 +497,199 @@
       .bonus-user-row { align-items:flex-start; }
     }
 
+  
+    /* LiveOS chat interface — clean, desktop-inspired conversation layout */
+    .app-shell { gap:0; padding:0; min-height:100dvh; }
+    .main {
+      min-height:100dvh; border:0; border-radius:0; background:#fff;
+      box-shadow:none;
+    }
+    .topbar {
+      flex-basis:64px; height:64px; padding:0 26px;
+      border-bottom:0; background:#fff;
+    }
+    .crumb { color:#171717; font-size:18px; font-weight:650; letter-spacing:-.3px; }
+    .crumb > span { display:none; }
+    .crumb strong { color:#171717; font-weight:760; }
+    .top-right { gap:12px; }
+    .top-label { display:none; }
+    .bonus-nav-btn {
+      width:40px; min-height:40px; padding:0; border:0; border-radius:10px;
+      color:#3978d4; background:transparent; box-shadow:none;
+    }
+    .bonus-nav-btn:hover { color:#245fb4; background:#f4f7fc; transform:none; }
+    .bonus-nav-btn svg { width:22px; height:22px; }
+    .bonus-nav-label { display:none; }
+    .top-icon {
+      width:40px; height:40px; border:0; border-radius:10px;
+      color:#292929; background:transparent;
+    }
+    .top-icon:hover { color:#111; background:#f4f4f4; }
+    .top-icon svg { width:21px; height:21px; }
+    .main-content {
+      width:100%; max-width:1120px; min-height:0;
+      padding:20px 42px 18px;
+    }
+    .welcome { padding:18px 0 24px; }
+    .welcome-icon-wrap,.eyebrow { display:none; }
+    .welcome h1 {
+      margin:0 0 10px; color:#202123; font-size:30px;
+      font-weight:680; letter-spacing:-1.1px;
+    }
+    .welcome-copy { color:#74777e; font-size:14px; }
+    .suggestions { margin-top:28px; gap:12px; }
+    .suggestion {
+      border:1px solid #e8eaee; border-radius:16px;
+      background:#fff; box-shadow:none;
+    }
+    .suggestion:hover { border-color:#d6dbe4; background:#fafbfc; transform:none; box-shadow:none; }
+    .chat-stream { padding:6px 6px 24px; scrollbar-color:rgba(0,0,0,.18) transparent; }
+    .message { gap:0; margin:18px 0 28px; }
+    .message-avatar { display:none; }
+    .message-body { width:100%; max-width:min(100%,850px); }
+    .message-meta { display:none; }
+    .message.assistant .message-body { margin:0 auto; }
+    .message.assistant .message-bubble {
+      padding:0; border:0; border-radius:0; color:#1e1e1e;
+      background:transparent; box-shadow:none; -webkit-backdrop-filter:none;
+      backdrop-filter:none; font-size:16px; line-height:1.75;
+    }
+    .message.user { justify-content:flex-end; }
+    .message.user .message-body { width:auto; max-width:min(82%,790px); }
+    .message.user .message-bubble {
+      padding:14px 20px; border:0; border-radius:24px;
+      color:#193452; background:#e8f1ff; box-shadow:none;
+      font-size:16px; line-height:1.55; -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+    .message-actions { justify-content:flex-start; margin:10px 0 0; }
+    .message-action { padding:6px 8px; color:#8a8d93; font-size:12px; }
+    .message-action:hover { color:#4e5968; background:#f5f6f7; }
+    .message-action svg { width:15px; height:15px; }
+    .system-note {
+      width:100%; max-width:850px; margin:12px auto 22px; padding:10px 13px;
+      border:0; border-radius:12px; color:#6f747d; background:#f7f7f8;
+      box-shadow:none; font-size:13px;
+    }
+    .system-note svg { color:#858b95; }
+    .typing-indicator { color:#8a8d93; font-size:13px; }
+    .composer-zone { padding-top:14px; }
+    .composer {
+      display:flex; align-items:center; gap:12px;
+      padding:8px 10px 8px 22px; border:1px solid #e5e7eb;
+      border-radius:30px; background:#fff;
+      box-shadow:0 1px 3px rgba(0,0,0,.045);
+      -webkit-backdrop-filter:none; backdrop-filter:none;
+    }
+    .composer:focus-within {
+      border-color:#cfd5df; background:#fff;
+      box-shadow:0 1px 4px rgba(0,0,0,.06),0 0 0 3px rgba(65,105,170,.06);
+    }
+    .prompt-input {
+      flex:1 1 auto; min-width:0; min-height:42px; max-height:190px;
+      padding:8px 0; color:#222; font-size:15px; line-height:1.55;
+    }
+    .prompt-input::placeholder { color:#8a8d93; }
+    .composer-bottom { flex:0 0 auto; padding:0; }
+    .composer-hint { display:none; }
+    .send-btn {
+      display:grid; width:46px; height:46px; flex:0 0 46px; place-items:center;
+      padding:0; border:0; border-radius:50%; color:#fff;
+      background:#3474ca; box-shadow:none;
+    }
+    .send-btn:hover { background:#2866bd; filter:none; }
+    .send-btn:active { transform:scale(.96); }
+    .send-btn:disabled { opacity:.42; background:#8eafe0; }
+    .send-btn svg { width:21px; height:21px; }
+    .trust-notes {
+      display:flex; justify-content:center; gap:10px; flex-wrap:wrap;
+      margin:9px auto 0; color:#96999f; font-size:10px; line-height:1.45;
+      text-align:center;
+    }
+    .trust-notes span:nth-child(2) { display:none; }
+    @media (min-width:921px) {
+      .sidebar {
+        position:relative; top:auto; bottom:auto; left:auto; z-index:30;
+        display:flex; flex:0 0 76px; width:76px; height:100dvh; min-height:100dvh;
+        padding:15px 10px 12px; overflow:hidden;
+        border:0; border-right:1px solid #eceef1; border-radius:0;
+        background:#fff; box-shadow:none; transform:none;
+        transition:width .18s ease,flex-basis .18s ease,box-shadow .18s ease;
+      }
+      .sidebar:hover,.sidebar:focus-within {
+        flex-basis:258px; width:258px;
+        box-shadow:12px 0 30px rgba(20,30,45,.07);
+      }
+      .brand { justify-content:center; gap:0; padding:3px 4px 22px; }
+      .brand-icon { width:42px; height:42px; flex-basis:42px; border-radius:12px; filter:none; }
+      .brand > div,.section-label,.search-wrap input,.history,.profile > div:nth-child(2) { display:none; }
+      .new-chat {
+        width:44px; min-height:44px; margin:0 auto 13px; padding:0;
+        border:0; border-radius:12px; color:#4b5563; background:transparent;
+        box-shadow:none; font-size:0;
+      }
+      .new-chat:hover { color:#20242a; background:#f3f4f6; box-shadow:none; }
+      .new-chat svg { width:21px; height:21px; }
+      .search-wrap {
+        display:flex; justify-content:center; width:44px; height:44px;
+        margin:0 auto 12px; padding:0; border:0; border-radius:12px;
+        background:transparent; box-shadow:none;
+      }
+      .search-wrap:hover { background:#f4f5f6; }
+      .search-wrap svg { width:21px; height:21px; color:#565b63; }
+      .sidebar-foot { gap:5px; margin-top:auto; }
+      .sidebar-action {
+        justify-content:center; width:44px; height:44px; min-height:44px;
+        margin:0 auto; padding:0; border:0; border-radius:12px;
+        color:#52565e; background:transparent; box-shadow:none; font-size:0;
+      }
+      .sidebar-action:hover { color:#20242a; background:#f3f4f6; }
+      .sidebar-action svg { width:21px; height:21px; }
+      .profile { justify-content:center; gap:0; padding:10px 0 0; border-top:0; }
+      .sidebar:hover .brand,.sidebar:focus-within .brand { justify-content:flex-start; gap:12px; padding:3px 7px 21px; }
+      .sidebar:hover .brand > div,.sidebar:focus-within .brand > div { display:block; }
+      .sidebar:hover .section-label,.sidebar:focus-within .section-label { display:block; }
+      .sidebar:hover .search-wrap,.sidebar:focus-within .search-wrap {
+        justify-content:flex-start; width:100%; margin:0 0 13px; padding:0 11px;
+        border:1px solid #e8eaee; background:#fafbfc;
+      }
+      .sidebar:hover .search-wrap input,.sidebar:focus-within .search-wrap input { display:block; }
+      .sidebar:hover .history,.sidebar:focus-within .history { display:block; }
+      .sidebar:hover .new-chat,.sidebar:focus-within .new-chat {
+        justify-content:flex-start; width:100%; margin:0 0 18px; padding:0 13px;
+        border:1px solid #e7e9ed; color:#252a32; background:#f7f8fa;
+        box-shadow:none; font-size:12px;
+      }
+      .sidebar:hover .new-chat svg,.sidebar:focus-within .new-chat svg { width:18px; height:18px; }
+      .sidebar:hover .sidebar-action,.sidebar:focus-within .sidebar-action {
+        justify-content:flex-start; width:100%; padding:0 12px; font-size:11px;
+      }
+      .sidebar:hover .profile,.sidebar:focus-within .profile { justify-content:flex-start; gap:10px; padding:12px 4px 0; }
+      .sidebar:hover .profile > div:nth-child(2),.sidebar:focus-within .profile > div:nth-child(2) { display:block; }
+    }
+    @media (max-width:920px) {
+      .app-shell { padding:0; gap:0; }
+      .main { min-height:100dvh; }
+      .sidebar { top:0; bottom:0; left:0; border-radius:0 18px 18px 0; }
+      .topbar { padding:0 18px; }
+      .main-content { padding:20px 24px 16px; }
+    }
+    @media (max-width:580px) {
+      .topbar { height:58px; flex-basis:58px; padding:0 12px; }
+      .crumb { font-size:16px; }
+      .top-right { gap:4px; }
+      .bonus-nav-btn,.top-icon { width:35px; min-height:35px; height:35px; }
+      .main-content { padding:13px 13px calc(13px + env(safe-area-inset-bottom)); }
+      .message { margin:14px 0 22px; }
+      .message.assistant .message-bubble { font-size:15px; line-height:1.68; }
+      .message.user .message-body { max-width:90%; }
+      .message.user .message-bubble { padding:12px 15px; font-size:14px; }
+      .composer { padding:6px 7px 6px 16px; gap:8px; }
+      .prompt-input { min-height:40px; font-size:14px; }
+      .send-btn { width:42px; height:42px; flex-basis:42px; }
+      .trust-notes { font-size:9px; }
+    }
+
   </style>
 </head>
 <body class="auth-booting">
@@ -1360,7 +1553,7 @@
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
           const { data, error } = await supabase.functions.invoke('liveos-chat', {
-            body: { conversationId: chat.id, replyStyle: preferences.replyStyle }
+            body: { conversationId: chat.id, message: clean, replyStyle: preferences.replyStyle }
           });
           if (error) {
             let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
