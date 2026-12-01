@@ -54,7 +54,7 @@ const SYSTEM_INSTRUCTION = [
   "EHRLICHKEIT",
   "Behaupte niemals, etwas ausgeführt, gespeichert, recherchiert oder getestet zu haben, wenn es tatsächlich nicht geschehen ist.",
   "Behaupte keine Fähigkeiten oder Tool-Zugriffe, die dir in deiner aktuellen Umgebung fehlen.",
-  "Wenn du Google Search verwendest, stütze aktuelle Tatsachen auf die Suchergebnisse und nutze die bereitgestellten Quellenangaben. Erfinde keine Quellen. Falls keine zitierfähigen Quellen zurückgegeben werden, behaupte nicht, eine Quelle geprüft zu haben.",
+  "Wenn du Google Search verwendest, stütze aktuelle Tatsachen auf Suchergebnisse und nutze die bereitgestellten Quellenangaben. Erfinde keine Quellen. Falls keine zitierfähigen Quellen zurückgegeben werden, behaupte nicht, eine Quelle geprüft zu haben.",
   "",
   "GRUNDSATZ",
   "Qualität steht über Geschwindigkeit.",
@@ -121,6 +121,18 @@ function extractGrounding(interaction: any) {
   return { citations: citations.slice(0, 16), searchQueries: searchQueries.slice(0, 8) };
 }
 
+function readKeyFromSecretMap(raw: string | undefined) {
+  if (!raw) return "";
+  try {
+    const keys = JSON.parse(raw);
+    if (typeof keys.default === "string") return keys.default;
+    const first = Object.values(keys).find(value => typeof value === "string");
+    return typeof first === "string" ? first : "";
+  } catch {
+    return "";
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = corsHeaders(origin);
@@ -137,16 +149,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}";
-  let publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
-  try {
-    const keys = JSON.parse(publishableKeysRaw);
-    publishableKey = publishableKey || keys.default || Object.values(keys)[0] || "";
-  } catch {
-    // Fall back to the legacy anon key supplied by the Edge Runtime.
-  }
-  if (!supabaseUrl || !publishableKey) {
-    return jsonResponse(500, { error: "Die sichere Supabase-Konfiguration fehlt." }, headers);
+  const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || readKeyFromSecretMap(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"));
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || readKeyFromSecretMap(Deno.env.get("SUPABASE_SECRET_KEYS"));
+  if (!supabaseUrl || !publishableKey || !serviceRoleKey) {
+    return jsonResponse(500, { error: "Die serverseitige Supabase-Konfiguration fehlt. Prüfe die automatisch bereitgestellten Supabase-Schlüssel der Edge Function." }, headers);
   }
 
   let body: { action?: string; conversationId?: string; replyStyle?: string };
@@ -190,9 +196,7 @@ Deno.serve(async (req: Request) => {
   const interactionUrl = "https://generativelanguage.googleapis.com/v1beta/interactions";
 
   if (body.action === "delete") {
-    if (!conversation.gemini_interaction_id) {
-      return jsonResponse(200, { deleted: false }, headers);
-    }
+    if (!conversation.gemini_interaction_id) return jsonResponse(200, { deleted: false }, headers);
     if (!geminiKey) {
       return jsonResponse(503, {
         code: "GEMINI_API_KEY_MISSING",
@@ -209,9 +213,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(200, { deleted: true }, headers);
   }
 
-  if (body.action && body.action !== "chat") {
-    return jsonResponse(400, { error: "Unbekannte Aktion." }, headers);
-  }
+  if (body.action && body.action !== "chat") return jsonResponse(400, { error: "Unbekannte Aktion." }, headers);
   if (!geminiKey) {
     return jsonResponse(503, {
       code: "GEMINI_API_KEY_MISSING",
@@ -219,13 +221,23 @@ Deno.serve(async (req: Request) => {
     }, headers);
   }
 
+  // This quota RPC is callable only with the server-side service role key.
+  // Browser clients cannot invoke it or change their counters.
   const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_liveos_ai_quota", {
     method: "POST",
-    headers: dbHeaders,
-    body: JSON.stringify({ p_minute_limit: 20, p_daily_limit: 200 }),
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: "Bearer " + serviceRoleKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      p_user_id: user.id,
+      p_minute_limit: 20,
+      p_daily_limit: 200,
+    }),
   });
   if (!quotaResponse.ok) {
-    return jsonResponse(503, { error: "Die Nutzungssicherung konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
+    return jsonResponse(503, { error: "Die serverseitige Nutzungssicherung konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
   }
   const quotaAllowed = await quotaResponse.json().catch(() => false);
   if (quotaAllowed !== true) {
@@ -234,12 +246,8 @@ Deno.serve(async (req: Request) => {
 
   const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
   const latestUserMessage = [...messages].reverse().find((message: any) => message?.role === "user" && typeof message.text === "string");
-  if (!latestUserMessage?.text?.trim()) {
-    return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf." }, headers);
-  }
-  if (latestUserMessage.text.length > 30000) {
-    return jsonResponse(413, { error: "Diese Nachricht ist zu lang. Bitte teile sie in kleinere Nachrichten auf." }, headers);
-  }
+  if (!latestUserMessage?.text?.trim()) return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf." }, headers);
+  if (latestUserMessage.text.length > 30000) return jsonResponse(413, { error: "Diese Nachricht ist zu lang. Bitte teile sie in kleinere Nachrichten auf." }, headers);
 
   const modelInput = Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen";
   const model = modelInput.replace(/^models\//, "");
@@ -256,14 +264,9 @@ Deno.serve(async (req: Request) => {
     input: latestUserMessage.text,
     system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
     tools: [{ type: "google_search" }],
-    generation_config: {
-      max_output_tokens: 65536,
-      thinking_level: "high",
-    },
+    generation_config: { max_output_tokens: 65536, thinking_level: "high" },
   };
-  if (conversation.gemini_interaction_id) {
-    requestBody.previous_interaction_id = conversation.gemini_interaction_id;
-  }
+  if (conversation.gemini_interaction_id) requestBody.previous_interaction_id = conversation.gemini_interaction_id;
 
   let geminiResponse: Response;
   try {
@@ -289,7 +292,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(409, { code: "GEMINI_SESSION_EXPIRED", error: "Die gespeicherte KI-Sitzung ist abgelaufen. Starte bitte eine neue Unterhaltung." }, headers);
     }
     if (/google_search|search.*not supported|tool.*not supported/i.test(providerMessage)) {
-      return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder Projekt derzeit nicht unterstützt. Der Modellzugriff muss in AI Studio geprüft werden." }, headers);
+      return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder Projekt derzeit nicht unterstützt. Prüfe Modellzugriff und Such-Tool in AI Studio." }, headers);
     }
     return jsonResponse(502, { error: "Gemini-Anfrage fehlgeschlagen (HTTP " + geminiResponse.status + "). Bitte versuche es erneut." }, headers);
   }
@@ -306,26 +309,18 @@ Deno.serve(async (req: Request) => {
       .filter((part: any) => part.type === "text" && typeof part.text === "string")
       .map((part: any) => part.text)
       .join("");
-
-  if (!outputText.trim()) {
-    return jsonResponse(502, { error: "Gemini hat keine Textantwort zurückgegeben." }, headers);
-  }
+  if (!outputText.trim()) return jsonResponse(502, { error: "Gemini hat keine Textantwort zurückgegeben." }, headers);
 
   const grounding = extractGrounding(geminiPayload);
   const interactionId = String(geminiPayload.id || "");
-  if (!interactionId) {
-    return jsonResponse(502, { error: "Gemini hat keine Sitzungs-ID für den Chatverlauf zurückgegeben." }, headers);
-  }
+  if (!interactionId) return jsonResponse(502, { error: "Gemini hat keine Sitzungs-ID für den Chatverlauf zurückgegeben." }, headers);
 
   const updateUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_conversations");
   updateUrl.searchParams.set("id", "eq." + conversationId);
   const updateResponse = await fetch(updateUrl, {
     method: "PATCH",
     headers: { ...dbHeaders, Prefer: "return=minimal" },
-    body: JSON.stringify({
-      gemini_interaction_id: interactionId,
-      updated_at: new Date().toISOString(),
-    }),
+    body: JSON.stringify({ gemini_interaction_id: interactionId, updated_at: new Date().toISOString() }),
   });
   if (!updateResponse.ok) {
     return jsonResponse(500, { error: "Die KI-Antwort kam an, aber die Unterhaltung konnte nicht synchronisiert werden. Lade den Chat neu." }, headers);
