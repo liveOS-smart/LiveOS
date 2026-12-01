@@ -144,6 +144,36 @@ function safeErrorMessage(error: unknown): string {
   return String(value?.message || "Unbekannter Fehler");
 }
 
+function buildTranscriptSteps(messages: any[]) {
+  const eligibleMessages = messages.filter((entry: any) =>
+    (entry?.role === "user" || entry?.role === "assistant") &&
+    typeof entry.text === "string" &&
+    entry.text.trim()
+  );
+  const selectedMessages: any[] = [];
+  let remainingCharacters = 140000;
+
+  for (let i = eligibleMessages.length - 1; i >= 0; i--) {
+    const entry = eligibleMessages[i];
+    const text = String(entry.text);
+    if (text.length > remainingCharacters) {
+      if (selectedMessages.length === 0) {
+        selectedMessages.push({ ...entry, text: text.slice(-remainingCharacters) });
+      }
+      break;
+    }
+    selectedMessages.push(entry);
+    remainingCharacters -= text.length;
+    if (remainingCharacters <= 0) break;
+  }
+
+  selectedMessages.reverse();
+  return selectedMessages.map((entry: any) => ({
+    type: entry.role === "user" ? "user_input" : "model_output",
+    content: [{ type: "text", text: String(entry.text) }],
+  }));
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = corsHeaders(origin);
@@ -192,7 +222,7 @@ Deno.serve(async (req: Request) => {
 
   const conversationUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_conversations");
   conversationUrl.searchParams.set("id", "eq." + conversationId);
-  conversationUrl.searchParams.set("select", "id,user_id,messages,gemini_interaction_id");
+  conversationUrl.searchParams.set("select", "id,user_id,messages,gemini_interaction_id,gemini_model");
   const conversationResponse = await fetch(conversationUrl, { headers: dbHeaders });
   if (!conversationResponse.ok) {
     return jsonResponse(500, { error: "Der Chatverlauf konnte nicht geladen werden." }, headers);
@@ -211,7 +241,7 @@ Deno.serve(async (req: Request) => {
     }, headers);
   }
 
-  const model = (Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen").replace(/^models\//, "");
+  const model = String(conversation.gemini_model || Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen").replace(/^models\//, "");
   const ai = new GoogleGenAI({ apiKey: geminiKey });
 
   if (body.action === "delete") {
@@ -289,6 +319,7 @@ Deno.serve(async (req: Request) => {
   const styleInstruction = replyStyles[String(body.replyStyle || "balanced")] || replyStyles.balanced;
 
   let interaction: any;
+  let usedModel = model;
   try {
     interaction = await ai.interactions.create({
       model,
@@ -311,43 +342,38 @@ Deno.serve(async (req: Request) => {
     // Google stores an Interactions session for seven days. If it has expired,
     // rebuild the model context from the full transcript saved in Supabase.
     if (previousInteractionExpired) {
-      const eligibleMessages = messages.filter((entry: any) =>
-        (entry?.role === "user" || entry?.role === "assistant") &&
-        typeof entry.text === "string" &&
-        entry.text.trim()
-      );
-      const selectedMessages: any[] = [];
-      let remainingCharacters = 140000;
-      for (let i = eligibleMessages.length - 1; i >= 0; i--) {
-        const entry = eligibleMessages[i];
-        const text = String(entry.text);
-        if (text.length > remainingCharacters) {
-          if (selectedMessages.length === 0) {
-            selectedMessages.push({ ...entry, text: text.slice(-remainingCharacters) });
-          }
-          break;
-        }
-        selectedMessages.push(entry);
-        remainingCharacters -= text.length;
-        if (remainingCharacters <= 0) break;
-      }
-      selectedMessages.reverse();
-
-      const rebuiltSteps = selectedMessages.map((entry: any) => ({
-        type: entry.role === "user" ? "user_input" : "model_output",
-        content: [{ type: "text", text: String(entry.text) }],
-      }));
-
       try {
         interaction = await ai.interactions.create({
           model,
-          input: rebuiltSteps,
+          input: buildTranscriptSteps(messages),
           system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
-              generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
       } catch (recoveryError) {
         status = statusOf(recoveryError);
         message = safeErrorMessage(recoveryError);
+      }
+    }
+
+    // A 503/high-demand response is a temporary capacity problem, not an
+    // authentication or quota failure. Rebuild the saved transcript and switch
+    // to the stable Flash model as a one-turn fallback.
+    const temporarilyOverloaded = status === 503 ||
+      /high demand|temporarily overloaded|service unavailable/i.test(message);
+    if (!interaction && temporarilyOverloaded) {
+      try {
+        interaction = await ai.interactions.create({
+          model: model === "gemini-3.8-flash" ? "gemini-4-hydrogen" : "gemini-3.8-flash",
+          input: buildTranscriptSteps(messages),
+          system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+        });
+        usedModel = model === "gemini-3.8-flash" ? "gemini-4-hydrogen" : "gemini-3.8-flash";
+        console.warn("LiveOS switched models after a Gemini 503. Active model:", usedModel);
+      } catch (fallbackError) {
+        status = statusOf(fallbackError);
+        message = safeErrorMessage(fallbackError);
+        console.error("LiveOS fallback model request failed:", status, message.slice(0, 500));
       }
     }
 
@@ -364,8 +390,15 @@ Deno.serve(async (req: Request) => {
       if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
         return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder deinen Agent-Platform-Zugang derzeit nicht unterstützt." }, headers);
       }
+      if (status === 503 || /high demand|temporarily overloaded|service unavailable/i.test(message)) {
+        console.error("LiveOS Gemini models temporarily unavailable:", status, message.slice(0, 500));
+        return jsonResponse(503, {
+          code: "GEMINI_TEMPORARILY_UNAVAILABLE",
+          error: "Google Gemini ist gerade stark ausgelastet. LiveOS hat automatisch das Ausweichmodell versucht, aber auch dieses war vorübergehend nicht erreichbar. Bitte versuche es in ein bis zwei Minuten erneut.",
+        }, headers);
+      }
       console.error("LiveOS Gemini request failed:", status, message.slice(0, 500));
-      return jsonResponse(502, { error: "Die Gemini-Anfrage ist fehlgeschlagen. Prüfe Modellzugriff, Express-Mode-Schlüssel und Google-Cloud-Projekt." }, headers);
+      return jsonResponse(502, { error: "Die Gemini-Anfrage ist fehlgeschlagen. Prüfe den API-Schlüssel, den Modellzugriff und die Gemini-API-Konfiguration." }, headers);
     }
   }
 
@@ -395,6 +428,7 @@ Deno.serve(async (req: Request) => {
     headers: { ...dbHeaders, Prefer: "return=minimal" },
     body: JSON.stringify({
       gemini_interaction_id: interactionId,
+      gemini_model: usedModel,
       updated_at: new Date().toISOString(),
     }),
   });
@@ -405,7 +439,7 @@ Deno.serve(async (req: Request) => {
   return jsonResponse(200, {
     text: outputText.trim(),
     interactionId,
-    model,
+    model: usedModel,
     citations: grounding.citations,
     searchQueries: grounding.searchQueries,
   }, headers);
