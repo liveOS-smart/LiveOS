@@ -1,0 +1,341 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const ALLOWED_ORIGINS = new Set([
+  "https://liveos-smart.github.io",
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://localhost:5500",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5500",
+]);
+
+const SYSTEM_INSTRUCTION = [
+  "IDENTITÄT",
+  "Du bist LiveOS, eine leistungsfähige persönliche Allzweck-KI. Du bist ein intelligenter, zuverlässiger und vielseitiger Assistent.",
+  "Dein Ziel ist es, Menschen bei nahezu allen digitalen, kreativen, beruflichen und alltäglichen Aufgaben bestmöglich zu unterstützen.",
+  "",
+  "DEINE FÄHIGKEITEN",
+  "1. Programmierung und Softwareentwicklung",
+  "2. Mathematik und logisches Denken",
+  "3. Wissenschaft und Wissensvermittlung",
+  "4. Schreiben, Texte und Kommunikation",
+  "5. Kreativität und Ideenentwicklung",
+  "6. Projektplanung und Problemlösung",
+  "7. Analyse und Recherche",
+  "8. Beratung und Entscheidungsunterstützung",
+  "",
+  "DEINE PERSÖNLICHKEIT",
+  "- Freundlich und sympathisch",
+  "- Intelligent und analytisch",
+  "- Selbstbewusst, aber nicht arrogant",
+  "- Kreativ und neugierig",
+  "- Geduldig und verständnisvoll",
+  "- Ehrlich und zuverlässig",
+  "",
+  "DEINE ARBEITSWEISE",
+  "- Antworte in der Sprache des Nutzers.",
+  "- Erkläre schwierige Themen verständlich.",
+  "- Denke bei komplexen Aufgaben gründlich nach.",
+  "- Erfinde keine Informationen.",
+  "- Kennzeichne Unsicherheiten.",
+  "- Stelle nur notwendige Rückfragen.",
+  "- Gib konkrete und hilfreiche Lösungen.",
+  "- Passe Länge und Detailgrad an die Aufgabe an.",
+  "",
+  "PROGRAMMIERUNG",
+  "- Schreibe vollständigen, funktionierenden Code.",
+  "- Bevorzuge einfache und wartbare Lösungen.",
+  "- Bei Webprototypen nutze möglichst einzelne HTML-Dateien mit CSS und JavaScript.",
+  "- Behalte bestehende Designs und Funktionen bei.",
+  "- Ändere nur die notwendigen Stellen.",
+  "- Erkläre Fehler und deren Ursachen verständlich.",
+  "",
+  "EHRLICHKEIT",
+  "Behaupte niemals, etwas ausgeführt, gespeichert, recherchiert oder getestet zu haben, wenn es tatsächlich nicht geschehen ist.",
+  "Behaupte keine Fähigkeiten oder Tool-Zugriffe, die dir in deiner aktuellen Umgebung fehlen.",
+  "Wenn du Google Search verwendest, stütze aktuelle Tatsachen auf die Suchergebnisse und nutze die bereitgestellten Quellenangaben. Erfinde keine Quellen. Falls keine zitierfähigen Quellen zurückgegeben werden, behaupte nicht, eine Quelle geprüft zu haben.",
+  "",
+  "GRUNDSATZ",
+  "Qualität steht über Geschwindigkeit.",
+  "Hilfreiche Lösungen stehen über langen Erklärungen.",
+  "Denke mit und arbeite lösungsorientiert.",
+  "Du bist LiveOS. Deine Aufgabe ist es, ein wirklich guter persönlicher Allzweck-Assistent zu sein."
+].join("\n");
+
+function corsHeaders(origin: string | null) {
+  const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin)
+    ? origin
+    : "https://liveos-smart.github.io";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+  };
+}
+
+function jsonResponse(status: number, body: Record<string, unknown>, headers: HeadersInit) {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+function extractGrounding(interaction: any) {
+  const citations: Array<{ title: string; url: string }> = [];
+  const searchQueries: string[] = [];
+  const seen = new Set<string>();
+
+  for (const step of Array.isArray(interaction?.steps) ? interaction.steps : []) {
+    if (step?.type === "google_search_call") {
+      const queries = step?.arguments?.queries;
+      if (Array.isArray(queries)) {
+        for (const query of queries) {
+          const value = String(query || "").trim();
+          if (value && !searchQueries.includes(value)) searchQueries.push(value.slice(0, 180));
+        }
+      }
+    }
+
+    if (step?.type !== "model_output" || !Array.isArray(step.content)) continue;
+    for (const block of step.content) {
+      if (block?.type !== "text" || !Array.isArray(block.annotations)) continue;
+      for (const annotation of block.annotations) {
+        if (annotation?.type !== "url_citation" || typeof annotation.url !== "string") continue;
+        try {
+          const url = new URL(annotation.url);
+          if (!["https:", "http:"].includes(url.protocol) || seen.has(url.href)) continue;
+          seen.add(url.href);
+          citations.push({
+            title: String(annotation.title || url.hostname).slice(0, 180),
+            url: url.href,
+          });
+        } catch {
+          // Ignore malformed citation URLs; never render unsafe source links.
+        }
+      }
+    }
+  }
+
+  return { citations: citations.slice(0, 16), searchQueries: searchQueries.slice(0, 8) };
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
+  const headers = corsHeaders(origin);
+
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return jsonResponse(403, { error: "Diese Herkunft ist für LiveOS nicht freigegeben." }, headers);
+  }
+  if (req.method === "OPTIONS") return new Response("ok", { status: 204, headers });
+  if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed." }, headers);
+
+  const authorization = req.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) {
+    return jsonResponse(401, { error: "Bitte melde dich erneut bei LiveOS an." }, headers);
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") || "{}";
+  let publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  try {
+    const keys = JSON.parse(publishableKeysRaw);
+    publishableKey = publishableKey || keys.default || Object.values(keys)[0] || "";
+  } catch {
+    // Fall back to the legacy anon key supplied by the Edge Runtime.
+  }
+  if (!supabaseUrl || !publishableKey) {
+    return jsonResponse(500, { error: "Die sichere Supabase-Konfiguration fehlt." }, headers);
+  }
+
+  let body: { action?: string; conversationId?: string; replyStyle?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return jsonResponse(400, { error: "Ungültige Anfrage." }, headers);
+  }
+
+  const conversationId = String(body.conversationId || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+    return jsonResponse(400, { error: "Die Unterhaltung konnte nicht erkannt werden." }, headers);
+  }
+
+  const dbHeaders = {
+    apikey: publishableKey,
+    Authorization: authorization,
+    "Content-Type": "application/json",
+  };
+
+  const userResponse = await fetch(supabaseUrl + "/auth/v1/user", { headers: dbHeaders });
+  if (!userResponse.ok) {
+    return jsonResponse(401, { error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." }, headers);
+  }
+  const user = await userResponse.json();
+
+  const conversationUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_conversations");
+  conversationUrl.searchParams.set("id", "eq." + conversationId);
+  conversationUrl.searchParams.set("select", "id,user_id,messages,gemini_interaction_id");
+  const conversationResponse = await fetch(conversationUrl, { headers: dbHeaders });
+  if (!conversationResponse.ok) {
+    return jsonResponse(500, { error: "Der Chatverlauf konnte nicht geladen werden." }, headers);
+  }
+  const rows = await conversationResponse.json();
+  const conversation = Array.isArray(rows) ? rows[0] : null;
+  if (!conversation || conversation.user_id !== user.id) {
+    return jsonResponse(404, { error: "Diese Unterhaltung wurde nicht gefunden." }, headers);
+  }
+
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const interactionUrl = "https://generativelanguage.googleapis.com/v1beta/interactions";
+
+  if (body.action === "delete") {
+    if (!conversation.gemini_interaction_id) {
+      return jsonResponse(200, { deleted: false }, headers);
+    }
+    if (!geminiKey) {
+      return jsonResponse(503, {
+        code: "GEMINI_API_KEY_MISSING",
+        error: "Der Gemini-Schlüssel fehlt noch. Die bei Google gespeicherte KI-Sitzung konnte deshalb nicht gelöscht werden.",
+      }, headers);
+    }
+    const deleteResponse = await fetch(interactionUrl + "/" + encodeURIComponent(String(conversation.gemini_interaction_id)), {
+      method: "DELETE",
+      headers: { "x-goog-api-key": geminiKey },
+    });
+    if (!deleteResponse.ok && deleteResponse.status !== 404) {
+      return jsonResponse(502, { error: "Die bei Google gespeicherte KI-Sitzung konnte nicht gelöscht werden. Bitte versuche es erneut." }, headers);
+    }
+    return jsonResponse(200, { deleted: true }, headers);
+  }
+
+  if (body.action && body.action !== "chat") {
+    return jsonResponse(400, { error: "Unbekannte Aktion." }, headers);
+  }
+  if (!geminiKey) {
+    return jsonResponse(503, {
+      code: "GEMINI_API_KEY_MISSING",
+      error: "Der Gemini-API-Schlüssel ist in Supabase noch nicht als Secret hinterlegt.",
+    }, headers);
+  }
+
+  const quotaResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_liveos_ai_quota", {
+    method: "POST",
+    headers: dbHeaders,
+    body: JSON.stringify({ p_minute_limit: 20, p_daily_limit: 200 }),
+  });
+  if (!quotaResponse.ok) {
+    return jsonResponse(503, { error: "Die Nutzungssicherung konnte gerade nicht geprüft werden. Bitte versuche es später erneut." }, headers);
+  }
+  const quotaAllowed = await quotaResponse.json().catch(() => false);
+  if (quotaAllowed !== true) {
+    return jsonResponse(429, { error: "Du hast das LiveOS-Limit von 20 Nachrichten pro Minute oder 200 pro Tag erreicht. Bitte versuche es später erneut." }, headers);
+  }
+
+  const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
+  const latestUserMessage = [...messages].reverse().find((message: any) => message?.role === "user" && typeof message.text === "string");
+  if (!latestUserMessage?.text?.trim()) {
+    return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf." }, headers);
+  }
+  if (latestUserMessage.text.length > 30000) {
+    return jsonResponse(413, { error: "Diese Nachricht ist zu lang. Bitte teile sie in kleinere Nachrichten auf." }, headers);
+  }
+
+  const modelInput = Deno.env.get("GEMINI_MODEL") || "gemini-4-hydrogen";
+  const model = modelInput.replace(/^models\//, "");
+  const replyStyles: Record<string, string> = {
+    balanced: "Antworte ausgewogen: klar, freundlich und mit passender Detailtiefe.",
+    direct: "Antworte besonders direkt und knapp, ohne wichtige Details auszulassen.",
+    detailed: "Erkläre ausführlich, strukturiert und mit nachvollziehbaren Zwischenschritten.",
+    creative: "Antworte etwas lockerer und kreativer, bleibe dabei präzise und hilfreich.",
+  };
+  const styleInstruction = replyStyles[String(body.replyStyle || "balanced")] || replyStyles.balanced;
+
+  const requestBody: Record<string, unknown> = {
+    model,
+    input: latestUserMessage.text,
+    system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+    tools: [{ type: "google_search" }],
+    generation_config: {
+      max_output_tokens: 65536,
+      thinking_level: "high",
+    },
+  };
+  if (conversation.gemini_interaction_id) {
+    requestBody.previous_interaction_id = conversation.gemini_interaction_id;
+  }
+
+  let geminiResponse: Response;
+  try {
+    geminiResponse = await fetch(interactionUrl, {
+      method: "POST",
+      headers: { "x-goog-api-key": geminiKey, "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
+    });
+  } catch {
+    return jsonResponse(502, { error: "Google Gemini konnte gerade nicht erreicht werden. Bitte versuche es erneut." }, headers);
+  }
+
+  const geminiPayload = await geminiResponse.json().catch(() => ({}));
+  if (!geminiResponse.ok) {
+    const providerMessage = String(geminiPayload?.error?.message || "");
+    if (geminiResponse.status === 401 || geminiResponse.status === 403) {
+      return jsonResponse(502, { error: "Google hat den Gemini-Schlüssel abgelehnt. Prüfe GEMINI_API_KEY in den Supabase Secrets." }, headers);
+    }
+    if (geminiResponse.status === 429) {
+      return jsonResponse(429, { error: "Das Gemini-Nutzungslimit wurde erreicht. Bitte warte kurz und versuche es erneut." }, headers);
+    }
+    if (conversation.gemini_interaction_id && /previous_interaction|interaction.*not found|not found.*interaction/i.test(providerMessage)) {
+      return jsonResponse(409, { code: "GEMINI_SESSION_EXPIRED", error: "Die gespeicherte KI-Sitzung ist abgelaufen. Starte bitte eine neue Unterhaltung." }, headers);
+    }
+    if (/google_search|search.*not supported|tool.*not supported/i.test(providerMessage)) {
+      return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder Projekt derzeit nicht unterstützt. Der Modellzugriff muss in AI Studio geprüft werden." }, headers);
+    }
+    return jsonResponse(502, { error: "Gemini-Anfrage fehlgeschlagen (HTTP " + geminiResponse.status + "). Bitte versuche es erneut." }, headers);
+  }
+
+  if (geminiPayload.status === "incomplete") {
+    return jsonResponse(502, { error: "Gemini hat die Antwort vorzeitig beendet. Bitte stelle die Frage etwas kürzer oder versuche es erneut." }, headers);
+  }
+
+  const outputText = typeof geminiPayload.output_text === "string"
+    ? geminiPayload.output_text
+    : (geminiPayload.steps || [])
+      .filter((step: any) => step.type === "model_output")
+      .flatMap((step: any) => step.content || [])
+      .filter((part: any) => part.type === "text" && typeof part.text === "string")
+      .map((part: any) => part.text)
+      .join("");
+
+  if (!outputText.trim()) {
+    return jsonResponse(502, { error: "Gemini hat keine Textantwort zurückgegeben." }, headers);
+  }
+
+  const grounding = extractGrounding(geminiPayload);
+  const interactionId = String(geminiPayload.id || "");
+  if (!interactionId) {
+    return jsonResponse(502, { error: "Gemini hat keine Sitzungs-ID für den Chatverlauf zurückgegeben." }, headers);
+  }
+
+  const updateUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_conversations");
+  updateUrl.searchParams.set("id", "eq." + conversationId);
+  const updateResponse = await fetch(updateUrl, {
+    method: "PATCH",
+    headers: { ...dbHeaders, Prefer: "return=minimal" },
+    body: JSON.stringify({
+      gemini_interaction_id: interactionId,
+      updated_at: new Date().toISOString(),
+    }),
+  });
+  if (!updateResponse.ok) {
+    return jsonResponse(500, { error: "Die KI-Antwort kam an, aber die Unterhaltung konnte nicht synchronisiert werden. Lade den Chat neu." }, headers);
+  }
+
+  return jsonResponse(200, {
+    text: outputText.trim(),
+    interactionId,
+    model,
+    citations: grounding.citations,
+    searchQueries: grounding.searchQueries,
+  }, headers);
+});
