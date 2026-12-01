@@ -11,7 +11,7 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Anmeldung, E-Mail-Bestätigung,
 ## Backend
 - `public.liveos_ai_conversations`: private Chatdaten, RLS ist aktiviert.
 - `public.liveos_ai_rate_limits`: private Anfragezähler; direkte Browser-Lese-/Schreibrechte sind entzogen.
-- `public.consume_liveos_ai_quota(...)`: maximal 20 Nachrichten/Minute und 200/Tag pro Benutzer.
+- `public.consume_liveos_ai_quota(...)`: maximal 20 Nachrichten/Minute und 200/Tag pro Benutzer; nur `service_role` darf die Funktion ausführen.
 - `liveos-chat`: aktive Edge Function mit JWT-Prüfung; prüft Konto und Chat-Eigentum, ruft Gemini auf und liefert echte Quellenzitate.
 
 ## Einmalige Supabase-Einstellungen
@@ -19,7 +19,8 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Anmeldung, E-Mail-Bestätigung,
 2. Redirect URLs: `https://liveos-smart.github.io/LiveOS/**` hinzufügen.
 3. Authentication → Providers → Email: Registrierungen und E-Mail/Passwort aktivieren; E-Mail-Bestätigung eingeschaltet lassen.
 4. Project Settings → Edge Functions → Secrets: `GEMINI_API_KEY` muss als Secret gesetzt sein. Optional: `GEMINI_MODEL=gemini-4-hydrogen`.
-5. Für zuverlässigen E-Mail-Versand eigenen SMTP-Anbieter konfigurieren; der eingebaute Supabase-Testversand ist rate-limited.
+5. Unter Authentication → Security and Protection den Schutz gegen kompromittierte Passwörter aktivieren, sofern dein Tarif die Option anbietet.
+6. Für zuverlässigen E-Mail-Versand eigenen SMTP-Anbieter konfigurieren; der eingebaute Supabase-Testversand ist rate-limited.
 
 **Wichtig:** Den Gemini-API-Key niemals in `index.html` oder GitHub eintragen. Er gehört ausschließlich in Supabase Edge Function Secrets.
 
