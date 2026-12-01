@@ -446,6 +446,57 @@
       .auth-copy { margin-bottom:21px; font-size:13px; }
       .auth-privacy { margin-top:20px; }
     }
+
+    .bonus-nav-btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      min-height:35px; padding:0 12px; border:1px solid rgba(255,255,255,.92);
+      border-radius:12px; color:#52637d; background:rgba(255,255,255,.62);
+      box-shadow:0 2px 8px rgba(30,44,65,.035),inset 0 1px 0 rgba(255,255,255,.9);
+      font-size:10px; font-weight:740; cursor:pointer; transition:all .16s;
+    }
+    .bonus-nav-btn:hover { color:#263b5c; border-color:rgba(190,201,218,.8); background:rgba(255,255,255,.9); transform:translateY(-1px); }
+    .bonus-nav-btn svg { width:16px; height:16px; flex:0 0 auto; }
+    .bonus-modal { width:min(100%,560px); }
+    .bonus-entry-card { padding:15px; border:1px solid rgba(255,255,255,.95); border-radius:16px; background:rgba(255,255,255,.58); box-shadow:inset 0 1px 0 rgba(255,255,255,.85); }
+    .bonus-entry-row { display:flex; align-items:center; gap:8px; }
+    .bonus-entry-row .setting-input { min-width:0; flex:1; height:43px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; }
+    .bonus-entry-row .done-btn { flex:0 0 auto; white-space:nowrap; }
+    .bonus-feedback { min-height:17px; margin-top:8px; color:#768398; font-size:10px; line-height:1.5; }
+    .bonus-feedback.error { color:#a64e58; }
+    .bonus-feedback.success { color:#3e7863; }
+    .bonus-state { display:flex; align-items:flex-start; gap:10px; margin-top:13px; padding:12px 13px; border:1px solid rgba(255,255,255,.92); border-radius:14px; color:#68758a; background:rgba(255,255,255,.48); font-size:10px; line-height:1.55; }
+    .bonus-state svg { width:16px; height:16px; flex:0 0 auto; margin-top:1px; color:#657792; }
+    .bonus-admin { margin-top:20px; padding-top:18px; border-top:1px solid rgba(38,51,73,.09); }
+    .bonus-admin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
+    .bonus-admin-title { margin:0; color:#34435b; font-size:12px; font-weight:790; }
+    .bonus-admin-copy { margin:4px 0 0; color:#929baa; font-size:9px; line-height:1.5; }
+    .bonus-admin-btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:34px; padding:0 11px; border:1px solid rgba(255,255,255,.95); border-radius:10px; color:#fff; background:#344b6b; font-size:10px; font-weight:730; white-space:nowrap; cursor:pointer; box-shadow:0 4px 12px rgba(35,51,77,.12); }
+    .bonus-admin-btn:disabled { opacity:.5; cursor:not-allowed; }
+    .bonus-generated { margin:10px 0 13px; padding:13px; border:1px solid rgba(255,255,255,.95); border-radius:14px; background:rgba(255,255,255,.65); }
+    .bonus-generated-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .bonus-generated-code { display:block; color:#263b5c; font-size:16px; font-weight:820; letter-spacing:1.4px; overflow-wrap:anywhere; }
+    .bonus-generated-meta { margin-top:7px; color:#8792a2; font-size:9px; }
+    .bonus-copy-btn { min-height:31px; padding:0 10px; border:1px solid rgba(47,65,93,.1); border-radius:9px; color:#4d5e78; background:rgba(255,255,255,.85); font-size:9px; font-weight:740; cursor:pointer; }
+    .bonus-list-heading { margin:14px 0 8px; color:#536179; font-size:10px; font-weight:780; }
+    .bonus-active-list { display:grid; gap:7px; }
+    .bonus-user-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 11px; border:1px solid rgba(255,255,255,.92); border-radius:12px; background:rgba(255,255,255,.5); }
+    .bonus-user-info { min-width:0; }
+    .bonus-user-name { overflow:hidden; color:#46536a; font-size:10px; font-weight:760; text-overflow:ellipsis; white-space:nowrap; }
+    .bonus-user-email,.bonus-user-date { margin-top:3px; overflow:hidden; color:#909aa9; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+    .bonus-revoke-btn { flex:0 0 auto; min-height:29px; padding:0 9px; border:1px solid rgba(189,89,96,.15); border-radius:9px; color:#a9525a; background:rgba(255,255,255,.7); font-size:9px; font-weight:740; cursor:pointer; }
+    .bonus-empty { padding:12px; border:1px dashed rgba(75,91,117,.2); border-radius:12px; color:#919baa; font-size:9px; line-height:1.5; text-align:center; }
+    @media (max-width:580px) {
+      .bonus-nav-btn { min-height:32px; width:34px; padding:0; border-radius:11px; }
+      .bonus-nav-label { display:none; }
+      .bonus-nav-btn svg { width:16px; height:16px; }
+      .top-right { gap:6px; }
+      .bonus-entry-row { align-items:stretch; flex-direction:column; }
+      .bonus-entry-row .done-btn { width:100%; }
+      .bonus-admin-head { align-items:flex-start; flex-direction:column; }
+      .bonus-admin-btn { width:100%; }
+      .bonus-user-row { align-items:flex-start; }
+    }
+
   </style>
 </head>
 <body class="auth-booting">
@@ -544,6 +595,10 @@
           <div class="crumb">LiveOS <span style="padding:0 7px;color:#c0c7d2">/</span><strong id="topTitle">Neue Unterhaltung</strong></div>
         </div>
         <div class="top-right">
+          <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Bonus-Code eintragen" title="Bonus-Code eintragen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18v11H3z"/><path d="M2 7h20v3H2z"/><path d="M12 7v14"/><path d="M12 7H7.6a2.1 2.1 0 1 1 2.1-2.1C9.7 6.1 12 7 12 7Z"/><path d="M12 7h4.4a2.1 2.1 0 1 0-2.1-2.1C14.3 6.1 12 7 12 7Z"/></svg>
+            <span class="bonus-nav-label">Code eintragen</span>
+          </button>
           <div class="top-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="7" opacity=".55"/></svg>Deine persönliche KI</div>
           <button class="top-icon" id="topSettingsBtn" type="button" title="Einstellungen öffnen" aria-label="Einstellungen öffnen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
@@ -630,6 +685,38 @@
       </div>
     </section>
   </div>
+  <div class="overlay" id="bonusOverlay" role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
+    <section class="modal bonus-modal">
+      <div class="modal-head">
+        <div><h2 class="modal-title" id="bonusTitle">Bonus freischalten</h2><p class="modal-subtitle">Trage einen persönlichen LiveOS-Code ein, um den Bonuszugang zu aktivieren.</p></div>
+        <button class="close-btn" id="closeBonusBtn" type="button" aria-label="Bonusfenster schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="bonus-entry-card">
+        <div class="setting-label">Dein Bonus-Code</div>
+        <div class="bonus-entry-row">
+          <input class="setting-input" id="bonusCodeInput" type="text" maxlength="17" placeholder="LIVEOS-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="done-btn" id="redeemBonusBtn" type="button">Einlösen</button>
+        </div>
+        <div class="bonus-feedback" id="bonusFeedback" aria-live="polite">Codes sind nur kurz gültig und können einmal eingelöst werden.</div>
+      </div>
+      <div class="bonus-state" id="bonusState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+        <span id="bonusStateText">Dein Bonusstatus wird geladen …</span>
+      </div>
+      <section class="bonus-admin" id="bonusAdminPanel" hidden>
+        <div class="bonus-admin-head">
+          <div><h3 class="bonus-admin-title">Serververwaltung</h3><p class="bonus-admin-copy">Erstelle einmalige Codes und verwalte aktive Bonuszugänge.</p></div>
+          <button class="bonus-admin-btn" id="generateBonusBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Code generieren</button>
+        </div>
+        <div class="bonus-generated" id="bonusGeneratedPanel" hidden>
+          <div class="bonus-generated-row"><code class="bonus-generated-code" id="generatedBonusCode">LIVEOS-XXXXX-XXXXX</code><button class="bonus-copy-btn" id="copyGeneratedBonusBtn" type="button">Kopieren</button></div>
+          <div class="bonus-generated-meta" id="bonusCountdown">Gültig für 30 Sekunden</div>
+        </div>
+        <div class="bonus-list-heading">Aktive Bonuszugänge</div>
+        <div class="bonus-active-list" id="bonusActiveList"><div class="bonus-empty">Wird geladen …</div></div>
+      </section>
+    </section>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -661,6 +748,10 @@
       const historyList = $('#historyList');
       const toast = $('#toast');
       const settingsOverlay = $('#settingsOverlay');
+      const bonusOverlay = $('#bonusOverlay');
+      let bonusCountdownTimer = null;
+      let generatedBonusExpiresAt = 0;
+      let currentGeneratedBonusCode = '';
       const authGate = $('#authGate');
       const authForm = $('#authForm');
       let chats = [];
@@ -776,6 +867,151 @@
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => toast.classList.remove('show'), 3400);
       }
+      async function invokeBonus(action, payload = {}) {
+        const { data, error } = await supabase.functions.invoke('liveos-bonus', {
+          body: Object.assign({ action: action }, payload)
+        });
+        if (error) {
+          let detail = error.message || 'Die Bonusfunktion ist gerade nicht erreichbar.';
+          try {
+            const response = error.context;
+            if (response && typeof response.json === 'function') {
+              const result = await response.json();
+              detail = result.error || result.message || detail;
+            }
+          } catch {}
+          throw new Error(detail);
+        }
+        if (!data || data.error) throw new Error(data?.error || 'LiveOS hat keine gültige Bonusantwort erhalten.');
+        return data;
+      }
+      function setBonusFeedback(message, kind = '') {
+        const feedback = $('#bonusFeedback');
+        feedback.textContent = message;
+        feedback.className = 'bonus-feedback' + (kind ? ' ' + kind : '');
+      }
+      function closeBonusModal() {
+        bonusOverlay.classList.remove('open');
+        if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
+        bonusCountdownTimer = null;
+      }
+      async function refreshBonusAdminList() {
+        const list = $('#bonusActiveList');
+        list.innerHTML = '<div class="bonus-empty">Wird geladen …</div>';
+        const result = await invokeBonus('admin-list');
+        const users = Array.isArray(result.users) ? result.users : [];
+        if (!users.length) {
+          list.innerHTML = '<div class="bonus-empty">Aktuell hat niemand einen aktiven Bonuszugang.</div>';
+          return;
+        }
+        list.innerHTML = users.map(user => {
+          const label = user.name || user.email || 'LiveOS-Nutzer';
+          const email = user.email || 'Keine E-Mail hinterlegt';
+          const date = user.redeemedAt ? new Intl.DateTimeFormat('de-DE', { dateStyle:'medium', timeStyle:'short' }).format(new Date(user.redeemedAt)) : '';
+          return '<div class="bonus-user-row">' +
+            '<div class="bonus-user-info"><div class="bonus-user-name">' + escapeHTML(label) + '</div>' +
+            '<div class="bonus-user-email">' + escapeHTML(email) + '</div>' +
+            '<div class="bonus-user-date">Aktiv seit ' + escapeHTML(date) + '</div></div>' +
+            '<button class="bonus-revoke-btn" type="button" data-revoke-bonus="' + escapeHTML(user.userId) + '">Entziehen</button></div>';
+        }).join('');
+      }
+      async function openBonusModal() {
+        if (!currentUser) { showToast('Bitte melde dich zuerst bei LiveOS an.'); return; }
+        bonusOverlay.classList.add('open');
+        setBonusFeedback('Codes sind nur kurz gültig und können einmal eingelöst werden.');
+        $('#bonusCodeInput').value = '';
+        $('#bonusStateText').textContent = 'Dein Bonusstatus wird geladen …';
+        $('#bonusAdminPanel').hidden = true;
+        $('#bonusGeneratedPanel').hidden = true;
+        try {
+          const status = await invokeBonus('status');
+          $('#bonusStateText').textContent = status.hasBonus
+            ? 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.'
+            : 'Für dein Konto ist derzeit kein Bonus aktiv. Löse hier einen gültigen Code ein.';
+          $('#bonusAdminPanel').hidden = !status.isAdmin;
+          if (status.isAdmin) await refreshBonusAdminList();
+        } catch (error) {
+          $('#bonusStateText').textContent = error.message || 'Der Bonusstatus konnte nicht geladen werden.';
+          setBonusFeedback(error.message || 'Die Bonusfunktion ist nicht erreichbar.', 'error');
+        }
+        $('#bonusCodeInput').focus();
+      }
+      async function redeemBonusCode() {
+        const input = $('#bonusCodeInput');
+        const code = input.value.trim().toUpperCase();
+        if (!code) { setBonusFeedback('Bitte trage zuerst einen Code ein.', 'error'); input.focus(); return; }
+        const button = $('#redeemBonusBtn');
+        button.disabled = true;
+        button.textContent = 'Wird geprüft …';
+        try {
+          const result = await invokeBonus('redeem', { code: code });
+          $('#bonusStateText').textContent = 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.';
+          setBonusFeedback(result.alreadyActive ? 'Dein Bonus war bereits aktiv.' : 'Code erfolgreich eingelöst. Dein Bonus ist jetzt aktiv.', 'success');
+          showToast('LiveOS-Bonus aktiviert.');
+          if (!$('#bonusAdminPanel').hidden) await refreshBonusAdminList();
+        } catch (error) {
+          setBonusFeedback(error.message || 'Der Code konnte nicht eingelöst werden.', 'error');
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Einlösen';
+        }
+      }
+      function updateBonusCountdown() {
+        const seconds = Math.max(0, Math.ceil((generatedBonusExpiresAt - Date.now()) / 1000));
+        $('#bonusCountdown').textContent = seconds > 0
+          ? 'Noch ' + seconds + ' Sekunden gültig · Einmalig verwendbar'
+          : 'Code abgelaufen · Erstelle bei Bedarf einen neuen';
+        if (seconds <= 0 && bonusCountdownTimer) {
+          clearInterval(bonusCountdownTimer);
+          bonusCountdownTimer = null;
+        }
+      }
+      async function generateBonusCode() {
+        const button = $('#generateBonusBtn');
+        button.disabled = true;
+        button.textContent = 'Wird erstellt …';
+        try {
+          const result = await invokeBonus('admin-generate');
+          currentGeneratedBonusCode = String(result.code || '');
+          generatedBonusExpiresAt = new Date(result.expiresAt).getTime();
+          $('#generatedBonusCode').textContent = currentGeneratedBonusCode;
+          $('#bonusGeneratedPanel').hidden = false;
+          if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
+          updateBonusCountdown();
+          bonusCountdownTimer = setInterval(updateBonusCountdown, 250);
+          setBonusFeedback('Der neue Code wurde erstellt. Teile ihn direkt mit der Person.', 'success');
+        } catch (error) {
+          setBonusFeedback(error.message || 'Der Code konnte nicht erstellt werden.', 'error');
+        } finally {
+          button.disabled = false;
+          button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Code generieren';
+        }
+      }
+      async function copyGeneratedBonusCode() {
+        if (!currentGeneratedBonusCode) return;
+        if (Date.now() >= generatedBonusExpiresAt) {
+          setBonusFeedback('Der Code ist bereits abgelaufen. Erstelle einen neuen.', 'error');
+          return;
+        }
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(currentGeneratedBonusCode);
+          else { fallbackCopy(currentGeneratedBonusCode); return; }
+          setBonusFeedback('Code kopiert. Du kannst ihn jetzt direkt weitergeben.', 'success');
+        } catch {
+          fallbackCopy(currentGeneratedBonusCode);
+        }
+      }
+      async function revokeBonusUser(userId) {
+        if (!window.confirm('Soll dieser Bonuszugang wirklich sofort entzogen werden?')) return;
+        try {
+          const result = await invokeBonus('admin-revoke', { targetUserId: userId });
+          showToast(result.revoked > 0 ? 'Bonuszugang wurde entzogen.' : 'Für diesen Nutzer war kein aktiver Bonus mehr vorhanden.');
+          await refreshBonusAdminList();
+        } catch (error) {
+          showToast(error.message || 'Bonuszugang konnte nicht entzogen werden.');
+        }
+      }
+
       function timeNow(timestamp = Date.now()) {
         return new Intl.DateTimeFormat('de-DE', { hour:'2-digit', minute:'2-digit' }).format(new Date(timestamp));
       }
@@ -1288,7 +1524,18 @@
       $('#exportChatsBtn').addEventListener('click', exportChats);
       $('#signOutBtn').addEventListener('click', signOut);
       settingsOverlay.addEventListener('click', event => { if (event.target === settingsOverlay) closeSettings(); });
-      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeSidebar(); } });
+      $('#openBonusBtn').addEventListener('click', openBonusModal);
+      $('#closeBonusBtn').addEventListener('click', closeBonusModal);
+      bonusOverlay.addEventListener('click', event => { if (event.target === bonusOverlay) closeBonusModal(); });
+      $('#redeemBonusBtn').addEventListener('click', redeemBonusCode);
+      $('#bonusCodeInput').addEventListener('keydown', event => { if (event.key === 'Enter') redeemBonusCode(); });
+      $('#generateBonusBtn').addEventListener('click', generateBonusCode);
+      $('#copyGeneratedBonusBtn').addEventListener('click', copyGeneratedBonusCode);
+      $('#bonusActiveList').addEventListener('click', event => {
+        const button = event.target.closest('[data-revoke-bonus]');
+        if (button) revokeBonusUser(button.dataset.revokeBonus);
+      });
+      document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeBonusModal(); closeSidebar(); } });
       $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
       historyList.addEventListener('click', event => {
         const deleteButton = event.target.closest('[data-delete-chat]');
