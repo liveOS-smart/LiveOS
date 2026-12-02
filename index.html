@@ -517,11 +517,11 @@
       display:inline-flex; align-items:center; justify-content:center; gap:7px;
       min-height:40px; padding:0 2px; border:0; border-radius:10px;
       color:#4c85dc; background:transparent; box-shadow:none;
-      font-size:15px; font-weight:730; letter-spacing:-.18px;
+      font-size:13px; font-weight:710; letter-spacing:-.12px;
       white-space:nowrap; cursor:pointer; transition:color .16s,opacity .16s;
     }
     .bonus-nav-btn:hover { color:#3474ce; background:transparent; opacity:.88; transform:none; }
-    .bonus-nav-btn svg { display:block; width:23px; height:23px; flex:0 0 23px; }
+    .bonus-nav-btn svg { display:block; width:20px; height:20px; flex:0 0 20px; }
     .bonus-nav-label { display:inline; }
 
     .top-icon {
@@ -784,12 +784,81 @@
     .done-btn { background:#0f172a; box-shadow:0 5px 13px rgba(15,23,42,.18); }
     .done-btn:hover { background:#1b2b47; }
     @media (max-width:580px) {
-      .bonus-nav-btn { font-size:12px; gap:4px; min-height:34px; }
-      .bonus-nav-btn svg { width:20px; height:20px; flex-basis:20px; }
+      .bonus-nav-btn { font-size:11px; gap:4px; min-height:34px; }
+      .bonus-nav-btn svg { width:18px; height:18px; flex-basis:18px; }
       .main-content { padding:13px 13px calc(13px + env(safe-area-inset-bottom)); }
     }
 
-  </style>
+  
+    .app-splash{position:fixed;z-index:300;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 18% 14%,rgba(218,228,244,.55),transparent 38%),radial-gradient(ellipse at 82% 86%,rgba(220,225,237,.45),transparent 40%),linear-gradient(145deg,#f7f9fc 0%,#fff 54%,#f2f5fa 100%);opacity:1;visibility:visible;pointer-events:auto;transition:opacity .28s ease,visibility .28s ease}
+    .app-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .app-splash-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px}
+    .app-splash-logo{display:grid;width:88px;height:88px;place-items:center;padding:15px;border:1px solid rgba(255,255,255,.96);border-radius:27px;background:#0f172a;box-shadow:0 17px 42px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.16);animation:splashMarkIn .55s cubic-bezier(.2,.8,.2,1) both}
+    .app-splash-logo svg{display:block;width:100%;height:100%}
+    .app-splash-name{color:#0f172a;font-size:26px;font-weight:850;letter-spacing:-1.1px;animation:splashTextIn .45s .08s both}
+    .app-splash-dots{display:flex;align-items:center;justify-content:center;gap:7px;height:12px;margin-top:1px}
+    .app-splash-dots span{width:7px;height:7px;border-radius:50%;background:#243b5b;opacity:.22;animation:splashDotPulse 1.05s ease-in-out infinite}
+    .app-splash-dots span:nth-child(2){animation-delay:.16s}
+    .app-splash-dots span:nth-child(3){animation-delay:.32s}
+    @keyframes splashDotPulse{0%,80%,100%{opacity:.24;transform:translateY(0) scale(.82)}40%{opacity:1;transform:translateY(-3px) scale(1)}}
+    @keyframes splashMarkIn{from{opacity:0;transform:translateY(9px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes splashTextIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    @media(prefers-reduced-motion:reduce){.app-splash-logo,.app-splash-name,.app-splash-dots span{animation:none!important}}
+    .auth-gate{background:radial-gradient(ellipse at 9% 9%,rgba(213,225,244,.62),transparent 34%),radial-gradient(ellipse at 91% 88%,rgba(224,228,238,.48),transparent 38%),linear-gradient(145deg,#f5f7fb 0%,#fff 54%,#f0f3f8 100%)}
+    .auth-card{width:min(100%,480px);padding:clamp(25px,5vw,39px);border:1px solid rgba(255,255,255,.98);border-radius:29px;background:rgba(255,255,255,.83);box-shadow:0 28px 90px rgba(25,39,62,.12),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(32px) saturate(165%);backdrop-filter:blur(32px) saturate(165%);animation:authCardIn .32s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes authCardIn{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .auth-brand{gap:14px;margin-bottom:29px}
+    .auth-brand-icon{width:55px;height:55px;padding:9px;border-radius:17px;background:#0f172a;box-shadow:0 9px 22px rgba(15,23,42,.16)}
+    .auth-brand-name{color:#101b2d;font-size:21px}
+    .auth-brand-sub{color:#8793a5;font-size:10px;letter-spacing:.085em}
+    .auth-kicker{color:#405777;font-size:9px;letter-spacing:.17em}
+    .auth-title{color:#101b2d;font-size:clamp(28px,5vw,34px);letter-spacing:-1.2px}
+    .auth-copy{color:#748197;font-size:13px;line-height:1.7;margin-bottom:22px}
+    .auth-tabs{border-color:#e7ebf1;background:#f1f3f7;border-radius:15px}
+    .auth-tab{min-height:42px;border-radius:11px;color:#718096}
+    .auth-tab.active{color:#fff;background:#0f172a;box-shadow:0 4px 11px rgba(15,23,42,.17)}
+    .auth-field label{color:#3e4f69;font-size:11px}
+    .auth-input{height:49px;border-color:#e2e7ef;border-radius:13px;color:#17253b;background:rgba(255,255,255,.95);font-size:13px}
+    .auth-input:focus{border-color:#637996;box-shadow:0 0 0 4px rgba(15,23,42,.07)}
+    .auth-primary{min-height:49px;border-radius:13px;background:linear-gradient(135deg,#172b49,#0f172a);box-shadow:0 8px 19px rgba(15,23,42,.18)}
+    .auth-links{margin-top:13px}
+    .auth-link{color:#536783}
+    .auth-link:hover{color:#0f172a}
+    .auth-privacy{border-color:rgba(15,23,42,.08);color:#8a95a4;font-size:9px}
+    .auth-privacy svg{color:#405777}
+    .overlay{padding:14px;background:rgba(11,20,35,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+    .modal{width:min(100%,590px);max-height:min(88dvh,780px);padding:24px;border:1px solid rgba(255,255,255,.98);border-radius:27px;background:rgba(249,251,254,.91);box-shadow:0 30px 95px rgba(15,23,42,.24),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(32px) saturate(165%);backdrop-filter:blur(32px) saturate(165%)}
+    .settings-heading{display:flex;align-items:center;gap:13px}
+    .settings-heading-icon{display:grid;width:43px;height:43px;flex:0 0 43px;place-items:center;border-radius:14px;color:#fff;background:#0f172a;box-shadow:0 6px 16px rgba(15,23,42,.16)}
+    .settings-heading-icon svg{width:21px;height:21px}
+    .settings-eyebrow{margin-bottom:2px;color:#8591a2;font-size:9px;font-weight:850;letter-spacing:.17em}
+    .modal-title{color:#101b2d;font-size:22px;letter-spacing:-.7px}
+    .modal-subtitle{margin-top:4px;color:#7f8a9b;font-size:11px}
+    .close-btn{width:35px;height:35px;flex-basis:35px;border-color:#e5e9ef;color:#64748b;background:rgba(255,255,255,.82);border-radius:12px}
+    .setting-group{margin:11px 0 0;padding:14px 15px;border:1px solid rgba(222,229,238,.82);border-radius:16px;background:rgba(255,255,255,.62)}
+    .setting-group+.setting-group{border-top:1px solid rgba(222,229,238,.82)}
+    .setting-label{color:#263a58;font-size:11px;font-weight:790}
+    .setting-help{color:#8792a2;font-size:10px;line-height:1.55}
+    .setting-input,.setting-select{height:43px;border-color:#e1e7ef;border-radius:12px;color:#23344e;background:#fff;font-size:12px}
+    .setting-row{color:#34445c;font-size:11px;font-weight:650}
+    .switch:checked{background:#0f172a}
+    .setting-status{border-color:#e6ebf2;border-radius:14px;color:#65748b;background:#f8fafc;font-size:10px}
+    .setting-status svg{color:#314a6c}
+    .modal-actions{padding-top:17px}
+    .done-btn{height:41px;padding:0 19px;border-radius:12px;background:#0f172a;box-shadow:0 6px 15px rgba(15,23,42,.17);font-size:11px}
+    .done-btn:hover{background:#1b2b47}
+    .text-danger{color:#9b5656}
+    .composer-zone{position:relative}
+    .send-btn.is-idle{color:#aab4c3;background:#e8edf4;box-shadow:none;opacity:1;cursor:pointer}
+    .send-btn.is-idle:hover{filter:none;background:#e3e9f1}
+    .send-btn:disabled{color:#aab4c3;background:#e8edf4;opacity:1;cursor:wait;box-shadow:none}
+    .send-btn svg{width:21px;height:21px}
+    .composer-notice{position:absolute;z-index:24;right:10px;bottom:calc(100% + 10px);width:max-content;max-width:min(390px,calc(100vw - 44px));padding:10px 13px;border:1px solid rgba(255,255,255,.96);border-radius:13px;color:#f8fafc;background:rgba(15,23,42,.94);box-shadow:0 9px 26px rgba(15,23,42,.2);font-size:11px;font-weight:620;line-height:1.5;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:composerNoticeIn .16s ease both}
+    .composer-notice[hidden]{display:none}
+    @keyframes composerNoticeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:580px){.app-splash-logo{width:80px;height:80px;border-radius:24px}.app-splash-name{font-size:24px}.auth-gate{padding:14px}.auth-card{padding:23px 20px;border-radius:24px}.auth-privacy{font-size:8.5px}.modal{padding:19px 16px;border-radius:23px}.settings-heading-icon{width:39px;height:39px;flex-basis:39px}.modal-title{font-size:20px}.modal-actions{align-items:stretch;flex-direction:column-reverse;gap:8px}.done-btn{width:100%}}
+
+</style>
 </head>
 <body class="auth-booting">
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -799,13 +868,20 @@
     </symbol>
   </svg>
 
+  <div class="app-splash" id="appSplash" role="status" aria-live="polite" aria-label="LiveOS wird geladen">
+    <div class="app-splash-content">
+      <div class="app-splash-logo"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
+      <div class="app-splash-name">LiveOS</div>
+      <div class="app-splash-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
   <div class="auth-gate" id="authGate" aria-label="Bei LiveOS anmelden">
     <section class="auth-card">
       <div class="auth-brand">
         <div class="auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
         <div><div class="auth-brand-name">LiveOS</div><div class="auth-brand-sub">Deine persönliche KI</div></div>
       </div>
-      <div id="authLoading" class="auth-loading"><span class="auth-spinner" aria-hidden="true"></span><span>LiveOS wird sicher gestartet …</span></div>
       <div id="authFormWrap" hidden>
         <div class="auth-kicker">DEIN PERSÖNLICHER KI-RAUM</div>
         <h1 class="auth-title" id="authTitle">Willkommen zurück.</h1>
@@ -924,11 +1000,12 @@
         </div>
         <div class="chat-stream" id="chatStream" aria-live="polite"></div>
         <div class="composer-zone">
+          <div class="composer-notice" id="composerNotice" role="status" aria-live="polite" hidden></div>
           <form class="composer" id="composerForm" autocomplete="off">
             <textarea class="prompt-input" id="promptInput" rows="1" placeholder="Schreibe eine Nachricht an LiveOS …" aria-label="Nachricht an LiveOS"></textarea>
             <div class="composer-bottom">
               <div class="composer-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/></svg><span>Enter zum Senden · <strong class="key-hint">Shift + Enter</strong> für Zeilenumbruch</span></div>
-              <button class="send-btn" id="sendBtn" type="submit" aria-label="Senden" title="Senden" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.15 3.35 13.55 19.7a1.05 1.05 0 0 1-1.9.08L9 13.55l-6.23-2.7a1.05 1.05 0 0 1 .08-1.9l16.35-6.6a1.05 1.05 0 0 1 .95.95Z"/><path d="m9 13.55 8.55-8.55"/></svg></button>
+              <button class="send-btn" id="sendBtn" type="submit" aria-label="Nachricht senden" title="Schreibe zuerst eine Nachricht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.15 3.35 13.55 19.7a1.05 1.05 0 0 1-1.9.08L9 13.55l-6.23-2.7a1.05 1.05 0 0 1 .08-1.9l16.35-6.6a1.05 1.05 0 0 1 .95.95Z"/><path d="m9 13.55 8.55-8.55"/></svg></button>
             </div>
           </form>
           <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Deine Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Bei Web-Recherchen zeigt LiveOS verfügbare Quellen direkt unter der Antwort.</span></div>
@@ -940,7 +1017,10 @@
   <div class="overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <section class="modal">
       <div class="modal-head">
-        <div><h2 class="modal-title" id="settingsTitle">Einstellungen</h2><p class="modal-subtitle">Passe LiveOS und deinen persönlichen Arbeitsbereich an.</p></div>
+        <div class="settings-heading">
+          <div class="settings-heading-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg></div>
+          <div><div class="settings-eyebrow">LIVEOS</div><h2 class="modal-title" id="settingsTitle">Einstellungen</h2><p class="modal-subtitle">Passe deinen persönlichen KI-Raum an.</p></div>
+        </div>
         <button class="close-btn" id="closeSettingsBtn" type="button" aria-label="Einstellungen schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="setting-group">
@@ -968,7 +1048,7 @@
       </div>
       <div class="setting-group">
         <div class="setting-label">KI-Verbindung</div>
-        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>Gemini 4 Hydrogen und Google Search sind in der geschützten Serverfunktion eingerichtet. Der API-Schlüssel bleibt ausschließlich in Supabase Secrets und wird nie an den Browser ausgeliefert.</span></div>
+        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS antwortet über Gemini 3.5 Flash-Lite. Google Search ist derzeit deaktiviert. Dein API-Schlüssel bleibt ausschließlich serverseitig in Supabase gespeichert.</span></div>
       </div>
       <div class="modal-actions">
         <button class="text-danger" id="clearChatsBtn" type="button">Alle Unterhaltungen löschen</button>
