@@ -2519,8 +2519,8 @@
         const directive = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
         const policy = '<meta http-equiv="Content-Security-Policy" content="' + directive + '">';
         const source = String(code || '');
-        if (/<head[\\s>]/i.test(source)) return source.replace(/<head([^>]*)>/i, '<head$1>' + policy);
-        if (/<html[\\s>]/i.test(source)) return source.replace(/<html([^>]*)>/i, '<html$1><head><meta charset="utf-8">' + policy + '</head>');
+        if (/<head[\s>]/i.test(source)) return source.replace(/<head([^>]*)>/i, '<head$1>' + policy);
+        if (/<html[\s>]/i.test(source)) return source.replace(/<html([^>]*)>/i, '<html$1><head><meta charset="utf-8">' + policy + '</head>');
         return '<!doctype html><html><head><meta charset="utf-8">' + policy + '</head><body>' + source + '</body></html>';
       }
       function fileToBase64(file) {
