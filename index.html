@@ -1908,22 +1908,66 @@
         const queryLine = queries.length ? `<div class="source-query">Suchanfragen: ${queries.map(escapeHTML).join(' · ')}</div>` : '';
         return `<section class="source-list" aria-label="Quellen der Antwort"><div class="source-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6M11 8v6"/></svg>Quellen${sources.length ? ` · ${sources.length}` : ''}</div>${links ? `<div class="source-links">${links}</div>` : ''}${queryLine}</section>`;
       }
+      function renderMessageAttachments(items) {
+        if (!Array.isArray(items) || !items.length) return '';
+        return '<div class="message-attachments">' + items.map(item => {
+          const name = escapeHTML(item.name || 'Anhang');
+          if (item.kind === 'image' && item.data) {
+            const src = 'data:' + item.mimeType + ';base64,' + item.data;
+            return '<a class="message-attachment-image" href="' + src + '" target="_blank" rel="noopener noreferrer" aria-label="Bild öffnen: ' + name + '"><img src="' + src + '" alt="' + name + '" loading="lazy"></a>';
+          }
+          const icon = item.kind === 'document'
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 14h7M9 17h7"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
+          return '<div class="message-attachment-file">' + icon + '<span>' + name + '</span></div>';
+        }).join('') + '</div>';
+      }
+      function renderRichText(text) {
+        const value = String(text || '');
+        const fence = /```([a-zA-Z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)```/g;
+        let output = '';
+        let last = 0;
+        let match;
+        while ((match = fence.exec(value)) !== null) {
+          if (match.index > last) output += '<span class="message-rich-copy">' + escapeHTML(value.slice(last, match.index)).replace(/\r?\n/g,'<br>') + '</span>';
+          const language = String(match[1] || 'text').toLowerCase();
+          const code = String(match[2] || '').replace(/\r?\n$/, '');
+          const id = 'code-' + (++codeArtifactSerial);
+          const isHtml = ['html','htm','xhtml'].includes(language) || /^\s*(<!doctype\s+html|<html[\s>])/i.test(code);
+          codeArtifactStore.set(id, { language, code, isHtml });
+          const label = escapeHTML(language === 'text' ? 'Code' : language);
+          const previewButton = isHtml ? '<button class="code-artifact-action primary" type="button" data-code-preview="' + id + '">Vorschau</button>' : '';
+          output += '<section class="code-artifact" data-code-artifact="' + id + '">'
+            + '<div class="code-artifact-head"><span class="code-artifact-language">' + label + '</span>'
+            + '<div class="code-artifact-actions">' + previewButton
+            + '<button class="code-artifact-action" type="button" data-code-copy="' + id + '">Kopieren</button>'
+            + '<button class="code-artifact-action" type="button" data-code-download="' + id + '">Download</button></div></div>'
+            + '<pre><code>' + escapeHTML(code) + '</code></pre>'
+            + (isHtml ? '<div class="code-preview" data-code-preview-panel="' + id + '" hidden><div class="code-preview-bar"><span>Isolierte Live-Vorschau · externe Verbindungen gesperrt</span><button class="code-artifact-action" type="button" data-code-preview-close="' + id + '">Schließen</button></div><iframe class="code-preview-frame" title="LiveOS Codevorschau" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>' : '')
+            + '</section>';
+          last = fence.lastIndex;
+        }
+        if (last < value.length) output += '<span class="message-rich-copy">' + escapeHTML(value.slice(last)).replace(/\r?\n/g,'<br>') + '</span>';
+        return output || escapeHTML(value);
+      }
       function renderMessage(message, index) {
         if (message.role === 'system') {
-          return `<div class="system-note">${icons.info}<span>${escapeHTML(message.text)}</span></div>`;
+          return '<div class="system-note">' + icons.info + '<span>' + escapeHTML(message.text) + '</span></div>';
         }
         const isUser = message.role === 'user';
         const avatar = isUser ? icons.user : '<svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg>';
-        const copyAction = `<div class="message-actions"><button class="message-action" type="button" data-copy-message="${index}">${icons.copy}Text kopieren</button></div>`;
+        const copyAction = '<div class="message-actions"><button class="message-action" type="button" data-copy-message="' + index + '">' + icons.copy + 'Text kopieren</button></div>';
         const sources = !isUser ? renderSourceList(message) : '';
-        return `<article class="message ${isUser ? 'user' : 'assistant'}">
-          <div class="message-avatar ${isUser ? '' : 'brand-avatar'}">${avatar}</div>
-          <div class="message-body"><div class="message-meta">${isUser ? 'Du' : 'LiveOS'} · ${escapeHTML(message.time || '')}</div>
-            <div class="message-bubble">${escapeHTML(message.text)}</div>${sources}${copyAction}
-          </div>
-        </article>`;
+        const body = isUser ? escapeHTML(message.text).replace(/\r?\n/g,'<br>') : renderRichText(message.text);
+        const attachments = isUser ? renderMessageAttachments(message.attachments) : '';
+        return '<article class="message ' + (isUser ? 'user' : 'assistant') + '">'
+          + '<div class="message-avatar ' + (isUser ? '' : 'brand-avatar') + '">' + avatar + '</div>'
+          + '<div class="message-body"><div class="message-meta">' + (isUser ? 'Du' : 'LiveOS') + ' · ' + escapeHTML(message.time || '') + '</div>'
+          + '<div class="message-bubble">' + body + attachments + '</div>' + sources + copyAction + '</div></article>';
       }
       function renderChat() {
+        codeArtifactStore.clear();
+        codeArtifactSerial = 0;
         const chat = getActiveChat();
         const hasMessages = Boolean(chat && chat.messages.length);
         welcome.style.display = hasMessages ? 'none' : 'flex';
