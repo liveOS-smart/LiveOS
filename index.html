@@ -858,6 +858,12 @@
     @keyframes composerNoticeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
     @media(max-width:580px){.app-splash-logo{width:80px;height:80px;border-radius:24px}.app-splash-name{font-size:24px}.auth-gate{padding:14px}.auth-card{padding:23px 20px;border-radius:24px}.auth-privacy{font-size:8.5px}.modal{padding:19px 16px;border-radius:23px}.settings-heading-icon{width:39px;height:39px;flex-basis:39px}.modal-title{font-size:20px}.modal-actions{align-items:stretch;flex-direction:column-reverse;gap:8px}.done-btn{width:100%}}
 
+    .bonus-nav-btn { font-size:12px; gap:5px; min-height:36px; }
+    .bonus-nav-btn svg { width:19px; height:19px; flex-basis:19px; }
+    @media (max-width:580px) {
+      .bonus-nav-btn { font-size:11px; gap:4px; min-height:34px; }
+      .bonus-nav-btn svg { width:18px; height:18px; flex-basis:18px; }
+    }
 </style>
 </head>
 <body class="auth-booting">
@@ -1637,7 +1643,6 @@
         const chat = { id:makeId(), title:'Neue Unterhaltung', createdAt:now, updatedAt:now, messages:[], geminiInteractionId:null, pending:false };
         chats.unshift(chat);
         activeChatId = chat.id;
-        persistLocalCache();
         renderAll();
         closeSidebar();
         promptInput.focus();
