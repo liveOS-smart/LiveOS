@@ -443,7 +443,52 @@ Deno.serve(async (req: Request) => {
   }
 
   const grounding = extractGrounding(interaction);
-  const interactionId = String(interaction.id || "");
+  const interactionId = String(interaction.id || '');
+  let generatedTitle = '';
+
+  const userTurns = messages.filter((entry: any) => entry?.role === 'user' && typeof entry.text === 'string' && entry.text.trim());
+  const hasAssistantTurn = messages.some((entry: any) => entry?.role === 'assistant' && typeof entry.text === 'string' && entry.text.trim());
+  const isFirstTurn = userTurns.length === 1 && !hasAssistantTurn;
+
+  // Create an AI title only on the first turn. This is best-effort so a title
+  // generation failure never prevents the actual assistant response.
+  if (isFirstTurn) {
+    try {
+      const titleInteraction = await ai.interactions.create({
+        model: usedModel,
+        input: JSON.stringify({
+          firstMessage: latestUserMessage.text.slice(0, 5000),
+          answer: outputText.trim().slice(0, 1200),
+        }),
+        system_instruction: [
+          'Du vergibst kurze, treffende Namen für Chat-Unterhaltungen.',
+          'Erstelle aus der ersten Nutzernachricht und der Antwort einen passenden Titel.',
+          'Schreibe in der Sprache des Nutzers, normalerweise Deutsch.',
+          'Der Titel soll 2 bis 6 Wörter und höchstens 48 Zeichen haben.',
+          'Gib ausschließlich den Titel aus, ohne Anführungszeichen, Erklärung, Markdown oder Satzzeichen am Ende.',
+        ].join('\n'),
+        generation_config: { max_output_tokens: 24 },
+      });
+      const rawTitle = typeof titleInteraction?.output_text === 'string'
+        ? titleInteraction.output_text
+        : (titleInteraction?.steps || [])
+          .filter((step: any) => step.type === 'model_output')
+          .flatMap((step: any) => step.content || [])
+          .filter((part: any) => part.type === 'text' && typeof part.text === 'string')
+          .map((part: any) => part.text)
+          .join('');
+      generatedTitle = rawTitle
+        .split('\n')[0]
+        .replace(/^\s*(titel|title)\s*:\s*/i, '')
+        .replace(/^[\s\"'“”‘’`]+|[\s\"'“”‘’`]+$/g, '')
+        .replace(/[.!?…]+$/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 48);
+    } catch (titleError) {
+      console.warn('LiveOS AI chat title could not be generated:', safeErrorMessage(titleError).slice(0, 240));
+    }
+  }
   if (!interactionId) {
     return jsonResponse(502, { error: "Gemini hat keine Sitzungs-ID für den Chatverlauf zurückgegeben." }, headers);
   }
@@ -456,6 +501,7 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify({
       gemini_interaction_id: interactionId,
       gemini_model: usedModel,
+      ...(generatedTitle ? { title: generatedTitle } : {}),
       updated_at: new Date().toISOString(),
     }),
   });
@@ -467,6 +513,7 @@ Deno.serve(async (req: Request) => {
     text: outputText.trim(),
     interactionId,
     model: usedModel,
+    title: generatedTitle || null,
     citations: grounding.citations,
     searchQueries: grounding.searchQueries,
   }, headers);
