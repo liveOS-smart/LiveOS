@@ -1216,13 +1216,13 @@
     .composer-entry .prompt-input { flex:1; width:auto; min-width:0; }
 
 
-    /* Touch layouts: keep the composer compact and pin send to its lower-right corner. */
+    /* Touch layouts: keep the composer in normal flow and align send to the right edge. */
     @media (pointer:coarse), (max-width:1180px) {
       .composer {
         position:relative!important;
         display:block!important;
         width:100%!important;
-        padding-bottom:60px!important;
+        padding-bottom:12px!important;
       }
       .composer-entry {
         display:flex!important;
@@ -1237,19 +1237,18 @@
       }
       .attachment-tray { width:100%!important; }
       .composer-bottom {
-        position:absolute!important;
-        left:12px!important;
-        right:12px!important;
-        bottom:9px!important;
+        position:static!important;
         display:flex!important;
-        width:auto!important;
-        height:43px!important;
+        width:100%!important;
+        min-height:43px!important;
+        height:auto!important;
         align-items:center!important;
-        justify-content:flex-start!important;
+        justify-content:flex-end!important;
         gap:10px!important;
+        margin-top:7px!important;
         padding:0!important;
       }
-      .composer-tools { flex:1 1 auto!important; min-width:0!important; }
+      .composer-tools { flex:0 0 auto!important; min-width:0!important; }
       .composer-bottom > #sendBtn {
         position:static!important;
         display:inline-grid!important;
@@ -1404,7 +1403,7 @@
         </div>
         <div class="top-right">
           <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Code eintragen" title="Code eintragen">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="2"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg>
             <span class="bonus-nav-label">Code eintragen</span>
           </button>
           <button class="top-icon" id="topSettingsBtn" type="button" title="Einstellungen öffnen" aria-label="Einstellungen öffnen">
@@ -1421,7 +1420,7 @@
           <p class="welcome-copy">Von der ersten Idee bis zur fertigen Lösung. Entwickle Projekte, stelle Fragen, löse Probleme und denke gemeinsam mit LiveOS weiter.</p>
           <div class="suggestions">
             <button class="suggestion" data-prompt="Hilf mir, eine moderne App zu planen. Lass uns die Idee strukturieren und die wichtigsten Funktionen festlegen.">
-              <span class="suggestion-icon"><svg class="gift-idea-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.7 11.2H19.3V19A2 2 0 0 1 17.3 21H6.7A2 2 0 0 1 4.7 19V11.2Z"/><path d="M3.7 7.2H20.3V9.2A2 2 0 0 1 18.3 11.2H5.7A2 2 0 0 1 3.7 9.2V7.2Z"/><path d="M12 7.2V21"/><path d="M12 7.2C10.8 5.7 9.4 3.2 7.3 3.2C5.9 3.2 5.1 4.2 5.1 5.1C5.1 6.4 6.2 7.2 8.2 7.2H12Z"/><path d="M12 7.2C13.2 5.7 14.6 3.2 16.7 3.2C18.1 3.2 18.9 4.2 18.9 5.1C18.9 6.4 17.8 7.2 15.8 7.2H12Z"/></svg></span>
+              <span class="suggestion-icon"><svg class="gift-idea-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="2"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg></span>
               <span><span class="suggestion-title">Bessere Geschenkideen finden</span></span>
             </button>
           </div>
