@@ -1035,83 +1035,105 @@
     }
 
 
-    /* LiveOS account access — refined split layout */
+    /* LiveOS authentication — adapted from the latest Urlaub-Assistent login */
     .auth-gate {
-      align-items:center; padding:28px;
+      align-items:flex-start; justify-content:center; padding:24px 16px; overflow-y:auto;
       background:
-        radial-gradient(ellipse at 10% 12%,rgba(211,224,242,.74),transparent 35%),
-        radial-gradient(ellipse at 92% 87%,rgba(226,223,239,.58),transparent 36%),
-        linear-gradient(140deg,#f5f7fb 0%,#eef2f7 55%,#f8f9fb 100%);
+        radial-gradient(ellipse at 8% 5%,rgba(219,234,254,.68) 0%,rgba(248,250,252,0) 36%),
+        linear-gradient(180deg,#f8fafc 0%,#fff 52%,#f1f5f9 100%);
     }
-    .auth-card {
-      display:grid; grid-template-columns:minmax(270px,.88fr) minmax(0,1.12fr);
-      width:min(100%,980px); max-height:min(92dvh,800px); min-height:590px;
-      padding:0; overflow:hidden; border:1px solid rgba(255,255,255,.94);
-      border-radius:30px; background:rgba(255,255,255,.94);
-      box-shadow:0 30px 90px rgba(34,48,72,.16),0 3px 12px rgba(34,48,72,.045),inset 0 1px 0 #fff;
+    .ua-auth-page { width:100%; max-width:32rem; margin:auto; padding:4px 0 28px; color:#0f172a; }
+    .ua-auth-hero {
+      position:relative; isolation:isolate; overflow:hidden; padding:25px 24px 29px;
+      border:1px solid rgba(255,255,255,.07); border-radius:2rem; color:#fff;
+      background:#0f172a; box-shadow:0 20px 46px rgba(15,23,42,.16);
+      animation:ua-auth-panel-in 440ms cubic-bezier(.18,.72,.25,1) both;
     }
-    .auth-aside {
-      position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between;
-      min-width:0; padding:38px 35px 30px; overflow:hidden; color:#fff;
-      background:linear-gradient(151deg,#263d5d 0%,#1d304b 53%,#17283f 100%);
+    .ua-auth-hero::after {
+      content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.14;
+      background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+      background-size:34px 34px; mask-image:linear-gradient(to bottom right,black,transparent 82%);
     }
-    .auth-aside::before,.auth-aside::after {
-      content:""; position:absolute; z-index:-1; border:1px solid rgba(255,255,255,.10); border-radius:50%;
-      pointer-events:none;
+    .ua-auth-orbit { position:absolute; z-index:-1; border:1px solid rgba(255,255,255,.10); border-radius:9999px; pointer-events:none; }
+    .ua-auth-orbit-one { top:-3.5rem; right:-3rem; width:14rem; height:14rem; box-shadow:0 0 0 15px rgba(255,255,255,.018); }
+    .ua-auth-orbit-two { top:-1.75rem; right:-.25rem; width:10rem; height:10rem; }
+    .ua-auth-glow { position:absolute; z-index:-1; left:-4rem; bottom:-5rem; width:11rem; height:11rem; border-radius:50%; background:rgba(59,130,246,.13); filter:blur(35px); }
+    .ua-auth-hero-content { position:relative; z-index:1; }
+    .ua-auth-brand { display:flex; align-items:center; gap:12px; }
+    .ua-auth-brand-icon { display:grid; width:52px; height:52px; flex:0 0 52px; place-items:center; padding:7px; border:1px solid rgba(255,255,255,.15); border-radius:16px; background:rgba(255,255,255,.09); box-shadow:0 8px 19px rgba(0,0,0,.2); }
+    .ua-auth-brand-icon svg { display:block; width:100%; height:100%; }
+    .ua-auth-brand-name { color:#fff; font-size:15px; font-weight:800; letter-spacing:.025em; }
+    .ua-auth-brand-sub { margin-top:3px; color:rgba(255,255,255,.56); font-size:10px; }
+    .ua-auth-badge { display:inline-flex; align-items:center; gap:8px; margin-top:27px; padding:6px 11px; border:1px solid rgba(255,255,255,.11); border-radius:999px; color:#cbd5e1; background:rgba(255,255,255,.07); font-size:9px; font-weight:800; letter-spacing:1.35px; text-transform:uppercase; }
+    .ua-auth-badge svg { width:14px; height:14px; }
+    .ua-auth-hero-title { max-width:27rem; margin:15px 0 0; color:#fff; font-size:clamp(29px,7vw,37px); font-weight:850; letter-spacing:-1.45px; line-height:1.08; }
+    .ua-auth-hero-copy { max-width:28rem; margin:12px 0 0; color:#cbd5e1; font-size:13px; line-height:1.7; }
+    .ua-auth-features { display:flex; flex-wrap:wrap; gap:7px; margin-top:19px; }
+    .ua-auth-features span { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid rgba(255,255,255,.10); border-radius:11px; color:rgba(255,255,255,.83); background:rgba(255,255,255,.06); font-size:10px; font-weight:650; }
+    .ua-auth-features svg { width:14px; height:14px; opacity:.88; }
+    .ua-auth-card {
+      position:relative; margin-top:-12px; padding:20px; border:1px solid rgba(226,232,240,.9);
+      border-radius:2rem; background:#fff; box-shadow:0 20px 45px rgba(15,23,42,.075);
+      animation:ua-auth-panel-in 480ms cubic-bezier(.18,.72,.25,1) 65ms both;
     }
-    .auth-aside::before { width:390px; height:390px; right:-180px; top:125px; box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02); }
-    .auth-aside::after { width:220px; height:220px; left:-135px; bottom:35px; box-shadow:0 0 0 22px rgba(255,255,255,.025); }
-    .auth-brand { position:relative; z-index:1; gap:12px; margin:0; }
-    .auth-brand-icon { width:48px; height:48px; padding:7px; border:1px solid rgba(255,255,255,.14); border-radius:15px; background:rgba(7,18,33,.52); box-shadow:0 9px 23px rgba(5,14,27,.2); }
-    .auth-brand-name { color:#fff; font-size:21px; }
-    .auth-brand-sub { color:rgba(238,243,250,.66); font-size:10px; }
-    .auth-side-copy { position:relative; z-index:1; margin:58px 0 48px; }
-    .auth-side-kicker { display:flex; align-items:center; gap:9px; color:rgba(239,244,251,.72); font-size:9px; font-weight:800; letter-spacing:1.55px; }
-    .auth-side-kicker span,.auth-side-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#b9c9de; box-shadow:0 0 0 4px rgba(185,201,222,.12); }
-    .auth-side-copy h2 { margin:19px 0 15px; color:#fff; font-size:clamp(29px,3vw,39px); font-weight:760; line-height:1.12; letter-spacing:-1.55px; }
-    .auth-side-copy h2 span { color:#c6d3e4; }
-    .auth-side-copy p { max-width:300px; margin:0; color:rgba(237,242,249,.7); font-size:13px; line-height:1.8; }
-    .auth-side-foot { position:relative; z-index:1; display:flex; align-items:center; gap:10px; color:rgba(235,241,249,.67); font-size:10px; font-weight:650; }
-    .auth-side-dot { width:6px; height:6px; background:#d8e2ee; }
-    .auth-content { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:clamp(30px,5vw,58px); overflow:auto; }
-    .auth-kicker { color:#75849a; font-size:9px; letter-spacing:1.55px; }
-    .auth-title { margin-top:10px; font-size:clamp(27px,3vw,34px); font-weight:770; letter-spacing:-1.3px; }
-    .auth-copy { margin:10px 0 25px; color:#778397; font-size:12px; line-height:1.75; }
-    .auth-tabs { margin-bottom:21px; padding:4px; border:1px solid #e8edf3; border-radius:13px; background:#f3f5f8; }
-    .auth-tab { min-height:40px; border-radius:9px; color:#7c8798; }
-    .auth-tab.active { color:#293e5c; background:#fff; box-shadow:0 2px 8px rgba(31,47,70,.09); }
-    .auth-fields { gap:14px; }
-    .auth-field { gap:7px; }
-    .auth-field label { color:#4d5c72; font-size:10px; font-weight:760; }
-    .auth-input { height:47px; padding:0 14px; border:1px solid #e3e8ef; border-radius:12px; color:#27364c; background:#fbfcfe; font-size:13px; box-shadow:none; }
-    .auth-input:hover { border-color:#d3dbe6; }
-    .auth-input:focus { border-color:#9cabc0; background:#fff; box-shadow:0 0 0 4px rgba(57,82,117,.08); }
-    .auth-primary { min-height:48px; margin-top:3px; border-radius:12px; background:linear-gradient(135deg,#344d70,#233955); box-shadow:0 7px 17px rgba(37,56,83,.17); font-size:12px; }
-    .auth-primary:hover:not(:disabled) { filter:brightness(1.06); transform:translateY(-1px); }
-    .auth-links { margin-top:13px; }
-    .auth-link { color:#62738c; font-size:10px; }
-    .auth-privacy { margin-top:28px; padding-top:16px; border-top:1px solid #edf0f4; color:#929baa; font-size:9px; }
-    .auth-privacy svg { color:#71839e; }
-    @media (max-width:760px) {
-      .auth-gate { padding:18px; }
-      .auth-card { grid-template-columns:1fr; width:min(100%,490px); min-height:0; max-height:calc(100dvh - 36px); border-radius:25px; overflow:auto; }
-      .auth-aside { min-height:104px; padding:18px 23px; flex-direction:row; align-items:center; gap:12px; }
-      .auth-brand { margin:0; }
-      .auth-brand-icon { width:42px; height:42px; padding:6px; border-radius:13px; }
-      .auth-brand-name { font-size:18px; }
-      .auth-brand-sub { font-size:9px; }
-      .auth-side-copy,.auth-side-foot { display:none; }
-      .auth-aside::before { width:180px; height:180px; top:-90px; right:-45px; }
-      .auth-aside::after { width:120px; height:120px; bottom:-85px; left:45%; }
-      .auth-content { padding:27px 24px 21px; overflow:visible; }
-      .auth-title { font-size:29px; }
-      .auth-copy { margin-bottom:21px; font-size:12px; }
-      .auth-privacy { margin-top:22px; }
+    .ua-auth-tabs { display:flex; gap:6px; padding:4px; border-radius:16px; background:#f1f5f9; }
+    .ua-auth-tab { min-width:0; min-height:46px; flex:1; padding:10px 12px; border:0; border-radius:12px; color:#64748b; background:transparent; font-size:12px; font-weight:760; cursor:pointer; transition:background-color 180ms ease,color 180ms ease,box-shadow 180ms ease,transform 180ms ease; }
+    .ua-auth-tab.active { color:#fff; background:#0f172a; box-shadow:0 3px 9px rgba(15,23,42,.14); }
+    .ua-auth-tab:active { transform:scale(.985); }
+    .ua-auth-form-heading { margin:20px 0 17px; }
+    .ua-auth-form-heading h2 { margin:0; color:#0f172a; font-size:20px; font-weight:800; letter-spacing:-.55px; }
+    .ua-auth-form-heading p { margin:5px 0 0; color:#64748b; font-size:11px; line-height:1.5; }
+    .ua-auth-fields { display:grid; gap:14px; }
+    .ua-auth-field { display:grid; gap:7px; }
+    .ua-auth-field label { color:#334155; font-size:11px; font-weight:750; }
+    .ua-auth-input {
+      position:relative; display:flex; align-items:center; min-height:54px; gap:0;
+      border:1px solid #e2e8f0; border-radius:16px; background:rgba(248,250,252,.82);
+      transition:border-color 180ms ease,box-shadow 180ms ease,background-color 180ms ease;
     }
-    @media (max-width:380px) {
-      .auth-gate { padding:10px; }
-      .auth-card { max-height:calc(100dvh - 20px); }
-      .auth-content { padding:23px 18px 18px; }
+    .ua-auth-input:focus-within { border-color:#64748b; background:#fff; box-shadow:0 0 0 4px rgba(15,23,42,.07); }
+    .ua-auth-input > svg { width:19px; height:19px; flex:0 0 19px; margin-left:15px; color:#94a3b8; }
+    .ua-auth-input input { width:100%; min-width:0; height:52px; padding:0 14px 0 12px; border:0; outline:0; color:#0f172a; background:transparent; font-size:13px; font-weight:550; box-shadow:none; }
+    .ua-auth-input input::placeholder { color:#a0a9b8; font-weight:450; }
+    .ua-auth-password-wrap input { padding-right:4px; }
+    .ua-auth-input .ua-auth-leading-icon { margin-right:0; }
+    .ua-auth-eye { display:grid; width:42px; height:42px; flex:0 0 42px; place-items:center; margin-right:5px; border:0; border-radius:12px; color:#64748b; background:transparent; cursor:pointer; }
+    .ua-auth-eye:hover { color:#0f172a; background:#f1f5f9; }
+    .ua-auth-eye svg { width:19px; height:19px; }
+    .ua-auth-submit { display:flex; width:100%; min-height:54px; align-items:center; justify-content:center; gap:9px; margin-top:3px; padding:12px 18px; border:0; border-radius:16px; color:#fff; background:#0f172a; box-shadow:0 8px 18px rgba(15,23,42,.12); font-size:13px; font-weight:800; cursor:pointer; transition:transform 180ms cubic-bezier(.2,.75,.25,1),background-color 180ms ease,box-shadow 180ms ease,opacity 180ms ease; }
+    .ua-auth-submit svg { width:19px; height:19px; }
+    .ua-auth-submit:hover:not(:disabled) { background:#172554; box-shadow:0 12px 24px rgba(15,23,42,.17); transform:translateY(-1px); }
+    .ua-auth-submit:active:not(:disabled) { transform:scale(.985); }
+    .ua-auth-submit:disabled { opacity:.58; cursor:wait; }
+    .ua-auth-links { display:flex; justify-content:center; margin-top:13px; }
+    .ua-auth-links [hidden] { display:none !important; }
+    .ua-auth-links .auth-link { padding:7px 10px; border-radius:9px; color:#64748b; background:transparent; font-size:11px; font-weight:700; cursor:pointer; }
+    .ua-auth-links .auth-link:hover { color:#0f172a; background:#f8fafc; text-decoration:none; }
+    .ua-auth-footer { display:flex; align-items:flex-start; justify-content:center; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid #f1f5f9; color:#94a3b8; font-size:9px; line-height:1.55; text-align:center; }
+    .ua-auth-footer svg { width:15px; height:15px; flex:0 0 15px; color:#64748b; }
+    .ua-auth-bottom-note { margin:15px auto 0; color:#94a3b8; font-size:10px; line-height:1.5; text-align:center; }
+    .auth-message { margin:0; }
+    .auth-message.show { display:block; }
+    .auth-message.error { background:#fff7f7; }
+    .auth-message.success { background:#f3fbf6; }
+    @keyframes ua-auth-panel-in { from { opacity:0; transform:translate3d(0,12px,0); } to { opacity:1; transform:translate3d(0,0,0); } }
+    @media (max-width:580px) {
+      .auth-gate { align-items:flex-start; padding:13px 12px; }
+      .ua-auth-page { padding:0 0 18px; }
+      .ua-auth-hero { padding:20px 19px 25px; border-radius:27px; }
+      .ua-auth-brand-icon { width:47px; height:47px; flex-basis:47px; }
+      .ua-auth-badge { margin-top:22px; }
+      .ua-auth-hero-title { font-size:30px; }
+      .ua-auth-hero-copy { font-size:12px; }
+      .ua-auth-card { padding:17px; border-radius:27px; }
+      .ua-auth-form-heading { margin:18px 0 15px; }
+      .ua-auth-input { min-height:52px; }
+      .ua-auth-input input { height:50px; }
+      .ua-auth-footer { margin-top:16px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .ua-auth-hero,.ua-auth-card { animation:none !important; }
+      .ua-auth-tab,.ua-auth-input,.ua-auth-submit { transition:none !important; }
     }
 
   </style>
@@ -1133,59 +1155,85 @@
   </div>
 
   <div class="auth-gate" id="authGate" aria-label="Bei LiveOS anmelden">
-    <section class="auth-card">
-      <aside class="auth-aside">
-        <div class="auth-brand">
-          <div class="auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
-          <div><div class="auth-brand-name">LiveOS</div><div class="auth-brand-sub">Deine persönliche KI</div></div>
-        </div>
-        <div class="auth-side-copy">
-          <div class="auth-side-kicker"><span></span> DEIN PERSÖNLICHER KI-RAUM</div>
-          <h2>Ein Ort für alles,<br><span>was dich weiterbringt.</span></h2>
-          <p>Ideen entwickeln, Antworten finden und Projekte voranbringen – in deinem persönlichen KI-Raum.</p>
-        </div>
-        <div class="auth-side-foot"><span class="auth-side-dot"></span> Dein Raum. Deine Ideen. Deine Möglichkeiten.</div>
-      </aside>
-      <div class="auth-content">
-        <div id="authFormWrap" hidden>
-          <div class="auth-kicker">SCHÖN, DASS DU DA BIST</div>
-          <h1 class="auth-title" id="authTitle">Willkommen zurück.</h1>
-          <p class="auth-copy" id="authCopy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
-          <div class="auth-tabs" id="authTabs">
-            <button class="auth-tab active" type="button" data-auth-mode="signin">Anmelden</button>
-            <button class="auth-tab" type="button" data-auth-mode="signup">Konto erstellen</button>
+    <main class="ua-auth-page">
+      <section class="ua-auth-hero">
+        <div class="ua-auth-orbit ua-auth-orbit-one"></div>
+        <div class="ua-auth-orbit ua-auth-orbit-two"></div>
+        <div class="ua-auth-glow"></div>
+        <div class="ua-auth-hero-content">
+          <div class="ua-auth-brand">
+            <div class="ua-auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
+            <div class="ua-auth-brand-copy"><div class="ua-auth-brand-name">LiveOS</div><div class="ua-auth-brand-sub">Deine persönliche Allzweck-KI</div></div>
           </div>
-          <form class="auth-fields" id="authForm" autocomplete="off" novalidate>
-            <div class="auth-field" id="authNameGroup" hidden>
-              <label for="authName">Wie möchtest du genannt werden?</label>
-              <input class="auth-input" id="authName" name="display_name" type="text" autocomplete="nickname" maxlength="50" placeholder="Dein gewünschter Name">
+          <div class="ua-auth-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span id="authHeroBadge">Willkommen zurück</span></div>
+          <h1 id="authTitle" class="ua-auth-hero-title">Schön, dass du da bist.</h1>
+          <p id="authCopy" class="ua-auth-hero-copy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
+          <div class="ua-auth-features">
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></svg> Ideen</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></svg> Programmieren</span>
+            <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Wissen</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="ua-auth-card">
+        <div id="authFormWrap" hidden>
+          <div class="ua-auth-tabs" id="authTabs">
+            <button class="ua-auth-tab active" type="button" data-auth-mode="signin" aria-pressed="true">Anmelden</button>
+            <button class="ua-auth-tab" type="button" data-auth-mode="signup" aria-pressed="false">Konto erstellen</button>
+          </div>
+          <div class="ua-auth-form-heading">
+            <h2 id="authFormHeading">Melde dich an</h2>
+            <p id="authFormCopy">Schön, dass du wieder da bist.</p>
+          </div>
+          <form class="ua-auth-fields" id="authForm" autocomplete="off" novalidate>
+            <div class="ua-auth-field" id="authNameGroup" hidden>
+              <label for="authName">Wie sollen wir dich nennen?</label>
+              <div class="ua-auth-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+                <input id="authName" name="display_name" type="text" autocomplete="nickname" maxlength="50" placeholder="Dein Name">
+              </div>
             </div>
-            <div class="auth-field" id="authEmailGroup">
+            <div class="ua-auth-field" id="authEmailGroup">
               <label for="authEmail">E-Mail-Adresse</label>
-              <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
+              <div class="ua-auth-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="authEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
+              </div>
             </div>
-            <div class="auth-field" id="authPasswordGroup">
+            <div class="ua-auth-field" id="authPasswordGroup">
               <label for="authPassword" id="authPasswordLabel">Passwort</label>
-              <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen" required>
+              <div class="ua-auth-input ua-auth-password-wrap">
+                <svg class="ua-auth-leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
+                <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Dein Passwort" required>
+                <button class="ua-auth-eye" id="toggleAuthPassword" type="button" aria-label="Passwort anzeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
             </div>
-            <div class="auth-field" id="authConfirmGroup" hidden>
+            <div class="ua-auth-field" id="authConfirmGroup" hidden>
               <label for="authConfirm">Passwort wiederholen</label>
-              <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Passwort erneut eingeben">
+              <div class="ua-auth-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
+                <input id="authConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Passwort erneut eingeben">
+              </div>
             </div>
             <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-            <button class="auth-primary" id="authSubmit" type="submit">Anmelden</button>
+            <button class="ua-auth-submit" id="authSubmit" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></svg>
+              <span id="authSubmitLabel">Anmelden</span>
+            </button>
           </form>
-          <div class="auth-links" id="authLinks">
+          <div class="ua-auth-links">
             <button class="auth-link" id="forgotPasswordBtn" type="button">Passwort vergessen?</button>
             <button class="auth-link" id="backToSignInBtn" type="button" hidden>Zur Anmeldung</button>
           </div>
         </div>
-        <div class="auth-privacy">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
-          <span>Deine Unterhaltungen werden deinem Konto zugeordnet und geschützt gespeichert. Für Antworten werden deine Nachrichten an Google Gemini übermittelt. Dein Gemini-Schlüssel bleibt ausschließlich auf dem Server.</span>
+        <div class="ua-auth-footer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Deine Unterhaltungen bleiben deinem Konto zugeordnet und sind auf deinen Geräten verfügbar.</span>
         </div>
-      </div>
-    </section>
+      </section>
+      <p class="ua-auth-bottom-note">Dein persönlicher Raum für Ideen, Wissen und neue Möglichkeiten.</p>
+    </main>
   </div>
   <div class="app-shell">
     <aside class="sidebar glass-panel" id="sidebar" aria-label="LiveOS Navigation">
@@ -1602,7 +1650,10 @@
         $('#authConfirmGroup').hidden = !(isSignUp || isRecovery);
         $('#authPasswordLabel').textContent = isRecovery ? 'Neues Passwort' : 'Passwort';
         $('#authPassword').autocomplete = isSignUp || isRecovery ? 'new-password' : 'current-password';
-        $('#authTitle').textContent = isSignUp ? 'Dein LiveOS beginnt hier.' : isForgot ? 'Passwort zurücksetzen.' : isRecovery ? 'Neues Passwort festlegen.' : 'Willkommen zurück.';
+        $('#authTitle').textContent = isSignUp ? 'Dein LiveOS beginnt hier.' : isForgot ? 'Passwort zurücksetzen.' : isRecovery ? 'Neues Passwort festlegen.' : 'Schön, dass du da bist.';
+        $('#authHeroBadge').textContent = isSignUp ? 'Ein guter Start' : isForgot || isRecovery ? 'Kontozugang' : 'Willkommen zurück';
+        $('#authFormHeading').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Passwort zurücksetzen' : isRecovery ? 'Neues Passwort festlegen' : 'Melde dich an';
+        $('#authFormCopy').textContent = isSignUp ? 'Dauert nur einen kurzen Moment.' : isForgot ? 'Wir senden dir einen Link per E-Mail.' : isRecovery ? 'Wähle ein neues Passwort für dein Konto.' : 'Schön, dass du wieder da bist.';
         $('#authCopy').textContent = isSignUp
           ? 'Erstelle dein persönliches Konto. Deine Unterhaltungen bleiben sicher deinem Zugang zugeordnet.'
           : isForgot
@@ -1610,7 +1661,7 @@
             : isRecovery
               ? 'Wähle ein neues Passwort für dein LiveOS-Konto.'
               : 'Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.';
-        $('#authSubmit').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Reset-Link senden' : isRecovery ? 'Passwort speichern' : 'Anmelden';
+        $('#authSubmitLabel').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Reset-Link senden' : isRecovery ? 'Passwort speichern' : 'Anmelden';
         $('#forgotPasswordBtn').hidden = !(isSignIn);
         $('#backToSignInBtn').hidden = !(isForgot || isRecovery);
         $('#authPassword').required = !(isForgot);
@@ -1657,7 +1708,7 @@
         }
         authBusy = true;
         $('#authSubmit').disabled = true;
-        $('#authSubmit').textContent = 'Einen Moment …';
+        $('#authSubmitLabel').textContent = 'Einen Moment …';
         clearAuthMessage();
         try {
           if (authMode === 'signup') {
@@ -1692,7 +1743,7 @@
         } finally {
           authBusy = false;
           $('#authSubmit').disabled = false;
-          $('#authSubmit').textContent = authMode === 'signup' ? 'Konto erstellen' : authMode === 'forgot' ? 'Reset-Link senden' : authMode === 'recovery' ? 'Passwort speichern' : 'Anmelden';
+          $('#authSubmitLabel').textContent = authMode === 'signup' ? 'Konto erstellen' : authMode === 'forgot' ? 'Reset-Link senden' : authMode === 'recovery' ? 'Passwort speichern' : 'Anmelden';
         }
       }
 
@@ -2296,6 +2347,15 @@
       $('#forgotPasswordBtn').addEventListener('click', () => setAuthMode('forgot'));
       $('#backToSignInBtn').addEventListener('click', () => setAuthMode('signin'));
       $('#authPassword').addEventListener('keydown', event => { if (event.key === 'Enter' && authMode !== 'signup' && authMode !== 'recovery') authForm.requestSubmit(); });
+      $('#toggleAuthPassword').addEventListener('click', () => {
+        const field = $('#authPassword');
+        const visible = field.type === 'password';
+        field.type = visible ? 'text' : 'password';
+        $('#toggleAuthPassword').setAttribute('aria-label', visible ? 'Passwort verbergen' : 'Passwort anzeigen');
+        $('#toggleAuthPassword').innerHTML = visible
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.9"/><path d="M6.2 6.2C3.6 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+      });
 
       updateComposer();
       initialize();
