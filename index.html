@@ -2491,6 +2491,9 @@
         renderAll(); closeSidebar();
       });
       composerForm.addEventListener('submit', event => { event.preventDefault(); sendMessage(promptInput.value); });
+      attachBtn.addEventListener('click', () => { if (!chatBusy) attachmentInput.click(); });
+      attachmentInput.addEventListener('change', event => handleSelectedFiles(event.target.files));
+      attachmentTray.addEventListener('click', event => { const button = event.target.closest('[data-remove-attachment]'); if (!button) return; pendingAttachments.splice(Number(button.dataset.removeAttachment),1); renderAttachmentTray(); });
       promptInput.addEventListener('input', updateComposer);
       promptInput.addEventListener('keydown', event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); composerForm.requestSubmit(); }
@@ -2498,9 +2501,111 @@
       $$('.suggestion').forEach(button => button.addEventListener('click', () => {
         promptInput.value = button.dataset.prompt || ''; updateComposer(); promptInput.focus();
       }));
-      chatStream.addEventListener('click', event => {
-        const button = event.target.closest('[data-copy-message]');
-        if (button) copyMessage(Number(button.dataset.copyMessage));
+      function buildSafePreviewDocument(code) {
+        const directive = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+        const policy = '<meta http-equiv="Content-Security-Policy" content="' + directive + '">';
+        const source = String(code || '');
+        if (/<head[\\s>]/i.test(source)) return source.replace(/<head([^>]*)>/i, '<head$1>' + policy);
+        if (/<html[\\s>]/i.test(source)) return source.replace(/<html([^>]*)>/i, '<html$1><head><meta charset="utf-8">' + policy + '</head>');
+        return '<!doctype html><html><head><meta charset="utf-8">' + policy + '</head><body>' + source + '</body></html>';
+      }
+      function fileToBase64(file) {
+        return new Promise((resolve,reject) => {
+          const reader = new FileReader();
+          reader.onload = () => { const result = String(reader.result || ''); const comma = result.indexOf(','); if (comma < 0) reject(new Error('Datei konnte nicht gelesen werden.')); else resolve(result.slice(comma + 1)); };
+          reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
+          reader.readAsDataURL(file);
+        });
+      }
+      function formatUploadSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return Math.max(1,Math.round(bytes / 1024)) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1).replace('.',',') + ' MB';
+      }
+      function renderAttachmentTray() {
+        if (!pendingAttachments.length) { attachmentTray.hidden = true; attachmentTray.innerHTML = ''; return; }
+        attachmentTray.hidden = false;
+        attachmentTray.innerHTML = pendingAttachments.map((item,index) => {
+          const name = escapeHTML(item.name);
+          const icon = item.kind === 'document'
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v6h5M9 14h7"/></svg>'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>';
+          const visual = item.kind === 'image' ? '<img class="attachment-thumb" src="data:' + item.mimeType + ';base64,' + item.data + '" alt="' + name + '">' : '<span class="attachment-file-icon">' + icon + '</span>';
+          return '<div class="attachment-chip">' + visual + '<span class="attachment-meta"><span class="attachment-name">' + name + '</span><span class="attachment-size">' + formatUploadSize(item.size) + '</span></span><button class="attachment-remove" type="button" data-remove-attachment="' + index + '" aria-label="Anhang entfernen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>';
+        }).join('');
+      }
+      async function handleSelectedFiles(fileList) {
+        const files = Array.from(fileList || []);
+        const maxFileBytes = 3 * 1024 * 1024;
+        const maxTotalBytes = 6 * 1024 * 1024;
+        const textExtensions = new Set(['txt','md','csv','json','html','htm','css','js','mjs','ts','tsx','jsx','py','sql','xml','yaml','yml']);
+        const imageTypes = new Set(['image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif','image/bmp','image/tiff']);
+        for (const file of files) {
+          if (pendingAttachments.length >= 3) { showToast('Pro Nachricht sind höchstens 3 Anhänge erlaubt.'); break; }
+          const extension = (file.name.split('.').pop() || '').toLowerCase();
+          let kind = '';
+          let mimeType = String(file.type || '').toLowerCase();
+          if (imageTypes.has(mimeType)) kind = 'image';
+          else if (mimeType === 'application/pdf' || extension === 'pdf') { kind = 'document'; mimeType = 'application/pdf'; }
+          else if (textExtensions.has(extension) || mimeType.startsWith('text/') || mimeType === 'application/json') { kind = 'text'; mimeType = 'text/plain'; }
+          else { showToast('Dieser Dateityp wird noch nicht unterstützt. Nutze Bilder, PDFs oder Text-/Code-Dateien.'); continue; }
+          const perFileLimit = kind === 'text' ? 250 * 1024 : maxFileBytes;
+          if (file.size > perFileLimit) { showToast(kind === 'text' ? 'Text- und Code-Dateien dürfen höchstens 250 KB groß sein.' : 'Bilder und PDFs dürfen jeweils höchstens 3 MB groß sein.'); continue; }
+          const total = pendingAttachments.reduce((sum,item) => sum + (Number(item.size) || 0), 0);
+          if (total + file.size > maxTotalBytes) { showToast('Alle Anhänge zusammen dürfen höchstens 6 MB groß sein.'); continue; }
+          try {
+            if (kind === 'text') {
+              const content = await file.text();
+              if (content.length > 250000) { showToast('Text- und Code-Dateien dürfen höchstens 250 KB enthalten.'); continue; }
+              pendingAttachments.push({ name:file.name.slice(0,180), kind, mimeType, text:content, size:file.size });
+            } else {
+              const data = await fileToBase64(file);
+              pendingAttachments.push({ name:file.name.slice(0,180), kind, mimeType, data, size:file.size });
+            }
+            renderAttachmentTray();
+          } catch(error) { showToast(error.message || 'Anhang konnte nicht geladen werden.'); }
+        }
+        attachmentInput.value = '';
+      }
+      chatStream.addEventListener('click', async event => {
+        const previewButton = event.target.closest('[data-code-preview]');
+        const closePreviewButton = event.target.closest('[data-code-preview-close]');
+        const copyCodeButton = event.target.closest('[data-code-copy]');
+        const downloadCodeButton = event.target.closest('[data-code-download]');
+        const codeButton = previewButton || closePreviewButton || copyCodeButton || downloadCodeButton;
+        if (codeButton) {
+          const id = codeButton.dataset.codePreview || codeButton.dataset.codePreviewClose || codeButton.dataset.codeCopy || codeButton.dataset.codeDownload;
+          const artifact = codeArtifactStore.get(id);
+          const section = codeButton.closest('.code-artifact');
+          if (!artifact || !section) return;
+          if (previewButton || closePreviewButton) {
+            const panel = section.querySelector('[data-code-preview-panel="' + id + '"]');
+            const frame = panel?.querySelector('iframe');
+            if (!panel || !frame) return;
+            if (previewButton) { panel.hidden = !panel.hidden; if (!panel.hidden && !frame.srcdoc) frame.srcdoc = buildSafePreviewDocument(artifact.code); previewButton.textContent = panel.hidden ? 'Vorschau' : 'Vorschau schließen'; }
+            else { panel.hidden = true; frame.srcdoc = ''; const opener = section.querySelector('[data-code-preview="' + id + '"]'); if (opener) opener.textContent = 'Vorschau'; }
+            return;
+          }
+          if (copyCodeButton) {
+            try { await navigator.clipboard.writeText(artifact.code); showToast('Code kopiert.', 'success'); }
+            catch { showToast('Kopieren wurde vom Browser blockiert.'); }
+            return;
+          }
+          if (downloadCodeButton) {
+            const extensions = {html:'html',htm:'html',xhtml:'html',css:'css',js:'js',javascript:'js',ts:'ts',typescript:'ts',jsx:'jsx',tsx:'tsx',py:'py',python:'py',json:'json',sql:'sql',xml:'xml',yaml:'yml',yml:'yml',md:'md',markdown:'md',sh:'sh',bash:'sh',text:'txt',txt:'txt'};
+            const extension = extensions[artifact.language] || 'txt';
+            const blob = new Blob([artifact.code], { type:'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url; anchor.download = 'liveos-code.' + extension;
+            document.body.appendChild(anchor); anchor.click(); anchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1200);
+            showToast('Datei wird heruntergeladen.', 'success');
+            return;
+          }
+        }
+        const copyButton = event.target.closest('[data-copy-message]');
+        if (copyButton) copyMessage(Number(copyButton.dataset.copyMessage));
       });
       authForm.addEventListener('submit', submitAuth);
       $$('.auth-tab').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
