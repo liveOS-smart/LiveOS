@@ -1991,13 +1991,15 @@
         if (!chat) return;
         const now = Date.now();
         chat.messages.push({
-          role, text, time: timeNow(now),
-          citations: Array.isArray(citationData.citations) ? citationData.citations : [],
-          searchQueries: Array.isArray(citationData.searchQueries) ? citationData.searchQueries : []
+          role, text, time:timeNow(now),
+          citations:Array.isArray(citationData.citations) ? citationData.citations : [],
+          searchQueries:Array.isArray(citationData.searchQueries) ? citationData.searchQueries : [],
+          attachments:cleanAttachments(citationData.attachments)
         });
-        chat.updatedAt = now;        if (role === 'user' && (chat.title === 'Neue Unterhaltung' || chat.title === 'Neuer Chat')) {
+        chat.updatedAt = now;
+        if (role === 'user' && (chat.title === 'Neue Unterhaltung' || chat.title === 'Neuer Chat')) {
           const title = text.trim().replace(/\s+/g,' ');
-          chat.title = title.length > 39 ? `${title.slice(0,39)}…` : title;
+          chat.title = title.length > 39 ? title.slice(0,39) + '…' : title;
         }
       }
       function rowFromChat(chat) {
@@ -2253,8 +2255,10 @@
         composerNoticeTimer = setTimeout(() => { composerNotice.hidden = true; composerNoticeTimer = null; }, 3600);
       }
       async function sendMessage(text) {
-        const clean = String(text || '').trim();
-        if (!clean) { showComposerNotice('Schreibe zuerst eine Nachricht, dann kann LiveOS sie senden.'); promptInput.focus(); return; }
+        const attachments = pendingAttachments.map(item => ({ ...item }));
+        let clean = String(text || '').trim();
+        if (!clean && attachments.length) clean = 'Bitte sieh dir die angehängten Dateien an und hilf mir damit.';
+        if (!clean) { showComposerNotice('Schreibe zuerst eine Nachricht oder füge eine Datei hinzu.'); promptInput.focus(); return; }
         if (chatBusy) { showComposerNotice('LiveOS denkt gerade nach und antwortet gleich.'); return; }
         if (!currentUser) { showComposerNotice('Bitte melde dich zuerst bei LiveOS an.'); return; }
         if (!getActiveChat()) createChat();
@@ -2262,7 +2266,10 @@
         if (!chat) return;
         chatBusy = true;
         sendBtn.disabled = true;
-        addMessage('user', clean);
+        attachBtn.disabled = true;
+        addMessage('user', clean, { attachments });
+        pendingAttachments = [];
+        renderAttachmentTray();
         chat.pending = true;
         promptInput.value = '';
         updateComposer();
@@ -2270,7 +2277,7 @@
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
-          const response = await supabase.functions.invoke('liveos-chat', { body: { conversationId: chat.id, message: clean, replyStyle: preferences.replyStyle } });
+          const response = await supabase.functions.invoke('liveos-chat', { body: { conversationId:chat.id, message:clean, replyStyle:preferences.replyStyle } });
           const data = response.data;
           const error = response.error;
           if (error) {
@@ -2292,7 +2299,7 @@
           if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
           if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
           chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
-          addMessage('assistant', data.text.trim(), { citations: data.citations || [], searchQueries: data.searchQueries || [] });
+          addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
         } catch (error) {
           const message = error.message || 'Unbekannter Fehler';
           chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
@@ -2301,6 +2308,7 @@
         } finally {
           chat.pending = false;
           chatBusy = false;
+          attachBtn.disabled = false;
           await persistChat(chat, false);
           renderAll();
           updateComposer();
@@ -2312,10 +2320,12 @@
       }
       function updateComposer() {
         const hasText = Boolean(promptInput.value.trim());
+        const hasAttachments = pendingAttachments.length > 0;
         sendBtn.disabled = chatBusy;
-        sendBtn.classList.toggle('is-idle', !hasText && !chatBusy);
-        sendBtn.title = chatBusy ? 'LiveOS denkt nach …' : hasText ? 'Nachricht senden' : 'Schreibe zuerst eine Nachricht';
-        sendBtn.setAttribute('aria-label', chatBusy ? 'LiveOS antwortet gerade' : hasText ? 'Nachricht senden' : 'Nachricht senden – zuerst Text eingeben');
+        attachBtn.disabled = chatBusy;
+        sendBtn.classList.toggle('is-idle', !hasText && !hasAttachments && !chatBusy);
+        sendBtn.title = chatBusy ? 'LiveOS denkt nach …' : hasText || hasAttachments ? 'Nachricht senden' : 'Schreibe zuerst eine Nachricht';
+        sendBtn.setAttribute('aria-label', chatBusy ? 'LiveOS antwortet gerade' : 'Nachricht senden');
         promptInput.style.height = 'auto';
         promptInput.style.height = Math.min(promptInput.scrollHeight,190) + 'px';
       }
