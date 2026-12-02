@@ -144,6 +144,53 @@ function safeErrorMessage(error: unknown): string {
   return String(value?.message || "Unbekannter Fehler");
 }
 
+function geminiAttachmentParts(attachments: any[], strict = false) {
+  const parts: any[] = [];
+  if (!Array.isArray(attachments) || attachments.length === 0) return { parts, error: null };
+  if (attachments.length > 3) return { parts: [], error: strict ? 'Pro Nachricht sind höchstens 3 Anhänge erlaubt.' : null };
+  const allowedImages = new Set(['image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif','image/bmp','image/tiff']);
+  let totalBytes = 0;
+  for (const item of attachments) {
+    if (!item || typeof item !== 'object') { if (strict) return { parts: [], error: 'Ein Anhang ist ungültig.' }; else continue; }
+    const name = String(item.name || 'Datei').slice(0,180);
+    const kind = String(item.kind || '');
+    const mimeType = String(item.mimeType || '').toLowerCase();
+    if (kind === 'image' || kind === 'document') {
+      const data = String(item.data || '');
+      const validMime = kind === 'image' ? allowedImages.has(mimeType) : mimeType === 'application/pdf';
+      if (!validMime || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length > 4194304) {
+        if (strict) return { parts: [], error: 'Ein Bild oder PDF ist beschädigt oder überschreitet das Größenlimit.' };
+        continue;
+      }
+      const bytes = Math.floor(data.length * 0.75);
+      totalBytes += bytes;
+      if (bytes > 3 * 1024 * 1024 || totalBytes > 6 * 1024 * 1024) {
+        if (strict) return { parts: [], error: 'Anhänge dürfen jeweils höchstens 3 MB und zusammen höchstens 6 MB groß sein.' };
+        continue;
+      }
+      if (kind === 'image') parts.push({ type: 'image', data, mime_type: mimeType, resolution: 'medium' });
+      else parts.push({ type: 'document', data, mime_type: 'application/pdf' });
+      continue;
+    }
+    if (kind === 'text') {
+      const text = String(item.text || '');
+      if (text.length > 250000) {
+        if (strict) return { parts: [], error: 'Text- und Code-Dateien dürfen höchstens 250 KB groß sein.' };
+        continue;
+      }
+      totalBytes += text.length;
+      if (totalBytes > 6 * 1024 * 1024) {
+        if (strict) return { parts: [], error: 'Anhänge dürfen zusammen höchstens 6 MB groß sein.' };
+        continue;
+      }
+      parts.push({ type: 'text', text: '[Angehängte Datei: ' + name + ']\\n' + text });
+      continue;
+    }
+    if (strict) return { parts: [], error: 'Dieser Dateityp wird nicht unterstützt.' };
+  }
+  if (strict && parts.length !== attachments.length) return { parts: [], error: 'Mindestens ein Anhang konnte nicht sicher gelesen werden.' };
+  return { parts, error: null };
+}
 function buildTranscriptSteps(messages: any[]) {
   const eligibleMessages = messages.filter((entry: any) =>
     (entry?.role === "user" || entry?.role === "assistant") &&
@@ -168,10 +215,23 @@ function buildTranscriptSteps(messages: any[]) {
   }
 
   selectedMessages.reverse();
-  return selectedMessages.map((entry: any) => ({
-    type: entry.role === "user" ? "user_input" : "model_output",
-    content: [{ type: "text", text: String(entry.text) }],
-  }));
+  let attachmentBudget = 6 * 1024 * 1024;
+  return selectedMessages.map((entry: any) => {
+    const content: any[] = [{ type: "text", text: String(entry.text) }];
+    if (entry.role === "user" && Array.isArray(entry.attachments) && attachmentBudget > 0) {
+      const result = geminiAttachmentParts(entry.attachments);
+      for (const part of result.parts) {
+        const size = typeof part.data === "string" ? Math.floor(part.data.length * 0.75) : (typeof part.text === "string" ? part.text.length : 0);
+        if (size > attachmentBudget) continue;
+        content.push(part);
+        attachmentBudget -= size;
+      }
+    }
+    return {
+      type: entry.role === "user" ? "user_input" : "model_output",
+      content,
+    };
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -336,6 +396,13 @@ Deno.serve(async (req: Request) => {
   if (!latestUserMessage?.text?.trim()) {
     return jsonResponse(400, { error: "Deine letzte Nachricht fehlt im Chatverlauf. Bitte sende sie erneut." }, headers);
   }
+  const latestAttachmentResult = geminiAttachmentParts(latestUserMessage.attachments, true);
+  if (latestAttachmentResult.error) {
+    return jsonResponse(413, { error: latestAttachmentResult.error }, headers);
+  }
+  const currentInput: any = latestAttachmentResult.parts.length
+    ? [{ type: "text", text: latestUserMessage.text }, ...latestAttachmentResult.parts]
+    : latestUserMessage.text;
 
   const replyStyles: Record<string, string> = {
     balanced: "Antworte ausgewogen: klar, freundlich und mit passender Detailtiefe.",
@@ -350,7 +417,7 @@ Deno.serve(async (req: Request) => {
   try {
     interaction = await ai.interactions.create({
       model,
-      input: latestUserMessage.text,
+      input: currentInput,
       system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
       generation_config: {
         max_output_tokens: 65536,
