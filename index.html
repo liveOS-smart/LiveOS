@@ -1034,7 +1034,87 @@
       margin:0;
     }
 
-</style>
+
+    /* LiveOS account access — refined split layout */
+    .auth-gate {
+      align-items:center; padding:28px;
+      background:
+        radial-gradient(ellipse at 10% 12%,rgba(211,224,242,.74),transparent 35%),
+        radial-gradient(ellipse at 92% 87%,rgba(226,223,239,.58),transparent 36%),
+        linear-gradient(140deg,#f5f7fb 0%,#eef2f7 55%,#f8f9fb 100%);
+    }
+    .auth-card {
+      display:grid; grid-template-columns:minmax(270px,.88fr) minmax(0,1.12fr);
+      width:min(100%,980px); max-height:min(92dvh,800px); min-height:590px;
+      padding:0; overflow:hidden; border:1px solid rgba(255,255,255,.94);
+      border-radius:30px; background:rgba(255,255,255,.94);
+      box-shadow:0 30px 90px rgba(34,48,72,.16),0 3px 12px rgba(34,48,72,.045),inset 0 1px 0 #fff;
+    }
+    .auth-aside {
+      position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between;
+      min-width:0; padding:38px 35px 30px; overflow:hidden; color:#fff;
+      background:linear-gradient(151deg,#263d5d 0%,#1d304b 53%,#17283f 100%);
+    }
+    .auth-aside::before,.auth-aside::after {
+      content:""; position:absolute; z-index:-1; border:1px solid rgba(255,255,255,.10); border-radius:50%;
+      pointer-events:none;
+    }
+    .auth-aside::before { width:390px; height:390px; right:-180px; top:125px; box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02); }
+    .auth-aside::after { width:220px; height:220px; left:-135px; bottom:35px; box-shadow:0 0 0 22px rgba(255,255,255,.025); }
+    .auth-brand { position:relative; z-index:1; gap:12px; margin:0; }
+    .auth-brand-icon { width:48px; height:48px; padding:7px; border:1px solid rgba(255,255,255,.14); border-radius:15px; background:rgba(7,18,33,.52); box-shadow:0 9px 23px rgba(5,14,27,.2); }
+    .auth-brand-name { color:#fff; font-size:21px; }
+    .auth-brand-sub { color:rgba(238,243,250,.66); font-size:10px; }
+    .auth-side-copy { position:relative; z-index:1; margin:58px 0 48px; }
+    .auth-side-kicker { display:flex; align-items:center; gap:9px; color:rgba(239,244,251,.72); font-size:9px; font-weight:800; letter-spacing:1.55px; }
+    .auth-side-kicker span,.auth-side-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#b9c9de; box-shadow:0 0 0 4px rgba(185,201,222,.12); }
+    .auth-side-copy h2 { margin:19px 0 15px; color:#fff; font-size:clamp(29px,3vw,39px); font-weight:760; line-height:1.12; letter-spacing:-1.55px; }
+    .auth-side-copy h2 span { color:#c6d3e4; }
+    .auth-side-copy p { max-width:300px; margin:0; color:rgba(237,242,249,.7); font-size:13px; line-height:1.8; }
+    .auth-side-foot { position:relative; z-index:1; display:flex; align-items:center; gap:10px; color:rgba(235,241,249,.67); font-size:10px; font-weight:650; }
+    .auth-side-dot { width:6px; height:6px; background:#d8e2ee; }
+    .auth-content { display:flex; flex-direction:column; justify-content:center; min-width:0; padding:clamp(30px,5vw,58px); overflow:auto; }
+    .auth-kicker { color:#75849a; font-size:9px; letter-spacing:1.55px; }
+    .auth-title { margin-top:10px; font-size:clamp(27px,3vw,34px); font-weight:770; letter-spacing:-1.3px; }
+    .auth-copy { margin:10px 0 25px; color:#778397; font-size:12px; line-height:1.75; }
+    .auth-tabs { margin-bottom:21px; padding:4px; border:1px solid #e8edf3; border-radius:13px; background:#f3f5f8; }
+    .auth-tab { min-height:40px; border-radius:9px; color:#7c8798; }
+    .auth-tab.active { color:#293e5c; background:#fff; box-shadow:0 2px 8px rgba(31,47,70,.09); }
+    .auth-fields { gap:14px; }
+    .auth-field { gap:7px; }
+    .auth-field label { color:#4d5c72; font-size:10px; font-weight:760; }
+    .auth-input { height:47px; padding:0 14px; border:1px solid #e3e8ef; border-radius:12px; color:#27364c; background:#fbfcfe; font-size:13px; box-shadow:none; }
+    .auth-input:hover { border-color:#d3dbe6; }
+    .auth-input:focus { border-color:#9cabc0; background:#fff; box-shadow:0 0 0 4px rgba(57,82,117,.08); }
+    .auth-primary { min-height:48px; margin-top:3px; border-radius:12px; background:linear-gradient(135deg,#344d70,#233955); box-shadow:0 7px 17px rgba(37,56,83,.17); font-size:12px; }
+    .auth-primary:hover:not(:disabled) { filter:brightness(1.06); transform:translateY(-1px); }
+    .auth-links { margin-top:13px; }
+    .auth-link { color:#62738c; font-size:10px; }
+    .auth-privacy { margin-top:28px; padding-top:16px; border-top:1px solid #edf0f4; color:#929baa; font-size:9px; }
+    .auth-privacy svg { color:#71839e; }
+    @media (max-width:760px) {
+      .auth-gate { padding:18px; }
+      .auth-card { grid-template-columns:1fr; width:min(100%,490px); min-height:0; max-height:calc(100dvh - 36px); border-radius:25px; overflow:auto; }
+      .auth-aside { min-height:104px; padding:18px 23px; flex-direction:row; align-items:center; gap:12px; }
+      .auth-brand { margin:0; }
+      .auth-brand-icon { width:42px; height:42px; padding:6px; border-radius:13px; }
+      .auth-brand-name { font-size:18px; }
+      .auth-brand-sub { font-size:9px; }
+      .auth-side-copy,.auth-side-foot { display:none; }
+      .auth-aside::before { width:180px; height:180px; top:-90px; right:-45px; }
+      .auth-aside::after { width:120px; height:120px; bottom:-85px; left:45%; }
+      .auth-content { padding:27px 24px 21px; overflow:visible; }
+      .auth-title { font-size:29px; }
+      .auth-copy { margin-bottom:21px; font-size:12px; }
+      .auth-privacy { margin-top:22px; }
+    }
+    @media (max-width:380px) {
+      .auth-gate { padding:10px; }
+      .auth-card { max-height:calc(100dvh - 20px); }
+      .auth-content { padding:23px 18px 18px; }
+    }
+
+  </style>
 </head>
 <body class="auth-booting">
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -1054,42 +1134,56 @@
 
   <div class="auth-gate" id="authGate" aria-label="Bei LiveOS anmelden">
     <section class="auth-card">
-      <div class="auth-brand">
-        <div class="auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
-        <div><div class="auth-brand-name">LiveOS</div><div class="auth-brand-sub">Deine persönliche KI</div></div>
-      </div>
-      <div id="authFormWrap" hidden>
-        <div class="auth-kicker">DEIN PERSÖNLICHER KI-RAUM</div>
-        <h1 class="auth-title" id="authTitle">Willkommen zurück.</h1>
-        <p class="auth-copy" id="authCopy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
-        <div class="auth-tabs" id="authTabs">
-          <button class="auth-tab active" type="button" data-auth-mode="signin">Anmelden</button>
-          <button class="auth-tab" type="button" data-auth-mode="signup">Konto erstellen</button>
+      <aside class="auth-aside">
+        <div class="auth-brand">
+          <div class="auth-brand-icon"><svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg></div>
+          <div><div class="auth-brand-name">LiveOS</div><div class="auth-brand-sub">Deine persönliche KI</div></div>
         </div>
-        <form class="auth-fields" id="authForm" autocomplete="off" novalidate>
-          <div class="auth-field" id="authEmailGroup">
-            <label for="authEmail">E-Mail-Adresse</label>
-            <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="off" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
-          </div>
-          <div class="auth-field" id="authPasswordGroup">
-            <label for="authPassword" id="authPasswordLabel">Passwort</label>
-            <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="off" minlength="8" placeholder="Mindestens 8 Zeichen" required>
-          </div>
-          <div class="auth-field" id="authConfirmGroup" hidden>
-            <label for="authConfirm">Passwort wiederholen</label>
-            <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="off" minlength="8" placeholder="Passwort erneut eingeben">
-          </div>
-          <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
-          <button class="auth-primary" id="authSubmit" type="submit">Anmelden</button>
-        </form>
-        <div class="auth-links" id="authLinks">
-          <button class="auth-link" id="forgotPasswordBtn" type="button">Passwort vergessen?</button>
-          <button class="auth-link" id="backToSignInBtn" type="button" hidden>Zur Anmeldung</button>
+        <div class="auth-side-copy">
+          <div class="auth-side-kicker"><span></span> DEIN PERSÖNLICHER KI-RAUM</div>
+          <h2>Ein Ort für alles,<br><span>was dich weiterbringt.</span></h2>
+          <p>Ideen entwickeln, Antworten finden und Projekte voranbringen – in deinem persönlichen KI-Raum.</p>
         </div>
-      </div>
-      <div class="auth-privacy">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
-        <span>Deine Unterhaltungen werden deinem Konto zugeordnet und geschützt gespeichert. Für Antworten werden deine Nachrichten an Google Gemini übermittelt. Dein Gemini-Schlüssel bleibt ausschließlich auf dem Server.</span>
+        <div class="auth-side-foot"><span class="auth-side-dot"></span> Dein Raum. Deine Ideen. Deine Möglichkeiten.</div>
+      </aside>
+      <div class="auth-content">
+        <div id="authFormWrap" hidden>
+          <div class="auth-kicker">SCHÖN, DASS DU DA BIST</div>
+          <h1 class="auth-title" id="authTitle">Willkommen zurück.</h1>
+          <p class="auth-copy" id="authCopy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
+          <div class="auth-tabs" id="authTabs">
+            <button class="auth-tab active" type="button" data-auth-mode="signin">Anmelden</button>
+            <button class="auth-tab" type="button" data-auth-mode="signup">Konto erstellen</button>
+          </div>
+          <form class="auth-fields" id="authForm" autocomplete="off" novalidate>
+            <div class="auth-field" id="authNameGroup" hidden>
+              <label for="authName">Wie möchtest du genannt werden?</label>
+              <input class="auth-input" id="authName" name="display_name" type="text" autocomplete="nickname" maxlength="50" placeholder="Dein gewünschter Name">
+            </div>
+            <div class="auth-field" id="authEmailGroup">
+              <label for="authEmail">E-Mail-Adresse</label>
+              <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
+            </div>
+            <div class="auth-field" id="authPasswordGroup">
+              <label for="authPassword" id="authPasswordLabel">Passwort</label>
+              <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen" required>
+            </div>
+            <div class="auth-field" id="authConfirmGroup" hidden>
+              <label for="authConfirm">Passwort wiederholen</label>
+              <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Passwort erneut eingeben">
+            </div>
+            <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+            <button class="auth-primary" id="authSubmit" type="submit">Anmelden</button>
+          </form>
+          <div class="auth-links" id="authLinks">
+            <button class="auth-link" id="forgotPasswordBtn" type="button">Passwort vergessen?</button>
+            <button class="auth-link" id="backToSignInBtn" type="button" hidden>Zur Anmeldung</button>
+          </div>
+        </div>
+        <div class="auth-privacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+          <span>Deine Unterhaltungen werden deinem Konto zugeordnet und geschützt gespeichert. Für Antworten werden deine Nachrichten an Google Gemini übermittelt. Dein Gemini-Schlüssel bleibt ausschließlich auf dem Server.</span>
+        </div>
       </div>
     </section>
   </div>
@@ -1397,6 +1491,7 @@
         toastTimer = setTimeout(() => { toast.classList.remove('show'); toast.classList.remove('success'); }, 3600);
       }
       function clearAuthFields() {
+        $('#authName').value = '';
         $('#authEmail').value = '';
         $('#authPassword').value = '';
         $('#authConfirm').value = '';
@@ -1500,6 +1595,8 @@
         const isRecovery = mode === 'recovery';
         $('#authTabs').hidden = !(isSignIn || isSignUp);
         $$('.auth-tab').forEach(button => button.classList.toggle('active', button.dataset.authMode === mode));
+        $('#authNameGroup').hidden = !isSignUp;
+        $('#authName').required = isSignUp;
         $('#authEmailGroup').hidden = isRecovery;
         $('#authPasswordGroup').hidden = isForgot;
         $('#authConfirmGroup').hidden = !(isSignUp || isRecovery);
@@ -1548,9 +1645,11 @@
       async function submitAuth(event) {
         event.preventDefault();
         if (authBusy || !supabase) return;
+        const displayName = $('#authName').value.trim().slice(0,50);
         const email = $('#authEmail').value.trim().toLowerCase();
         const password = $('#authPassword').value;
         const confirmation = $('#authConfirm').value;
+        if (authMode === 'signup' && !displayName) { setAuthMessage('Bitte gib an, wie LiveOS dich nennen soll.', 'error'); $('#authName').focus(); return; }
         if (['signin','signup','forgot'].includes(authMode) && !email) { setAuthMessage('Bitte gib deine E-Mail-Adresse ein.', 'error'); return; }
         if (authMode === 'signup' || authMode === 'recovery') {
           if (password.length < 8) { setAuthMessage('Bitte verwende mindestens 8 Zeichen für dein Passwort.', 'error'); return; }
@@ -1564,7 +1663,7 @@
           if (authMode === 'signup') {
             const { data, error } = await supabase.auth.signUp({
               email, password,
-              options: { emailRedirectTo: getRedirectUrl() }
+              options: { data: { display_name: displayName }, emailRedirectTo: getRedirectUrl() }
             });
             if (error) throw error;
             if (data.session) {
@@ -1907,8 +2006,8 @@
         activationPromise = (async () => {
           const hasCloudPreferences = await loadCloudPreferences(userId);
           const metaName = user.user_metadata?.display_name;
-          if (!hasCloudPreferences && typeof metaName === 'string' && metaName.trim() && !preferences.displayName.trim()) {
-            preferences.displayName = metaName.trim().slice(0,50);
+          if (!hasCloudPreferences && typeof metaName === 'string' && metaName.trim()) {
+            preferences = { ...preferences, displayName: metaName.trim().slice(0,50) };
             persistPreferences();
           }
           startAccountRealtime(userId);
