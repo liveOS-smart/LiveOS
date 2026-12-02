@@ -1497,6 +1497,9 @@
       const authForm = $('#authForm');
       const appSplash = $('#appSplash');
       const composerNotice = $('#composerNotice');
+      const attachmentInput = $('#attachmentInput');
+      const attachmentTray = $('#attachmentTray');
+      const attachBtn = $('#attachBtn');
       let chats = [];
       let activeChatId = null;
       let currentUser = null;
@@ -1511,6 +1514,9 @@
       let activationPromise = null;
       let activationUserId = null;
       let composerNoticeTimer = null;
+      let pendingAttachments = [];
+      const codeArtifactStore = new Map();
+      let codeArtifactSerial = 0;
       let accountSyncChannel = null;
       let accountSyncUserId = null;
       let accountRefreshTimer = null;
@@ -1551,6 +1557,34 @@
         };
       }
       function persistPreferences() { return writeStorage(SETTINGS_KEY, JSON.stringify(preferences)); }
+      function cleanAttachments(items) {
+        if (!Array.isArray(items)) return [];
+        let totalBytes = 0;
+        const allowedImages = new Set(['image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif','image/bmp','image/tiff']);
+        return items.slice(0,3).map(item => {
+          if (!item || typeof item !== 'object') return null;
+          const name = String(item.name || 'Datei').slice(0,180);
+          const kind = String(item.kind || '');
+          const mimeType = String(item.mimeType || '').toLowerCase();
+          if (kind === 'image' || kind === 'document') {
+            const data = String(item.data || '');
+            const validMime = kind === 'image' ? allowedImages.has(mimeType) : mimeType === 'application/pdf';
+            if (!validMime || !/^[A-Za-z0-9+/]+={0,2}$/.test(data) || data.length > 4194304) return null;
+            const size = Math.floor(data.length * 0.75);
+            totalBytes += size;
+            if (totalBytes > 6291456) return null;
+            return { name, kind, mimeType, data, size };
+          }
+          if (kind === 'text') {
+            const text = String(item.text || '');
+            if (text.length > 250000) return null;
+            totalBytes += text.length;
+            if (totalBytes > 6291456) return null;
+            return { name, kind, mimeType:'text/plain', text, size:text.length };
+          }
+          return null;
+        }).filter(Boolean);
+      }
       function cleanMessages(messages) {
         if (!Array.isArray(messages)) return [];
         return messages.filter(message => message && ['user','assistant','system'].includes(message.role) && typeof message.text === 'string')
@@ -1570,7 +1604,8 @@
               text: message.text.slice(0, 50000),
               time: typeof message.time === 'string' ? message.time : '',
               citations,
-              searchQueries
+              searchQueries,
+              attachments: cleanAttachments(message.attachments)
             };
           });
       }
