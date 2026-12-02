@@ -184,7 +184,7 @@ function geminiAttachmentParts(attachments: any[], strict = false) {
         if (strict) return { parts: [], error: 'Anhänge dürfen zusammen höchstens 6 MB groß sein.' };
         continue;
       }
-      parts.push({ type: 'text', text: '[Angehängte Datei: ' + name + ']\\n' + text });
+      parts.push({ type: 'text', text: '[Angehängte Datei: ' + name + ']\n' + text });
       continue;
     }
     if (strict) return { parts: [], error: 'Dieser Dateityp wird nicht unterstützt.' };
@@ -205,9 +205,7 @@ function buildTranscriptSteps(messages: any[]) {
     const entry = eligibleMessages[i];
     const text = String(entry.text);
     if (text.length > remainingCharacters) {
-      if (selectedMessages.length === 0) {
-        selectedMessages.push({ ...entry, text: text.slice(-remainingCharacters) });
-      }
+      if (selectedMessages.length === 0) selectedMessages.push({ ...entry, text: text.slice(-remainingCharacters) });
       break;
     }
     selectedMessages.push(entry);
@@ -216,25 +214,28 @@ function buildTranscriptSteps(messages: any[]) {
   }
 
   selectedMessages.reverse();
+  const attachmentPartsByMessage = new Map<any, any[]>();
   let attachmentBudget = 6 * 1024 * 1024;
-  return selectedMessages.map((entry: any) => {
-    const content: any[] = [{ type: "text", text: String(entry.text) }];
-    if (entry.role === "user" && Array.isArray(entry.attachments) && attachmentBudget > 0) {
-      const result = geminiAttachmentParts(entry.attachments);
-      for (const part of result.parts) {
-        const size = typeof part.data === "string" ? Math.floor(part.data.length * 0.75) : (typeof part.text === "string" ? part.text.length : 0);
-        if (size > attachmentBudget) continue;
-        content.push(part);
-        attachmentBudget -= size;
-      }
+  // Allocate the recovery budget from newest to oldest so the latest images/PDFs survive first.
+  for (let i = selectedMessages.length - 1; i >= 0 && attachmentBudget > 0; i--) {
+    const entry = selectedMessages[i];
+    if (entry.role !== "user" || !Array.isArray(entry.attachments)) continue;
+    const result = geminiAttachmentParts(entry.attachments);
+    const selectedParts: any[] = [];
+    for (const part of result.parts) {
+      const size = typeof part.data === "string" ? Math.floor(part.data.length * 0.75) : (typeof part.text === "string" ? part.text.length : 0);
+      if (size > attachmentBudget) continue;
+      selectedParts.push(part);
+      attachmentBudget -= size;
     }
-    return {
-      type: entry.role === "user" ? "user_input" : "model_output",
-      content,
-    };
-  });
-}
+    attachmentPartsByMessage.set(entry, selectedParts);
+  }
 
+  return selectedMessages.map((entry: any) => ({
+    type: entry.role === "user" ? "user_input" : "model_output",
+    content: [{ type: "text", text: String(entry.text) }, ...(attachmentPartsByMessage.get(entry) || [])],
+  }));
+}
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = corsHeaders(origin);
