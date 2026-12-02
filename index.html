@@ -864,6 +864,93 @@
       .bonus-nav-btn { font-size:11px; gap:4px; min-height:34px; }
       .bonus-nav-btn svg { width:18px; height:18px; flex-basis:18px; }
     }
+
+    @media (max-width:580px) {
+      .topbar { display:flex; gap:5px; padding:0 10px; }
+      .top-left { flex:1 1 auto; min-width:34px; gap:0; }
+      .crumb { display:none; }
+      .top-right { flex:0 0 auto; gap:3px; margin-left:auto; }
+      .bonus-nav-btn {
+        display:inline-flex; align-items:center; justify-content:center;
+        flex:0 1 auto; min-width:0; max-width:126px; min-height:35px;
+        gap:5px; padding:0 8px; border:1px solid rgba(255,255,255,.96);
+        border-radius:14px; color:#477ed0; background:rgba(255,255,255,.75);
+        box-shadow:0 3px 11px rgba(27,48,78,.07),inset 0 1px 0 #fff;
+        font-size:11px; font-weight:740;
+      }
+      .bonus-nav-btn svg { width:18px; height:18px; flex:0 0 18px; }
+      .bonus-nav-label { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      .top-icon { flex:0 0 32px; width:32px; height:34px; }
+    }
+    @media (max-width:390px) {
+      .topbar { padding:0 8px; }
+      .bonus-nav-btn { max-width:116px; padding:0 6px; gap:4px; font-size:10px; }
+      .top-icon { flex-basis:30px; width:30px; }
+    }
+    .bonus-nav-btn { border-radius:15px; }
+    .bonus-nav-btn svg { stroke-linecap:round; stroke-linejoin:round; }
+
+    .composer textarea.prompt-input,
+    .composer textarea.prompt-input:hover,
+    .composer textarea.prompt-input:active,
+    .composer textarea.prompt-input:focus,
+    .composer textarea.prompt-input:focus-visible {
+      display:block!important; border:0!important; outline:0!important;
+      outline-offset:0!important; box-shadow:none!important;
+      background:transparent!important; border-radius:0!important;
+      -webkit-appearance:none!important; appearance:none!important;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .composer:focus-within { outline:0!important; }
+    .prompt-input::-webkit-resizer { display:none; }
+
+    .welcome-icon-wrap,.welcome .eyebrow,.welcome-copy { display:none!important; }
+    .welcome { justify-content:center; padding:0 0 12px; }
+    .welcome h1 {
+      margin:auto 0; color:#161616; font-size:clamp(27px,4vw,36px);
+      font-weight:570; letter-spacing:-1.05px; line-height:1.2;
+    }
+    .suggestions { display:flex; justify-content:center; width:100%; margin:0 auto 23px; gap:0; }
+    .suggestions > .suggestion:not(:last-child) { display:none!important; }
+    .suggestion:last-child {
+      display:inline-flex; align-items:center; justify-content:center;
+      width:auto; min-height:42px; margin:0; padding:5px 10px;
+      gap:10px; border:0; border-radius:14px; color:#818181;
+      background:transparent; box-shadow:none; text-align:left;
+      -webkit-backdrop-filter:none; backdrop-filter:none;
+    }
+    .suggestion:last-child:hover,.suggestion:last-child:active {
+      transform:none; border-color:transparent; background:rgba(15,23,42,.035); box-shadow:none;
+    }
+    .suggestion:last-child .suggestion-icon {
+      display:grid; width:24px; height:24px; flex:0 0 24px;
+      border:0; border-radius:8px; color:#858585; background:transparent;
+    }
+    .suggestion:last-child .suggestion-icon svg { width:21px; height:21px; }
+    .suggestion:last-child .suggestion-title { margin:0; color:#7e7e7e; font-size:14px; font-weight:520; }
+    @media (max-width:580px) {
+      .main-content { padding:12px 15px calc(13px + env(safe-area-inset-bottom)); }
+      .welcome { padding:0 0 5px; }
+      .welcome h1 { font-size:29px; font-weight:520; letter-spacing:-.85px; }
+      .suggestions { margin-bottom:22px; }
+      .suggestion:last-child { min-height:45px; padding:4px 8px; }
+      .suggestion:last-child .suggestion-title { font-size:14px; }
+      .composer { border-radius:26px; padding:10px 12px 9px; }
+      .composer:focus-within {
+        border-color:rgba(15,23,42,.12);
+        box-shadow:0 12px 32px rgba(15,23,42,.07),inset 0 1px 0 #fff;
+      }
+    }
+    .toast { z-index:410; }
+    .toast.success {
+      color:#236343; border:1.5px solid rgba(85,183,126,.86);
+      background:rgba(239,251,244,.93);
+      box-shadow:0 10px 30px rgba(32,112,72,.14),inset 0 1px 0 rgba(255,255,255,.98);
+      -webkit-backdrop-filter:blur(20px) saturate(155%);
+      backdrop-filter:blur(20px) saturate(155%);
+      font-weight:760;
+    }
+
 </style>
 </head>
 <body class="auth-booting">
@@ -896,22 +983,18 @@
           <button class="auth-tab active" type="button" data-auth-mode="signin">Anmelden</button>
           <button class="auth-tab" type="button" data-auth-mode="signup">Konto erstellen</button>
         </div>
-        <form class="auth-fields" id="authForm" novalidate>
-          <div class="auth-field" id="authNameGroup" hidden>
-            <label for="authName">Dein Name</label>
-            <input class="auth-input" id="authName" name="name" type="text" autocomplete="name" maxlength="50" placeholder="Wie sollen wir dich nennen?">
-          </div>
+        <form class="auth-fields" id="authForm" autocomplete="off" novalidate>
           <div class="auth-field" id="authEmailGroup">
             <label for="authEmail">E-Mail-Adresse</label>
-            <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
+            <input class="auth-input" id="authEmail" name="email" type="email" autocomplete="off" inputmode="email" maxlength="254" placeholder="name@beispiel.de" required>
           </div>
           <div class="auth-field" id="authPasswordGroup">
             <label for="authPassword" id="authPasswordLabel">Passwort</label>
-            <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen" required>
+            <input class="auth-input" id="authPassword" name="password" type="password" autocomplete="off" minlength="8" placeholder="Mindestens 8 Zeichen" required>
           </div>
           <div class="auth-field" id="authConfirmGroup" hidden>
             <label for="authConfirm">Passwort wiederholen</label>
-            <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Passwort erneut eingeben">
+            <input class="auth-input" id="authConfirm" name="confirm" type="password" autocomplete="off" minlength="8" placeholder="Passwort erneut eingeben">
           </div>
           <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
           <button class="auth-primary" id="authSubmit" type="submit">Anmelden</button>
@@ -998,9 +1081,9 @@
               <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2"/><path d="m7 9 2.5 2.5L7 14m5.5 0H16"/></svg></span>
               <span><span class="suggestion-title">Code schreiben</span><span class="suggestion-copy">Webseiten, Tools und eigene Apps entwickeln</span></span>
             </button>
-            <button class="suggestion" data-prompt="Hilf mir beim Brainstorming. Entwickle mit mir mehrere kreative Ideen und bewerte ihre Vor- und Nachteile.">
-              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M8 14c-1.3-1-2-2.5-2-4a6 6 0 1 1 12 0c0 1.5-.7 3-2 4-.7.6-1 1.3-1 2h-6c0-.7-.3-1.4-1-2Z"/></svg></span>
-              <span><span class="suggestion-title">Neue Ideen finden</span><span class="suggestion-copy">Kreative Ansätze entwickeln und verbessern</span></span>
+            <button class="suggestion" data-prompt="Hilf mir, eine passende Geschenkidee zu finden. Frage mich zuerst nach Anlass, Person und Budget und mache dann konkrete Vorschläge.">
+              <span class="suggestion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.7a2.45 2.45 0 1 1 2.45-2.45C10.15 5.85 12 7 12 7Z"/><path d="M12 7h4.3a2.45 2.45 0 1 0-2.45-2.45C13.85 5.85 12 7 12 7Z"/></svg></span>
+              <span><span class="suggestion-title">Bessere Geschenkideen finden</span></span>
             </button>
           </div>
         </div>
@@ -1230,11 +1313,18 @@
         }
         return 'https://liveos-smart.github.io/LiveOS/';
       }
-      function showToast(message) {
+      function showToast(message, kind = '') {
         toast.textContent = message;
+        toast.classList.toggle('success', kind === 'success');
         toast.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toast.classList.remove('show'), 3400);
+        toastTimer = setTimeout(() => { toast.classList.remove('show'); toast.classList.remove('success'); }, 3600);
+      }
+      function clearAuthFields() {
+        $('#authEmail').value = '';
+        $('#authPassword').value = '';
+        $('#authConfirm').value = '';
+        clearAuthMessage();
       }
       async function invokeBonus(action, payload = {}) {
         const { data, error } = await supabase.functions.invoke('liveos-bonus', {
@@ -1334,7 +1424,6 @@
         const isRecovery = mode === 'recovery';
         $('#authTabs').hidden = !(isSignIn || isSignUp);
         $$('.auth-tab').forEach(button => button.classList.toggle('active', button.dataset.authMode === mode));
-        $('#authNameGroup').hidden = !isSignUp;
         $('#authEmailGroup').hidden = isRecovery;
         $('#authPasswordGroup').hidden = isForgot;
         $('#authConfirmGroup').hidden = !(isSignUp || isRecovery);
@@ -1385,10 +1474,8 @@
         if (authBusy || !supabase) return;
         const email = $('#authEmail').value.trim().toLowerCase();
         const password = $('#authPassword').value;
-        const name = $('#authName').value.trim();
         const confirmation = $('#authConfirm').value;
         if (['signin','signup','forgot'].includes(authMode) && !email) { setAuthMessage('Bitte gib deine E-Mail-Adresse ein.', 'error'); return; }
-        if (authMode === 'signup' && !name) { setAuthMessage('Bitte gib deinen Anzeigenamen ein.', 'error'); return; }
         if (authMode === 'signup' || authMode === 'recovery') {
           if (password.length < 8) { setAuthMessage('Bitte verwende mindestens 8 Zeichen für dein Passwort.', 'error'); return; }
           if (password !== confirmation) { setAuthMessage('Die beiden Passwörter stimmen nicht überein.', 'error'); return; }
@@ -1401,12 +1488,10 @@
           if (authMode === 'signup') {
             const { data, error } = await supabase.auth.signUp({
               email, password,
-              options: { data: { display_name: name }, emailRedirectTo: getRedirectUrl() }
+              options: { emailRedirectTo: getRedirectUrl() }
             });
             if (error) throw error;
             if (data.session) {
-              preferences.displayName = name;
-              persistPreferences();
               await activateUser(data.session.user);
             } else {
               setAuthMode('signin');
@@ -1465,7 +1550,7 @@
       }
       function renderWelcome() {
         const name = profileDisplayName();
-        $('#welcomeTitle').textContent = name && name !== 'Mein LiveOS' ? `Womit kann ich dir helfen, ${name}?` : 'Womit kann ich dir helfen?';
+        $('#welcomeTitle').textContent = 'Bereit, wenn du es bist.';
       }
       function renderSourceList(message) {
         const sources = Array.isArray(message.citations) ? message.citations : [];
@@ -1797,7 +1882,9 @@
       async function signOut() {
         closeSettings();
         const { error } = await supabase.auth.signOut();
-        if (error) showToast(`Abmelden nicht möglich: ${error.message}`);
+        if (error) { showToast(`Abmelden nicht möglich: ${error.message}`); return; }
+        clearAuthFields();
+        showToast('Erfolgreich abgemeldet.', 'success');
       }
       async function handleSession(session) {
         if (session?.user) {
@@ -1815,6 +1902,7 @@
           localCacheKey = null;
           closeSettings();
           closeSidebar();
+          clearAuthFields();
           showAuthGate();
           setAuthMode('signin');
           renderAll();
