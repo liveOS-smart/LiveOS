@@ -48,8 +48,7 @@ const SYSTEM_INSTRUCTION = [
   "- Schreibe vollständigen, funktionierenden Code.",
   "- Bevorzuge einfache und wartbare Lösungen.",
   "- Stelle Programmcode in klaren Markdown-Codeblöcken mit passender Sprachkennung dar, zum Beispiel html, css, js oder python.",
-  "- Bei vollständigen HTML-Webprojekten nutze nach Möglichkeit eine einzelne HTML-Datei und markiere den Codeblock als html, damit LiveOS eine Vorschau anbieten kann."
-  "- Bei Webprototypen nutze möglichst einzelne HTML-Dateien mit CSS und JavaScript.",
+  "- Bei vollständigen HTML-Webprojekten nutze nach Möglichkeit eine einzelne HTML-Datei mit CSS und JavaScript und markiere den Codeblock als html, damit LiveOS eine Vorschau anbieten kann.",
   "- Behalte bestehende Designs und Funktionen bei.",
   "- Ändere nur die notwendigen Stellen.",
   "- Erkläre Fehler und deren Ursachen verständlich.",
