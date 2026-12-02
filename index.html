@@ -1083,6 +1083,7 @@
     .ua-auth-form-heading { margin:20px 0 17px; }
     .ua-auth-form-heading h2 { margin:0; color:#0f172a; font-size:20px; font-weight:800; letter-spacing:-.55px; }
     .ua-auth-form-heading p { margin:5px 0 0; color:#64748b; font-size:11px; line-height:1.5; }
+    .ua-auth-fields [hidden], .ua-auth-tabs[hidden] { display:none !important; }
     .ua-auth-fields { display:grid; gap:14px; }
     .ua-auth-field { display:grid; gap:7px; }
     .ua-auth-field label { color:#334155; font-size:11px; font-weight:750; }
@@ -1179,8 +1180,8 @@
       <section class="ua-auth-card">
         <div id="authFormWrap" hidden>
           <div class="ua-auth-tabs" id="authTabs">
-            <button class="ua-auth-tab active" type="button" data-auth-mode="signin" aria-pressed="true">Anmelden</button>
-            <button class="ua-auth-tab" type="button" data-auth-mode="signup" aria-pressed="false">Konto erstellen</button>
+            <button class="ua-auth-tab auth-tab active" type="button" data-auth-mode="signin" aria-pressed="true">Anmelden</button>
+            <button class="ua-auth-tab auth-tab" type="button" data-auth-mode="signup" aria-pressed="false">Konto erstellen</button>
           </div>
           <div class="ua-auth-form-heading">
             <h2 id="authFormHeading">Melde dich an</h2>
