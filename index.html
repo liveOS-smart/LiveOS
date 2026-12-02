@@ -1210,6 +1210,9 @@
   .code-preview-frame { height:290px; }
 }
 
+
+    .upload-limit-note { margin:5px 5px 0; color:#98a1ae; font-size:9px; line-height:1.35; text-align:left; }
+    @media (max-width:580px) { .upload-limit-note { margin-left:3px; font-size:8px; } }
 </style>
 </head>
 <body class="auth-booting">
@@ -1391,6 +1394,7 @@
             </div>
           </form>
           <input id="attachmentInput" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml">
+          <div class="upload-limit-note">Max. 3 Dateien · Bilder/PDF je 3 MB · zusammen 6 MB · Text/Code je 250 KB</div>
           <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Deine Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Bei Web-Recherchen zeigt LiveOS verfügbare Quellen direkt unter der Antwort.</span></div>
         </div>
       </section>
