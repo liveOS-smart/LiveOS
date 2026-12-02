@@ -1111,6 +1111,8 @@
       const bonusOverlay = $('#bonusOverlay');
       const authGate = $('#authGate');
       const authForm = $('#authForm');
+      const appSplash = $('#appSplash');
+      const composerNotice = $('#composerNotice');
       let chats = [];
       let activeChatId = null;
       let currentUser = null;
@@ -1121,6 +1123,10 @@
       let chatBusy = false;
       let loadingUserId = null;
       let localCacheKey = null;
+      let initializePromise = null;
+      let activationPromise = null;
+      let activationUserId = null;
+      let composerNoticeTimer = null;
 
       const icons = {
         chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z"/></svg>',
@@ -1342,17 +1348,20 @@
         $('#authPassword').required = !(isForgot);
         $('#authConfirm').required = isSignUp || isRecovery;
       }
+      function showSplash() { appSplash.classList.remove('is-hidden'); }
+      function hideSplash() { appSplash.classList.add('is-hidden'); }
       function showAuthGate() {
         document.body.classList.remove('app-authenticated');
         document.body.classList.add('auth-booting');
-        $('#authLoading').hidden = true;
         $('#authFormWrap').hidden = false;
         authGate.style.display = 'flex';
+        hideSplash();
       }
       function showApp() {
         document.body.classList.remove('auth-booting');
         document.body.classList.add('app-authenticated');
         authGate.style.display = 'none';
+        hideSplash();
       }
       function translateAuthError(error) {
         const message = String(error?.message || error || '').toLowerCase();
@@ -1392,7 +1401,7 @@
             if (data.session) {
               preferences.displayName = name;
               persistPreferences();
-              await activateUser(data.session.user, true);
+              await activateUser(data.session.user);
             } else {
               setAuthMode('signin');
               $('#authEmail').value = email;
@@ -1401,7 +1410,7 @@
           } else if (authMode === 'signin') {
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
             if (error) throw error;
-            await activateUser(data.user || data.session?.user, true);
+            await activateUser(data.user || data.session?.user);
           } else if (authMode === 'forgot') {
             const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: getRedirectUrl() });
             if (error) throw error;
@@ -1594,21 +1603,33 @@
         persistLocalCache();
         renderAll();
       }
-      async function activateUser(user, force = false) {
+      async function activateUser(user) {
         if (!user?.id) return;
-        if (!force && loadingUserId === user.id) return;
-        if (loadingUserId === user.id && currentUser?.id === user.id) return;
-        loadingUserId = user.id;
+        if (currentUser?.id === user.id && document.body.classList.contains('app-authenticated')) return;
+        if (activationUserId === user.id && activationPromise) return activationPromise;
+        const userId = user.id;
+        activationUserId = userId;
+        loadingUserId = userId;
         currentUser = user;
+        showSplash();
         const metaName = user.user_metadata?.display_name;
         if (typeof metaName === 'string' && metaName.trim() && !preferences.displayName.trim()) {
           preferences.displayName = metaName.trim().slice(0,50);
           persistPreferences();
         }
-        showApp();
-        renderAll();
-        await loadCloudChats();
-        loadingUserId = null;
+        activationPromise = (async () => {
+          renderAll();
+          await loadCloudChats();
+          if (currentUser?.id === userId) {
+            showApp();
+            renderAll();
+          }
+        })();
+        try { await activationPromise; }
+        finally {
+          if (activationUserId === userId) { activationPromise = null; activationUserId = null; }
+          if (loadingUserId === userId) loadingUserId = null;
+        }
       }
       function createChat() {
         if (!currentUser) return;
@@ -1616,12 +1637,23 @@
         const chat = { id:makeId(), title:'Neue Unterhaltung', createdAt:now, updatedAt:now, messages:[], geminiInteractionId:null, pending:false };
         chats.unshift(chat);
         activeChatId = chat.id;
-        renderAll(); closeSidebar(); promptInput.focus();
-        persistChat(chat, true);
+        persistLocalCache();
+        renderAll();
+        closeSidebar();
+        promptInput.focus();
+        return chat;
+      }
+      function showComposerNotice(message) {
+        composerNotice.textContent = message;
+        composerNotice.hidden = false;
+        clearTimeout(composerNoticeTimer);
+        composerNoticeTimer = setTimeout(() => { composerNotice.hidden = true; composerNoticeTimer = null; }, 3600);
       }
       async function sendMessage(text) {
-        const clean = text.trim();
-        if (!clean || chatBusy || !currentUser) return;
+        const clean = String(text || '').trim();
+        if (!clean) { showComposerNotice('Schreibe zuerst eine Nachricht, dann kann LiveOS sie senden.'); promptInput.focus(); return; }
+        if (chatBusy) { showComposerNotice('LiveOS denkt gerade nach und antwortet gleich.'); return; }
+        if (!currentUser) { showComposerNotice('Bitte melde dich zuerst bei LiveOS an.'); return; }
         if (!getActiveChat()) createChat();
         const chat = getActiveChat();
         if (!chat) return;
@@ -1635,15 +1667,15 @@
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
-          const { data, error } = await supabase.functions.invoke('liveos-chat', {
-            body: { conversationId: chat.id, message: clean, replyStyle: preferences.replyStyle }
-          });
+          const response = await supabase.functions.invoke('liveos-chat', { body: { conversationId: chat.id, message: clean, replyStyle: preferences.replyStyle } });
+          const data = response.data;
+          const error = response.error;
           if (error) {
             let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
             try {
-              const response = error.context;
-              if (response && typeof response.json === 'function') {
-                const body = await response.json();
+              const context = error.context;
+              if (context && typeof context.json === 'function') {
+                const body = await context.json();
                 detail = body.error || body.message || detail;
                 if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.';
               }
@@ -1655,10 +1687,14 @@
             throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
           }
           if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
+          if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
           chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
           addMessage('assistant', data.text.trim(), { citations: data.citations || [], searchQueries: data.searchQueries || [] });
         } catch (error) {
-          chat.messages.push({ role:'system', text:`LiveOS konnte gerade nicht antworten: ${error.message || 'Unbekannter Fehler'}`, time:timeNow() });
+          const message = error.message || 'Unbekannter Fehler';
+          chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
+          if (/limit|quota|rate.?limit|429|zu viele/i.test(message)) showComposerNotice(message);
+          else showToast(message);
         } finally {
           chat.pending = false;
           chatBusy = false;
@@ -1668,9 +1704,13 @@
         }
       }
       function updateComposer() {
-        sendBtn.disabled = !promptInput.value.trim() || chatBusy;
+        const hasText = Boolean(promptInput.value.trim());
+        sendBtn.disabled = chatBusy;
+        sendBtn.classList.toggle('is-idle', !hasText && !chatBusy);
+        sendBtn.title = chatBusy ? 'LiveOS denkt nach …' : hasText ? 'Nachricht senden' : 'Schreibe zuerst eine Nachricht';
+        sendBtn.setAttribute('aria-label', chatBusy ? 'LiveOS antwortet gerade' : hasText ? 'Nachricht senden' : 'Nachricht senden – zuerst Text eingeben');
         promptInput.style.height = 'auto';
-        promptInput.style.height = `${Math.min(promptInput.scrollHeight,190)}px`;
+        promptInput.style.height = Math.min(promptInput.scrollHeight,190) + 'px';
       }
       function closeSidebar() { sidebar.classList.remove('open'); mobileScrim.classList.remove('open'); }
       function openSettings() {
@@ -1756,39 +1796,57 @@
       }
       async function handleSession(session) {
         if (session?.user) {
+          if (activationUserId === session.user.id) return;
           if (currentUser?.id === session.user.id && document.body.classList.contains('app-authenticated')) return;
-          await activateUser(session.user, true);
+          await activateUser(session.user);
         } else {
-          currentUser = null; loadingUserId = null; chats = []; activeChatId = null; localCacheKey = null;
-          closeSettings(); closeSidebar(); showAuthGate(); setAuthMode('signin'); renderAll();
+          if (!currentUser && authGate.style.display === 'flex') return;
+          currentUser = null;
+          loadingUserId = null;
+          activationUserId = null;
+          activationPromise = null;
+          chats = [];
+          activeChatId = null;
+          localCacheKey = null;
+          closeSettings();
+          closeSidebar();
+          showAuthGate();
+          setAuthMode('signin');
+          renderAll();
         }
       }
-      async function initialize() {
-        if (!supabase) {
-          showAuthGate(); $('#authLoading').hidden = true; $('#authFormWrap').hidden = false;
-          setAuthMessage('Die Supabase-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite erneut.', 'error');
-          return;
-        }
-        supabase.auth.onAuthStateChange((event, session) => {
-          if (event === 'PASSWORD_RECOVERY') {
-            currentUser = session?.user || currentUser;
+      function initialize() {
+        if (initializePromise) return initializePromise;
+        initializePromise = (async () => {
+          showSplash();
+          if (!supabase) {
             showAuthGate();
-            setAuthMode('recovery');
+            setAuthMessage('Die Supabase-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite erneut.', 'error');
             return;
           }
-          setTimeout(() => handleSession(session), 0);
-        });
-        try {
-          const { data, error } = await supabase.auth.getSession();
-          if (error) throw error;
-          if (data.session?.user) await activateUser(data.session.user, true);
-          else { showAuthGate(); setAuthMode('signin'); }
-        } catch (error) {
-          showAuthGate(); setAuthMode('signin');
-          setAuthMessage(`LiveOS konnte den Anmeldestatus nicht laden: ${translateAuthError(error)}`, 'error');
-        }
+          supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'INITIAL_SESSION') return;
+            if (event === 'PASSWORD_RECOVERY') {
+              currentUser = session?.user || currentUser;
+              showAuthGate();
+              setAuthMode('recovery');
+              return;
+            }
+            setTimeout(() => handleSession(session), 0);
+          });
+          try {
+            const result = await supabase.auth.getSession();
+            if (result.error) throw result.error;
+            if (result.data.session?.user) await activateUser(result.data.session.user);
+            else { showAuthGate(); setAuthMode('signin'); }
+          } catch (error) {
+            showAuthGate();
+            setAuthMode('signin');
+            setAuthMessage('LiveOS konnte den Anmeldestatus nicht laden: ' + translateAuthError(error), 'error');
+          }
+        })();
+        return initializePromise;
       }
-
       $('#newChatBtn').addEventListener('click', createChat);
       $('#mobileMenuBtn').addEventListener('click', () => { sidebar.classList.add('open'); mobileScrim.classList.add('open'); });
       mobileScrim.addEventListener('click', closeSidebar);
@@ -1833,6 +1891,7 @@
       $('#backToSignInBtn').addEventListener('click', () => setAuthMode('signin'));
       $('#authPassword').addEventListener('keydown', event => { if (event.key === 'Enter' && authMode !== 'signup' && authMode !== 'recovery') authForm.requestSubmit(); });
 
+      updateComposer();
       initialize();
     })();
   </script>
