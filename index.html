@@ -1006,6 +1006,34 @@
       .top-right { background:transparent!important; box-shadow:none!important; }
     }
 
+
+    /* Final gift-button override: floating icon and label, with no background tile or offset. */
+    .top-right > .bonus-nav-btn,
+    .top-right > .bonus-nav-btn:hover,
+    .top-right > .bonus-nav-btn:active,
+    .top-right > .bonus-nav-btn:focus,
+    .top-right > .bonus-nav-btn:focus-visible {
+      display:flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      padding:0!important;
+      border:0!important;
+      border-color:transparent!important;
+      background:transparent!important;
+      background-color:transparent!important;
+      box-shadow:none!important;
+      outline:0!important;
+      outline-offset:0!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+      transform:none!important;
+    }
+    .top-right > .bonus-nav-btn svg {
+      display:block;
+      flex:0 0 auto;
+      margin:0;
+    }
+
 </style>
 </head>
 <body class="auth-booting">
