@@ -1216,39 +1216,64 @@
     .composer-entry .prompt-input { flex:1; width:auto; min-width:0; }
 
 
-    /* Touch layouts: keep the composer in normal flow and align send to the right edge. */
+    /* Touch layouts: keep attachment, message input and SVG send action on one row. */
     @media (pointer:coarse), (max-width:1180px) {
       .composer {
         position:relative!important;
-        display:block!important;
+        display:flex!important;
+        flex-wrap:wrap!important;
+        align-items:center!important;
+        justify-content:space-between!important;
+        gap:6px 10px!important;
         width:100%!important;
-        padding-bottom:12px!important;
+        padding:8px 10px 8px 15px!important;
       }
       .composer-entry {
         display:flex!important;
-        width:100%!important;
+        flex:1 1 0!important;
+        order:1!important;
+        width:auto!important;
         min-width:0!important;
-        align-items:flex-start!important;
+        align-items:center!important;
+        gap:9px!important;
+      }
+      .composer-entry .attach-btn {
+        flex:0 0 43px!important;
+        width:43px!important;
+        height:43px!important;
+        margin:0!important;
       }
       .composer-entry .prompt-input {
         flex:1 1 auto!important;
-        width:auto!important;
+        width:100%!important;
         min-width:0!important;
+        min-height:43px!important;
+        height:43px!important;
+        margin:0!important;
+        padding:8px 0!important;
+        align-self:center!important;
       }
-      .attachment-tray { width:100%!important; }
       .composer-bottom {
         position:static!important;
         display:flex!important;
-        width:100%!important;
+        flex:0 0 43px!important;
+        order:2!important;
+        width:43px!important;
         min-height:43px!important;
-        height:auto!important;
+        height:43px!important;
         align-items:center!important;
-        justify-content:flex-end!important;
-        gap:10px!important;
-        margin-top:7px!important;
+        justify-content:center!important;
+        gap:0!important;
+        margin:0!important;
         padding:0!important;
       }
-      .composer-tools { flex:0 0 auto!important; min-width:0!important; }
+      .composer-tools { display:none!important; }
+      .attachment-tray {
+        flex:0 0 100%!important;
+        order:3!important;
+        width:100%!important;
+        margin-top:8px!important;
+      }
       .composer-bottom > #sendBtn {
         position:static!important;
         display:inline-grid!important;
@@ -1256,8 +1281,9 @@
         width:43px!important;
         min-width:43px!important;
         height:43px!important;
-        margin:0 0 0 auto!important;
+        margin:0!important;
         align-self:center!important;
+        border-radius:50%!important;
       }
     }
 
