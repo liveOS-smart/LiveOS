@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f5f8">
+  <meta name="description" content="LiveOS Search – der eigene Suchindex von LiveOS.">
+  <title>LiveOS Search</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page:#f3f5f8;--ink:#172033;--muted:#7d8798;--line:rgba(38,51,73,.09);
+      --accent:#263b5c;--glass:rgba(255,255,255,.68);--shadow:0 18px 55px rgba(39,51,73,.09);
+      font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 9% 5%,rgba(215,224,240,.62),transparent 31%),radial-gradient(ellipse at 92% 91%,rgba(231,225,238,.47),transparent 32%),linear-gradient(145deg,#f7f8fa 0%,var(--page) 48%,#f1f3f7 100%);-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}
+    .shell{width:min(920px,calc(100% - 32px));margin:0 auto;padding:32px 0 56px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:54px}
+    .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+    .brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(145deg,#344d70,#1d304b);box-shadow:0 7px 17px rgba(31,46,70,.18)}
+    .brand-mark svg{width:21px;height:21px}
+    .brand-name{font-size:17px;font-weight:790;letter-spacing:-.55px}
+    .brand-sub{margin-top:3px;color:#9aa3b0;font-size:9px;font-weight:760;letter-spacing:1.55px;text-transform:uppercase}
+    .back{padding:9px 13px;border:1px solid rgba(255,255,255,.88);border-radius:11px;color:#68758a;background:rgba(255,255,255,.52);font-size:11px;font-weight:700;text-decoration:none;box-shadow:0 3px 9px rgba(38,51,73,.035)}
+    .hero{text-align:center;margin:0 auto 30px}
+    .eyebrow{color:#8792a3;font-size:9px;font-weight:820;letter-spacing:1.9px;text-transform:uppercase}
+    h1{margin:12px 0 10px;color:#172033;font-size:clamp(34px,6vw,48px);font-weight:800;letter-spacing:-2px;line-height:1.08}
+    .lead{max-width:530px;margin:0 auto;color:#7b8698;font-size:13px;line-height:1.7}
+    .search-card{padding:12px;border:1px solid rgba(255,255,255,.96);border-radius:21px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.95)}
+    .search-row{display:flex;align-items:center;gap:10px}
+    .search-field{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0 13px}
+    .search-field svg{width:19px;height:19px;flex:0 0 19px;color:#8490a2}
+    input{width:100%;height:48px;border:0;outline:0;color:#29364d;background:transparent;font-size:14px}
+    input::placeholder{color:#a1aab7}
+    .go,.sync{height:42px;padding:0 17px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#304865,#20334e);box-shadow:0 5px 13px rgba(35,51,77,.16),inset 0 1px 0 rgba(255,255,255,.14);font-size:11px;font-weight:760;cursor:pointer}
+    .go:disabled,.sync:disabled{opacity:.55;cursor:wait}
+    .tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 3px 0}
+    .hint,.status{color:#9aa3b0;font-size:10px}
+    .sync{display:none;height:31px;padding:0 11px;border:1px solid rgba(63,83,112,.12);color:#51617a;background:rgba(244,247,251,.9);box-shadow:none;font-size:10px}
+    .sync.visible{display:inline-flex;align-items:center;gap:6px}
+    .sync svg{width:13px;height:13px}
+    .results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:37px 3px 13px}
+    .results-title{color:#344158;font-size:12px;font-weight:780}
+    .count{color:#9aa3b0;font-size:10px}
+    .results{display:grid;gap:10px}
+    .result{padding:17px 18px;border:1px solid rgba(255,255,255,.92);border-radius:16px;background:rgba(255,255,255,.57);box-shadow:0 5px 15px rgba(37,49,71,.035),inset 0 1px 0 #fff;animation:rise .2s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:8px;color:#98a2b1;font-size:9px;font-weight:650}
+    .source{color:#526681;font-weight:780}
+    .dot{width:3px;height:3px;border-radius:50%;background:#c1c8d2}
+    .result h2{margin:0 0 7px;color:#29364d;font-size:14px;font-weight:780;line-height:1.45;letter-spacing:-.1px}
+    .summary{margin:0;color:#778397;font-size:11px;line-height:1.65}
+    .open{display:inline-flex;align-items:center;gap:5px;margin-top:12px;color:#496482;font-size:10px;font-weight:760;text-decoration:none}
+    .open:hover{text-decoration:underline;text-underline-offset:3px}
+    .open svg{width:12px;height:12px}
+    .empty{padding:27px 19px;border:1px dashed rgba(125,139,160,.25);border-radius:16px;color:#909aaa;background:rgba(255,255,255,.3);font-size:11px;line-height:1.7;text-align:center}
+    .empty strong{display:block;margin-bottom:5px;color:#52617a;font-size:12px}
+    .footer{margin-top:35px;color:#a0a8b4;font-size:9px;line-height:1.6;text-align:center}
+    @media(max-width:600px){.shell{width:min(100% - 24px,920px);padding-top:20px}.top{margin-bottom:43px}.brand-name{font-size:15px}.back{font-size:10px;padding:8px 10px}.search-row{gap:7px}.search-field{padding:0 7px;gap:8px}.search-field svg{width:17px;height:17px}.go{padding:0 13px}.result{padding:15px}.tools{align-items:flex-start}.hint{max-width:60%;line-height:1.5}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a class="brand" href="./index.html" aria-label="Zurück zu LiveOS">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8 10.8h5.6M10.8 8v5.6"/></svg></span>
+        <span><span class="brand-name">LiveOS Search</span><span class="brand-sub">Eigener Suchindex</span></span>
+      </a>
+      <a class="back" href="./index.html">Zurück zu LiveOS</a>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Unabhängige Suche · Erste Version</div>
+      <h1>Finde, was du suchst.</h1>
+      <p class="lead">LiveOS Search durchsucht den eigenen Index aus ausgewählten Nachrichten-, Technologie- und Wissenschaftsquellen.</p>
+    </section>
+
+    <section class="search-card" aria-label="LiveOS Search">
+      <form id="searchForm" class="search-row">
+        <label class="search-field" for="query">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+          <input id="query" type="search" autocomplete="off" placeholder="Suche in deinem LiveOS-Index …" minlength="2" maxlength="200" required>
+        </label>
+        <button class="go" id="searchButton" type="submit">Suchen</button>
+      </form>
+      <div class="tools">
+        <span class="hint" id="hint">Melde dich zuerst über die LiveOS-App an.</span>
+        <button class="sync" id="syncButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>Quellen aktualisieren</button>
+      </div>
+    </section>
+
+    <section aria-live="polite">
+      <div class="results-head"><span class="results-title" id="resultsTitle">Suchergebnisse</span><span class="count" id="resultCount"></span></div>
+      <div class="results" id="results"><div class="empty"><strong>LiveOS Search ist bereit.</strong>Gib oben einen Suchbegriff ein, um den eigenen Index zu testen.</div></div>
+    </section>
+    <footer class="footer">LiveOS Search · Erste Testversion. Die Suche zeigt Inhalte aus dem eigenen Quellenindex und verlinkt auf die Originalseiten.</footer>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+      const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
+      const ADMIN_USER_ID = 'a975efe7-24a4-467d-97a7-d6d31c926b2e';
+      const supabase = window.supabase?.createClient
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: { autoRefreshToken:true, persistSession:true, detectSessionInUrl:true }
+          })
+        : null;
+
+      const $ = id => document.getElementById(id);
+      const form = $('searchForm');
+      const queryInput = $('query');
+      const searchButton = $('searchButton');
+      const syncButton = $('syncButton');
+      const hint = $('hint');
+      const results = $('results');
+      const resultsTitle = $('resultsTitle');
+      const resultCount = $('resultCount');
+
+      function showEmpty(title, message) {
+        results.replaceChildren();
+        const box = document.createElement('div');
+        box.className = 'empty';
+        const strong = document.createElement('strong');
+        strong.textContent = title;
+        const copy = document.createTextNode(message);
+        box.append(strong, copy);
+        results.append(box);
+      }
+
+      function formatDate(value) {
+        if (!value) return 'Datum nicht angegeben';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? 'Datum nicht angegeben' :
+          new Intl.DateTimeFormat('de-DE', { dateStyle:'medium', timeStyle:'short' }).format(date);
+      }
+
+      function renderResults(items) {
+        results.replaceChildren();
+        if (!items.length) {
+          showEmpty('Keine Treffer gefunden.', 'Dieser Begriff ist in den aktuell erfassten Quellen noch nicht enthalten.');
+          return;
+        }
+        for (const item of items) {
+          const article = document.createElement('article');
+          article.className = 'result';
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const source = document.createElement('span');
+          source.className = 'source';
+          source.textContent = item.source || 'Quelle';
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          const date = document.createElement('span');
+          date.textContent = formatDate(item.publishedAt);
+          meta.append(source, dot, date);
+
+          const title = document.createElement('h2');
+          title.textContent = item.title || 'Ohne Titel';
+
+          const summary = document.createElement('p');
+          summary.className = 'summary';
+          summary.textContent = item.summary || 'Für diesen Eintrag ist kein Textauszug verfügbar.';
+
+          const link = document.createElement('a');
+          link.className = 'open';
+          link.href = item.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'Originalquelle öffnen';
+          link.insertAdjacentHTML('beforeend', ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>');
+
+          article.append(meta, title, summary, link);
+          results.append(article);
+        }
+      }
+
+      async function runSearch() {
+        const query = queryInput.value.trim();
+        if (query.length < 2) {
+          showEmpty('Suchbegriff zu kurz.', 'Bitte gib mindestens zwei Zeichen ein.');
+          return;
+        }
+        if (!supabase) {
+          showEmpty('Verbindung nicht verfügbar.', 'Die Supabase-Bibliothek konnte nicht geladen werden.');
+          return;
+        }
+        searchButton.disabled = true;
+        searchButton.textContent = 'Sucht …';
+        hint.textContent = 'LiveOS Search durchsucht den eigenen Index …';
+        resultsTitle.textContent = 'Suchergebnisse';
+        resultCount.textContent = '';
+        try {
+          const { data, error } = await supabase.functions.invoke('liveos-search', {
+            body: { action:'search', query, limit:10 }
+          });
+          if (error) throw error;
+          renderResults(Array.isArray(data?.results) ? data.results : []);
+          resultCount.textContent = String(data?.resultCount ?? 0) + ' Treffer';
+          hint.textContent = 'Suche abgeschlossen · Eigener LiveOS-Index';
+        } catch (error) {
+          console.error(error);
+          showEmpty('Suche nicht möglich.', 'Bitte melde dich zuerst über die LiveOS-App an und versuche es anschließend erneut.');
+          hint.textContent = error?.message || 'Verbindung fehlgeschlagen.';
+        } finally {
+          searchButton.disabled = false;
+          searchButton.textContent = 'Suchen';
+        }
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        runSearch();
+      });
+
+      syncButton.addEventListener('click', async () => {
+        syncButton.disabled = true;
+        syncButton.textContent = 'Aktualisiert …';
+        hint.textContent = 'Die ausgewählten Quellen werden abgerufen …';
+        try {
+          const { data, error } = await supabase.functions.invoke('liveos-search', {
+            body: { action:'sync' }
+          });
+          if (error) throw error;
+          const ok = data?.successfulSources ?? 0;
+          const total = data?.totalSources ?? 0;
+          hint.textContent = ok + ' von ' + total + ' Quellen erfolgreich · ' + (data?.totalIndexed ?? 0) + ' Einträge verarbeitet';
+          if (queryInput.value.trim().length >= 2) await runSearch();
+        } catch (error) {
+          console.error(error);
+          hint.textContent = error?.message || 'Quellen konnten nicht aktualisiert werden.';
+        } finally {
+          syncButton.disabled = false;
+          syncButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>Quellen aktualisieren';
+        }
+      });
+
+      async function init() {
+        if (!supabase) {
+          hint.textContent = 'Supabase konnte nicht geladen werden.';
+          return;
+        }
+        try {
+          const { data, error } = await supabase.auth.getSession();
+          if (error) throw error;
+          if (!data.session) {
+            hint.textContent = 'Bitte zuerst über die LiveOS-App anmelden und diese Seite erneut öffnen.';
+            showEmpty('Anmeldung erforderlich.', 'Die Testsuche verwendet dieselbe Anmeldung wie LiveOS.');
+            return;
+          }
+          hint.textContent = 'Angemeldet · Eigener LiveOS-Index';
+          if (data.session.user?.id === ADMIN_USER_ID) syncButton.classList.add('visible');
+        } catch (error) {
+          hint.textContent = error?.message || 'Anmeldestatus konnte nicht geprüft werden.';
+        }
+      }
+      init();
+    })();
+  </script>
+</body>
+</html>
