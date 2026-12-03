@@ -4,264 +4,125 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3f5f8">
-  <meta name="description" content="LiveOS Search – der eigene Suchindex von LiveOS.">
-  <title>LiveOS Search</title>
+  <meta name="description" content="LiveOS Search Ultra – dein eigener Suchindex mit You.com als Backup.">
+  <title>LiveOS Search Ultra</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
   <style>
-    :root {
-      color-scheme: light;
-      --page:#f3f5f8;--ink:#172033;--muted:#7d8798;--line:rgba(38,51,73,.09);
-      --accent:#263b5c;--glass:rgba(255,255,255,.68);--shadow:0 18px 55px rgba(39,51,73,.09);
-      font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-    }
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 9% 5%,rgba(215,224,240,.62),transparent 31%),radial-gradient(ellipse at 92% 91%,rgba(231,225,238,.47),transparent 32%),linear-gradient(145deg,#f7f8fa 0%,var(--page) 48%,#f1f3f7 100%);-webkit-font-smoothing:antialiased}
-    button,input{font:inherit}
-    .shell{width:min(920px,calc(100% - 32px));margin:0 auto;padding:32px 0 56px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:54px}
-    .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
-    .brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:#fff;background:linear-gradient(145deg,#344d70,#1d304b);box-shadow:0 7px 17px rgba(31,46,70,.18)}
-    .brand-mark svg{width:21px;height:21px}
-    .brand-name{font-size:17px;font-weight:790;letter-spacing:-.55px}
-    .brand-sub{margin-top:3px;color:#9aa3b0;font-size:9px;font-weight:760;letter-spacing:1.55px;text-transform:uppercase}
-    .back{padding:9px 13px;border:1px solid rgba(255,255,255,.88);border-radius:11px;color:#68758a;background:rgba(255,255,255,.52);font-size:11px;font-weight:700;text-decoration:none;box-shadow:0 3px 9px rgba(38,51,73,.035)}
-    .hero{text-align:center;margin:0 auto 30px}
-    .eyebrow{color:#8792a3;font-size:9px;font-weight:820;letter-spacing:1.9px;text-transform:uppercase}
-    h1{margin:12px 0 10px;color:#172033;font-size:clamp(34px,6vw,48px);font-weight:800;letter-spacing:-2px;line-height:1.08}
-    .lead{max-width:530px;margin:0 auto;color:#7b8698;font-size:13px;line-height:1.7}
-    .search-card{padding:12px;border:1px solid rgba(255,255,255,.96);border-radius:21px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.95)}
-    .search-row{display:flex;align-items:center;gap:10px}
-    .search-field{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0 13px}
-    .search-field svg{width:19px;height:19px;flex:0 0 19px;color:#8490a2}
-    input{width:100%;height:48px;border:0;outline:0;color:#29364d;background:transparent;font-size:14px}
-    input::placeholder{color:#a1aab7}
-    .go,.sync{height:42px;padding:0 17px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#304865,#20334e);box-shadow:0 5px 13px rgba(35,51,77,.16),inset 0 1px 0 rgba(255,255,255,.14);font-size:11px;font-weight:760;cursor:pointer}
-    .go:disabled,.sync:disabled{opacity:.55;cursor:wait}
-    .tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:11px 3px 0}
-    .hint,.status{color:#9aa3b0;font-size:10px}
-    .sync{display:none;height:31px;padding:0 11px;border:1px solid rgba(63,83,112,.12);color:#51617a;background:rgba(244,247,251,.9);box-shadow:none;font-size:10px}
-    .sync.visible{display:inline-flex;align-items:center;gap:6px}
-    .sync svg{width:13px;height:13px}
-    .results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:37px 3px 13px}
-    .results-title{color:#344158;font-size:12px;font-weight:780}
-    .count{color:#9aa3b0;font-size:10px}
-    .results{display:grid;gap:10px}
-    .result{padding:17px 18px;border:1px solid rgba(255,255,255,.92);border-radius:16px;background:rgba(255,255,255,.57);box-shadow:0 5px 15px rgba(37,49,71,.035),inset 0 1px 0 #fff;animation:rise .2s ease both}
-    @keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-    .meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:8px;color:#98a2b1;font-size:9px;font-weight:650}
-    .source{color:#526681;font-weight:780}
-    .dot{width:3px;height:3px;border-radius:50%;background:#c1c8d2}
-    .result h2{margin:0 0 7px;color:#29364d;font-size:14px;font-weight:780;line-height:1.45;letter-spacing:-.1px}
-    .summary{margin:0;color:#778397;font-size:11px;line-height:1.65}
-    .open{display:inline-flex;align-items:center;gap:5px;margin-top:12px;color:#496482;font-size:10px;font-weight:760;text-decoration:none}
-    .open:hover{text-decoration:underline;text-underline-offset:3px}
-    .open svg{width:12px;height:12px}
-    .empty{padding:27px 19px;border:1px dashed rgba(125,139,160,.25);border-radius:16px;color:#909aaa;background:rgba(255,255,255,.3);font-size:11px;line-height:1.7;text-align:center}
-    .empty strong{display:block;margin-bottom:5px;color:#52617a;font-size:12px}
-    .footer{margin-top:35px;color:#a0a8b4;font-size:9px;line-height:1.6;text-align:center}
-    @media(max-width:600px){.shell{width:min(100% - 24px,920px);padding-top:20px}.top{margin-bottom:43px}.brand-name{font-size:15px}.back{font-size:10px;padding:8px 10px}.search-row{gap:7px}.search-field{padding:0 7px;gap:8px}.search-field svg{width:17px;height:17px}.go{padding:0 13px}.result{padding:15px}.tools{align-items:flex-start}.hint{max-width:60%;line-height:1.5}}
+    :root{color-scheme:light;--ink:#172033;--line:rgba(38,51,73,.09);--shadow:0 18px 55px rgba(39,51,73,.085);font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);background:radial-gradient(ellipse at 8% 4%,rgba(215,224,240,.62),transparent 31%),radial-gradient(ellipse at 96% 90%,rgba(231,225,238,.43),transparent 33%),linear-gradient(145deg,#f7f8fa 0%,#f3f5f8 48%,#f1f3f7 100%);-webkit-font-smoothing:antialiased}button,input,select{font:inherit}button{-webkit-tap-highlight-color:transparent}
+    .shell{width:min(1120px,calc(100% - 34px));margin:0 auto;padding:24px 0 55px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:42px}
+    .brand{display:flex;align-items:center;gap:11px;color:inherit;text-decoration:none}.brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;color:#fff;background:linear-gradient(145deg,#344d70,#1d304b);box-shadow:0 7px 17px rgba(31,46,70,.18)}.brand-mark svg{width:21px;height:21px}.brand-name{font-size:16px;font-weight:800;letter-spacing:-.55px}.brand-line{display:flex;align-items:center;gap:7px;margin-top:3px}.brand-sub{color:#929cab;font-size:9px;font-weight:760;letter-spacing:1.35px;text-transform:uppercase}.ultra-tag{padding:3px 6px;border:1px solid rgba(66,86,117,.13);border-radius:5px;color:#536783;background:rgba(255,255,255,.57);font-size:8px;font-weight:850;letter-spacing:.8px}
+    .top-actions{display:flex;align-items:center;gap:8px}.top-link,.sync{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.9);border-radius:11px;color:#657389;background:rgba(255,255,255,.52);font-size:10px;font-weight:720;text-decoration:none;box-shadow:0 3px 9px rgba(38,51,73,.035);cursor:pointer}.top-link svg,.sync svg{width:14px;height:14px}.sync{display:none}.sync.visible{display:inline-flex}.sync:disabled{opacity:.55;cursor:wait}
+    .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:25px}.eyebrow{display:flex;align-items:center;gap:8px;color:#8290a2;font-size:9px;font-weight:820;letter-spacing:1.85px;text-transform:uppercase}.eyebrow:before{content:"";width:20px;height:1px;background:#aab5c4}h1{margin:13px 0 9px;color:#172033;font-size:clamp(34px,5vw,47px);font-weight:810;letter-spacing:-2.1px;line-height:1.08}.lead{max-width:570px;margin:0;color:#7a8698;font-size:12px;line-height:1.75}.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:195px;padding-bottom:4px}.priority{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.9);border-radius:999px;color:#5d708c;background:rgba(255,255,255,.5);font-size:9px;font-weight:740}.priority-dot{width:6px;height:6px;border-radius:50%;background:#608b78;box-shadow:0 0 0 3px rgba(96,139,120,.12)}.priority-note{color:#9ba5b2;font-size:9px;text-align:right}
+    .search-panel{padding:13px;border:1px solid rgba(255,255,255,.96);border-radius:22px;background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.95)}.search-row{display:flex;align-items:center;gap:10px}.search-field{display:flex;align-items:center;gap:11px;flex:1;min-width:0;padding:0 12px}.search-field svg{width:19px;height:19px;flex:0 0 19px;color:#8794a6}.query{width:100%;height:48px;min-width:0;border:0;outline:0;color:#29364d;background:transparent;font-size:13px}.query::placeholder{color:#a1aab7}
+    .go{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border:0;border-radius:12px;color:#fff;background:linear-gradient(135deg,#304865,#20334e);box-shadow:0 5px 13px rgba(35,51,77,.16),inset 0 1px 0 rgba(255,255,255,.14);font-size:10px;font-weight:780;cursor:pointer;transition:filter .15s,transform .15s}.go:hover{filter:brightness(1.08)}.go:active{transform:scale(.98)}.go:disabled{opacity:.5;cursor:wait}.go svg{width:14px;height:14px}
+    .search-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:9px 3px 1px}.search-help{color:#9aa3b0;font-size:9px}.shortcut{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:18px;margin:0 2px;padding:0 5px;border:1px solid rgba(129,143,161,.2);border-radius:5px;color:#8b96a6;background:rgba(246,248,251,.9);font-size:9px}
+    .suggestions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:13px 2px 0}.suggestion-label{margin-right:2px;color:#9aa3b0;font-size:9px}.suggestion{padding:6px 9px;border:1px solid rgba(255,255,255,.9);border-radius:999px;color:#718096;background:rgba(246,248,251,.72);font-size:9px;cursor:pointer;transition:background .15s,border-color .15s}.suggestion:hover{border-color:rgba(75,97,129,.2);background:#fff}
+    .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:22px;margin-top:28px}.filters{align-self:start;padding:17px 15px;border:1px solid rgba(255,255,255,.89);border-radius:18px;background:rgba(255,255,255,.42);box-shadow:0 5px 17px rgba(37,49,71,.03),inset 0 1px 0 #fff}.filter-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.filter-title{color:#42516a;font-size:10px;font-weight:790}.reset{padding:3px;border:0;color:#8995a6;background:transparent;font-size:9px;cursor:pointer}.filter-group{padding:13px 0;border-top:1px solid rgba(38,51,73,.07)}.filter-label{display:block;margin-bottom:8px;color:#8d98a8;font-size:8px;font-weight:820;letter-spacing:1.2px;text-transform:uppercase}
+    .filter-option{display:flex;align-items:center;gap:8px;width:100%;padding:7px;border:0;border-radius:8px;color:#738095;background:transparent;text-align:left;font-size:10px;cursor:pointer;transition:background .15s,color .15s}.filter-option:hover{background:rgba(255,255,255,.72)}.filter-option.active{color:#304663;background:rgba(224,231,241,.62);font-weight:760}.filter-icon{display:grid;width:17px;height:17px;place-items:center;color:#8d9aac}.filter-icon svg{width:14px;height:14px}.filter-option.active .filter-icon{color:#526a89}
+    .filter-select{width:100%;height:34px;padding:0 9px;border:1px solid rgba(48,65,91,.09);border-radius:9px;outline:0;color:#637189;background:rgba(255,255,255,.73);font-size:10px}.side-note{margin-top:13px;padding:11px 10px;border:1px solid rgba(255,255,255,.85);border-radius:11px;color:#8e99a8;background:rgba(255,255,255,.38);font-size:9px;line-height:1.6}.side-note strong{display:block;margin-bottom:3px;color:#64738a;font-size:9px}.recent-list{display:grid;gap:4px}.recent-item{width:100%;overflow:hidden;padding:7px;border:0;border-radius:7px;color:#7a8799;background:transparent;text-align:left;text-overflow:ellipsis;white-space:nowrap;font-size:9px;cursor:pointer}.recent-item:hover{background:rgba(255,255,255,.72);color:#435675}
+    .results-column{min-width:0}.results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 1px 12px}.results-title{color:#35435a;font-size:12px;font-weight:800}.results-sub{margin-top:4px;color:#a0a9b5;font-size:9px}.source-status{display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid rgba(255,255,255,.9);border-radius:999px;color:#75849a;background:rgba(255,255,255,.48);font-size:8px;font-weight:760;white-space:nowrap}.source-status svg{width:12px;height:12px}.source-status.backup{color:#796c58;background:rgba(250,247,240,.8)}.source-status.offline{color:#976c6c;background:rgba(250,241,241,.85)}
+    .results{display:grid;gap:10px}.result{position:relative;padding:16px 17px;border:1px solid rgba(255,255,255,.92);border-radius:16px;background:rgba(255,255,255,.59);box-shadow:0 5px 15px rgba(37,49,71,.035),inset 0 1px 0 #fff;animation:rise .2s ease both}@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .result-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:8px;color:#99a3b1;font-size:8px;font-weight:680}.result-source{color:#536782;font-weight:800}.meta-dot{width:3px;height:3px;border-radius:50%;background:#c2cad4}.result-category{padding:3px 6px;border:1px solid rgba(104,122,148,.1);border-radius:5px;color:#7b899d;background:rgba(243,246,250,.75);font-size:8px}
+    .result h2{margin:0 0 7px;color:#29364d;font-size:14px;font-weight:790;line-height:1.45;letter-spacing:-.15px}.result h2 mark{padding:0 1px;border-radius:2px;color:#273d5c;background:rgba(205,219,239,.67)}.summary{margin:0;color:#768397;font-size:10px;line-height:1.7;overflow-wrap:anywhere}.summary mark{padding:0 1px;border-radius:2px;color:#344a68;background:rgba(205,219,239,.5)}
+    .result-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(38,51,73,.055)}.result-domain{overflow:hidden;color:#a0a9b5;font-size:8px;text-overflow:ellipsis;white-space:nowrap}.open{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;color:#526984;font-size:9px;font-weight:780;text-decoration:none}.open:hover{text-decoration:underline;text-underline-offset:3px}.open svg{width:12px;height:12px}
+    .empty{padding:35px 20px;border:1px dashed rgba(125,139,160,.25);border-radius:16px;color:#909aaa;background:rgba(255,255,255,.3);font-size:10px;line-height:1.7;text-align:center}.empty strong{display:block;margin-bottom:6px;color:#53647d;font-size:12px}.loading{display:grid;justify-items:center;gap:10px;padding:38px 20px;border:1px solid rgba(255,255,255,.9);border-radius:16px;color:#8895a7;background:rgba(255,255,255,.45);font-size:10px}.spinner{width:22px;height:22px;border:2px solid rgba(79,99,129,.15);border-top-color:#526987;border-radius:50%;animation:spin .75s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .footer{margin-top:38px;padding-top:17px;border-top:1px solid rgba(38,51,73,.06);color:#a0a8b4;font-size:9px;line-height:1.7;text-align:center}
+    .offline-screen{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 12% 8%,rgba(214,224,240,.74),transparent 32%),linear-gradient(145deg,#f7f8fa,#edf1f6);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}.offline-screen[hidden]{display:none!important}.offline-card{width:min(100%,420px);padding:30px 25px;border:1px solid rgba(255,255,255,.96);border-radius:25px;background:rgba(255,255,255,.78);box-shadow:0 24px 70px rgba(34,48,70,.12),inset 0 1px 0 #fff;text-align:center}.offline-icon{display:grid;width:68px;height:68px;place-items:center;margin:0 auto 18px;border:1px solid rgba(255,255,255,.96);border-radius:21px;color:#526783;background:rgba(235,240,247,.88)}.offline-icon svg{width:30px;height:30px}.offline-card h2{margin:0 0 8px;color:#1b273b;font-size:22px;letter-spacing:-.7px}.offline-card p{margin:0;color:#788598;font-size:11px;line-height:1.75}.offline-retry{width:100%;height:41px;margin-top:20px;border:0;border-radius:11px;color:#fff;background:linear-gradient(135deg,#304865,#20334e);font-size:10px;font-weight:760;cursor:pointer}
+    @media(max-width:800px){.hero{align-items:flex-start;flex-direction:column}.hero-side{align-items:flex-start;min-width:0}.priority-note{text-align:left}.layout{grid-template-columns:190px minmax(0,1fr);gap:14px}}
+    @media(max-width:650px){.shell{width:min(100% - 24px,1120px);padding-top:17px}.topbar{margin-bottom:35px}.brand-name{font-size:15px}.top-link{font-size:9px;padding:0 10px}.hero{gap:14px;margin-bottom:20px}h1{font-size:35px;letter-spacing:-1.6px}.lead{font-size:11px}.search-panel{padding:10px;border-radius:18px}.search-row{gap:6px}.search-field{padding:0 5px;gap:8px}.query{height:44px;font-size:12px}.go{height:39px;padding:0 12px;font-size:9px}.layout{display:flex;flex-direction:column;gap:16px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:10px 12px}.filter-head{grid-column:1/-1;margin-bottom:2px}.filter-group{padding:9px 0}.side-note{grid-column:1/-1;margin-top:7px}.filter-select{height:32px}.results-head{margin-top:1px}.result{padding:14px}.result h2{font-size:13px}.summary{font-size:10px}}
+    @media(max-width:390px){.top-actions{gap:5px}.top-link{padding:0 8px}.brand-mark{width:39px;height:39px}.brand-name{font-size:14px}.search-help{max-width:75%}.filters{grid-template-columns:1fr 1fr}}
   </style>
-  <meta name="liveos-search-version" content="1.0-beta">
 </head>
 <body>
   <main class="shell">
-    <header class="top">
+    <header class="topbar">
       <a class="brand" href="./index.html" aria-label="Zurück zu LiveOS">
         <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2M8 10.8h5.6M10.8 8v5.6"/></svg></span>
-        <span><span class="brand-name">LiveOS Search</span><span class="brand-sub">Eigener Suchindex</span></span>
+        <span><span class="brand-name">LiveOS Search</span><span class="brand-line"><span class="brand-sub">Eigener Suchindex</span><span class="ultra-tag">ULTRA</span></span></span>
       </a>
-      <a class="back" href="./index.html">Zurück zu LiveOS</a>
-    </header>
-
-    <section class="hero">
-      <div class="eyebrow">Unabhängige Suche · Erste Version</div>
-      <h1>Finde, was du suchst.</h1>
-      <p class="lead">LiveOS Search durchsucht den eigenen Index aus ausgewählten Nachrichten-, Technologie- und Wissenschaftsquellen.</p>
-    </section>
-
-    <section class="search-card" aria-label="LiveOS Search">
-      <form id="searchForm" class="search-row">
-        <label class="search-field" for="query">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
-          <input id="query" type="search" autocomplete="off" placeholder="Suche in deinem LiveOS-Index …" minlength="2" maxlength="200" required>
-        </label>
-        <button class="go" id="searchButton" type="submit">Suchen</button>
-      </form>
-      <div class="tools">
-        <span class="hint" id="hint">Melde dich zuerst über die LiveOS-App an.</span>
+      <div class="top-actions">
         <button class="sync" id="syncButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>Quellen aktualisieren</button>
+        <a class="top-link" href="./index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/><path d="M9 12h12"/></svg>LiveOS</a>
       </div>
+    </header>
+    <section class="hero">
+      <div><div class="eyebrow">Eigene Recherche · Quellen zuerst</div><h1>Finde Antworten.<br>Nicht nur Links.</h1><p class="lead">LiveOS durchsucht zuerst den eigenen Quellenindex. Nur wenn dort nichts Passendes liegt, springt You.com als Backup ein.</p></div>
+      <div class="hero-side"><div class="priority"><span class="priority-dot"></span>LiveOS-Index hat Vorrang</div><div class="priority-note">You.com wird nur bei null Treffern genutzt.</div></div>
     </section>
-
-    <section aria-live="polite">
-      <div class="results-head"><span class="results-title" id="resultsTitle">Suchergebnisse</span><span class="count" id="resultCount"></span></div>
-      <div class="results" id="results"><div class="empty"><strong>LiveOS Search ist bereit.</strong>Gib oben einen Suchbegriff ein, um den eigenen Index zu testen.</div></div>
+    <section class="search-panel" aria-label="LiveOS Search Ultra">
+      <form class="search-row" id="searchForm">
+        <label class="search-field" for="query"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg><input class="query" id="query" type="search" autocomplete="off" placeholder="Was möchtest du herausfinden?" minlength="2" maxlength="200" required></label>
+        <button class="go" id="searchButton" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>Suchen</button>
+      </form>
+      <div class="search-bottom"><span class="search-help">Tipp: Mit <kbd class="shortcut">/</kbd> springst du direkt ins Suchfeld.</span><span class="search-help" id="connectionHint">Anmeldung wird geprüft …</span></div>
+      <div class="suggestions"><span class="suggestion-label">Beispiele</span><button class="suggestion" type="button" data-query="Künstliche Intelligenz Sicherheit">KI & Sicherheit</button><button class="suggestion" type="button" data-query="Wissenschaft Weltraum">Wissenschaft</button><button class="suggestion" type="button" data-query="Technologie Browser">Technologie</button></div>
     </section>
-    <footer class="footer">LiveOS Search · Erste Testversion. Die Suche zeigt Inhalte aus dem eigenen Quellenindex und verlinkt auf die Originalseiten.</footer>
+    <div class="layout">
+      <aside class="filters" aria-label="Suchfilter">
+        <div class="filter-head"><span class="filter-title">Suchfilter</span><button class="reset" id="resetFilters" type="button">Zurücksetzen</button></div>
+        <div class="filter-group">
+          <span class="filter-label">Bereich</span>
+          <button class="filter-option active" type="button" data-category=""><span class="filter-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span>Alle Themen</button>
+          <button class="filter-option" type="button" data-category="news"><span class="filter-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>Nachrichten</button>
+          <button class="filter-option" type="button" data-category="technology"><span class="filter-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg></span>Technologie</button>
+          <button class="filter-option" type="button" data-category="science"><span class="filter-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M8 15h8"/></svg></span>Wissenschaft</button>
+        </div>
+        <div class="filter-group"><label class="filter-label" for="languageFilter">Sprache</label><select class="filter-select" id="languageFilter"><option value="">Alle Sprachen</option><option value="de">Deutsch</option><option value="en">Englisch</option></select></div>
+        <div class="filter-group"><label class="filter-label" for="freshnessFilter">Zeitraum</label><select class="filter-select" id="freshnessFilter"><option value="">Jederzeit</option><option value="day">Letzte 24 Stunden</option><option value="week">Letzte 7 Tage</option><option value="month">Letzter Monat</option><option value="year">Letztes Jahr</option></select></div>
+        <div class="filter-group"><label class="filter-label" for="sortFilter">Sortierung</label><select class="filter-select" id="sortFilter"><option value="relevance">Beste Übereinstimmung</option><option value="newest">Neueste zuerst</option></select></div>
+        <div class="filter-group"><span class="filter-label">Letzte Suchen</span><div class="recent-list" id="recentList"><span class="search-help">Noch keine Suchanfragen</span></div></div>
+        <div class="side-note"><strong>Quellen-Reihenfolge</strong>LiveOS durchsucht die eigenen Quellen zuerst. You.com wird nur als Backup genutzt, wenn der Index null Treffer liefert.</div>
+      </aside>
+      <section class="results-column" aria-live="polite">
+        <div class="results-head"><div><div class="results-title" id="resultsTitle">Bereit für deine Suche</div><div class="results-sub" id="resultsSub">Dein eigener LiveOS-Suchindex</div></div><div class="source-status" id="sourceStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 12h7"/></svg>Bereit</div></div>
+        <div class="results" id="results"><div class="empty"><strong>Dein Suchraum ist bereit.</strong>Gib einen Begriff ein oder starte mit einem der Beispiele.</div></div>
+      </section>
+    </div>
+    <footer class="footer">LiveOS Search Ultra · Eigener Quellenindex mit automatischem Backup. Suchergebnisse verlinken auf die jeweiligen Originalquellen.</footer>
   </main>
+
+  <div class="offline-screen" id="offlineScreen" role="alert" aria-live="assertive" hidden>
+    <section class="offline-card"><div class="offline-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a15 15 0 0 1 13.2-3.1"/><path d="M5.5 12.5a11 11 0 0 1 7.7-2.7"/><path d="M8.8 15.8a6 6 0 0 1 3-.8"/><path d="m3 3 18 18"/><path d="M12 20h.01"/></svg></div><h2>Keine Internetverbindung.</h2><p>LiveOS Search benötigt eine Verbindung, um den eigenen Index oder das Backup abzufragen. Sobald du wieder online bist, kannst du direkt weitersuchen.</p><button class="offline-retry" id="offlineRetry" type="button">Verbindung erneut prüfen</button></section>
+  </div>
 
   <script>
     (() => {
       'use strict';
-      const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
-      const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
-      const ADMIN_USER_ID = 'a975efe7-24a4-467d-97a7-d6d31c926b2e';
-      const supabase = window.supabase?.createClient
-        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-            auth: { autoRefreshToken:true, persistSession:true, detectSessionInUrl:true }
-          })
-        : null;
-
-      const $ = id => document.getElementById(id);
-      const form = $('searchForm');
-      const queryInput = $('query');
-      const searchButton = $('searchButton');
-      const syncButton = $('syncButton');
-      const hint = $('hint');
-      const results = $('results');
-      const resultsTitle = $('resultsTitle');
-      const resultCount = $('resultCount');
-
-      function showEmpty(title, message) {
-        results.replaceChildren();
-        const box = document.createElement('div');
-        box.className = 'empty';
-        const strong = document.createElement('strong');
-        strong.textContent = title;
-        const copy = document.createTextNode(message);
-        box.append(strong, copy);
-        results.append(box);
-      }
-
-      function formatDate(value) {
-        if (!value) return 'Datum nicht angegeben';
-        const date = new Date(value);
-        return Number.isNaN(date.getTime()) ? 'Datum nicht angegeben' :
-          new Intl.DateTimeFormat('de-DE', { dateStyle:'medium', timeStyle:'short' }).format(date);
-      }
-
-      function renderResults(items) {
-        results.replaceChildren();
-        if (!items.length) {
-          showEmpty('Keine Treffer gefunden.', 'Dieser Begriff ist in den aktuell erfassten Quellen noch nicht enthalten.');
-          return;
-        }
-        for (const item of items) {
-          const article = document.createElement('article');
-          article.className = 'result';
-
-          const meta = document.createElement('div');
-          meta.className = 'meta';
-          const source = document.createElement('span');
-          source.className = 'source';
-          source.textContent = item.source || 'Quelle';
-          const dot = document.createElement('span');
-          dot.className = 'dot';
-          const date = document.createElement('span');
-          date.textContent = formatDate(item.publishedAt);
-          meta.append(source, dot, date);
-
-          const title = document.createElement('h2');
-          title.textContent = item.title || 'Ohne Titel';
-
-          const summary = document.createElement('p');
-          summary.className = 'summary';
-          summary.textContent = item.summary || 'Für diesen Eintrag ist kein Textauszug verfügbar.';
-
-          const link = document.createElement('a');
-          link.className = 'open';
-          link.href = item.url;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.textContent = 'Originalquelle öffnen';
-          link.insertAdjacentHTML('beforeend', ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>');
-
-          article.append(meta, title, summary, link);
-          results.append(article);
-        }
-      }
-
-      async function runSearch() {
-        const query = queryInput.value.trim();
-        if (query.length < 2) {
-          showEmpty('Suchbegriff zu kurz.', 'Bitte gib mindestens zwei Zeichen ein.');
-          return;
-        }
-        if (!supabase) {
-          showEmpty('Verbindung nicht verfügbar.', 'Die Supabase-Bibliothek konnte nicht geladen werden.');
-          return;
-        }
-        searchButton.disabled = true;
-        searchButton.textContent = 'Sucht …';
-        hint.textContent = 'LiveOS Search durchsucht den eigenen Index …';
-        resultsTitle.textContent = 'Suchergebnisse';
-        resultCount.textContent = '';
-        try {
-          const { data, error } = await supabase.functions.invoke('liveos-search', {
-            body: { action:'search', query, limit:10 }
-          });
-          if (error) throw error;
-          renderResults(Array.isArray(data?.results) ? data.results : []);
-          resultCount.textContent = String(data?.resultCount ?? 0) + ' Treffer';
-          hint.textContent = 'Suche abgeschlossen · Eigener LiveOS-Index';
-        } catch (error) {
-          console.error(error);
-          showEmpty('Suche nicht möglich.', 'Bitte melde dich zuerst über die LiveOS-App an und versuche es anschließend erneut.');
-          hint.textContent = error?.message || 'Verbindung fehlgeschlagen.';
-        } finally {
-          searchButton.disabled = false;
-          searchButton.textContent = 'Suchen';
-        }
-      }
-
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        runSearch();
-      });
-
-      syncButton.addEventListener('click', async () => {
-        syncButton.disabled = true;
-        syncButton.textContent = 'Aktualisiert …';
-        hint.textContent = 'Die ausgewählten Quellen werden abgerufen …';
-        try {
-          const { data, error } = await supabase.functions.invoke('liveos-search', {
-            body: { action:'sync' }
-          });
-          if (error) throw error;
-          const ok = data?.successfulSources ?? 0;
-          const total = data?.totalSources ?? 0;
-          hint.textContent = ok + ' von ' + total + ' Quellen erfolgreich · ' + (data?.totalIndexed ?? 0) + ' Einträge verarbeitet';
-          if (queryInput.value.trim().length >= 2) await runSearch();
-        } catch (error) {
-          console.error(error);
-          hint.textContent = error?.message || 'Quellen konnten nicht aktualisiert werden.';
-        } finally {
-          syncButton.disabled = false;
-          syncButton.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>Quellen aktualisieren';
-        }
-      });
-
-      async function init() {
-        if (!supabase) {
-          hint.textContent = 'Supabase konnte nicht geladen werden.';
-          return;
-        }
-        try {
-          const { data, error } = await supabase.auth.getSession();
-          if (error) throw error;
-          if (!data.session) {
-            hint.textContent = 'Bitte zuerst über die LiveOS-App anmelden und diese Seite erneut öffnen.';
-            showEmpty('Anmeldung erforderlich.', 'Die Testsuche verwendet dieselbe Anmeldung wie LiveOS.');
-            return;
-          }
-          hint.textContent = 'Angemeldet · Eigener LiveOS-Index';
-          if (data.session.user?.id === ADMIN_USER_ID) syncButton.classList.add('visible');
-        } catch (error) {
-          hint.textContent = error?.message || 'Anmeldestatus konnte nicht geprüft werden.';
-        }
-      }
+      const SUPABASE_URL='https://hwopliqwicmzpeuvzvlk.supabase.co';
+      const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
+      const ADMIN_USER_ID='a975efe7-24a4-467d-97a7-d6d31c926b2e';
+      const supabase=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}}):null;
+      const $=id=>document.getElementById(id);
+      const form=$('searchForm'),queryInput=$('query'),searchButton=$('searchButton'),syncButton=$('syncButton'),hint=$('connectionHint');
+      const results=$('results'),resultsTitle=$('resultsTitle'),resultsSub=$('resultsSub'),sourceStatus=$('sourceStatus');
+      const categoryButtons=[...document.querySelectorAll('[data-category]')],languageFilter=$('languageFilter'),freshnessFilter=$('freshnessFilter'),sortFilter=$('sortFilter'),recentList=$('recentList');
+      const recentKey='liveos-search-recent-v2';let selectedCategory='',lastResults=[],lastQuery='',currentSession=null;
+      function readRecent(){try{const raw=JSON.parse(localStorage.getItem(recentKey)||'[]');return Array.isArray(raw)?raw.filter(x=>typeof x==='string').slice(0,6):[]}catch{return[]}}
+      function saveRecent(query){const next=[query,...readRecent().filter(x=>x.toLowerCase()!==query.toLowerCase())].slice(0,6);try{localStorage.setItem(recentKey,JSON.stringify(next))}catch{}renderRecent()}
+      function renderRecent(){recentList.replaceChildren();const items=readRecent();if(!items.length){const empty=document.createElement('span');empty.className='search-help';empty.textContent='Noch keine Suchanfragen';recentList.append(empty);return}for(const query of items){const button=document.createElement('button');button.type='button';button.className='recent-item';button.textContent=query;button.title=query;button.addEventListener('click',()=>{queryInput.value=query;runSearch()});recentList.append(button)}}
+      function setStatus(label,kind=''){sourceStatus.className='source-status'+(kind?' '+kind:'');sourceStatus.replaceChildren();const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('fill','none');icon.setAttribute('stroke','currentColor');icon.setAttribute('stroke-width','1.8');icon.setAttribute('stroke-linecap','round');icon.setAttribute('stroke-linejoin','round');const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');circle.setAttribute('cx','12');circle.setAttribute('cy','12');circle.setAttribute('r','8');icon.append(circle);const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',kind==='backup'?'M8 12h8M12 8v8':kind==='offline'?'M3 3l18 18':'M8.5 12h7');icon.append(path);const textNode=document.createElement('span');textNode.textContent=label;sourceStatus.append(icon,textNode)}
+      function showEmpty(title,message){results.replaceChildren();const box=document.createElement('div');box.className='empty';const strong=document.createElement('strong');strong.textContent=title;box.append(strong,document.createTextNode(message));results.append(box)}
+      function showLoading(){results.replaceChildren();const box=document.createElement('div');box.className='loading';const spinner=document.createElement('span');spinner.className='spinner';const copy=document.createElement('span');copy.textContent='LiveOS durchsucht deine Quellen …';box.append(spinner,copy);results.append(box)}
+      function formatDate(value){if(!value)return'Datum nicht angegeben';const date=new Date(value);return Number.isNaN(date.getTime())?'Datum nicht angegeben':new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short'}).format(date)}
+      function domainOf(value){try{return new URL(value).hostname.replace(/^www\./i,'')}catch{return''}}
+      function labelCategory(value){return({news:'Nachrichten',technology:'Technologie',science:'Wissenschaft',general:'Allgemein'})[value]||'Web'}
+      function highlightText(element,text,query){const value=String(text||''),terms=String(query||'').trim().split(/\s+/).filter(term=>term.length>=3).slice(0,5);if(!terms.length){element.textContent=value;return}const escaped=terms.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const expression=new RegExp('('+escaped.join('|')+')','ig');let last=0;for(const match of value.matchAll(expression)){const index=match.index??0;if(index>last)element.append(document.createTextNode(value.slice(last,index)));const mark=document.createElement('mark');mark.textContent=match[0];element.append(mark);last=index+match[0].length}if(last<value.length)element.append(document.createTextNode(value.slice(last)))}
+      function filteredResults(items){let output=[...items];const freshness=freshnessFilter.value;const maxAge=freshness==='day'?86400000:freshness==='week'?7*86400000:freshness==='month'?31*86400000:freshness==='year'?366*86400000:null;if(maxAge){const cutoff=Date.now()-maxAge;output=output.filter(item=>{const time=Date.parse(item.publishedAt||'');return Number.isFinite(time)&&time>=cutoff})}if(sortFilter.value==='newest')output.sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0));return output}
+      function renderResults(items){results.replaceChildren();const visibleItems=filteredResults(items);if(!visibleItems.length){showEmpty(freshnessFilter.value?'Keine Treffer im gewählten Zeitraum.':'Keine Treffer gefunden.',freshnessFilter.value?'Ändere den Zeitraum oder starte eine neue Suche.':'Auch das You.com-Backup hat keine passenden Ergebnisse geliefert.');return}for(const item of visibleItems){const article=document.createElement('article');article.className='result';const meta=document.createElement('div');meta.className='result-meta';const source=document.createElement('span');source.className='result-source';source.textContent=item.source||'Quelle';const dot=document.createElement('span');dot.className='meta-dot';const date=document.createElement('span');date.textContent=formatDate(item.publishedAt);const category=document.createElement('span');category.className='result-category';category.textContent=labelCategory(item.category);meta.append(source,dot,date,dot.cloneNode(),category);const title=document.createElement('h2');highlightText(title,item.title||'Ohne Titel',lastQuery);const summary=document.createElement('p');summary.className='summary';highlightText(summary,item.summary||'Für diesen Eintrag ist kein Textauszug verfügbar.',lastQuery);const foot=document.createElement('div');foot.className='result-foot';const domain=document.createElement('span');domain.className='result-domain';domain.textContent=domainOf(item.url);const link=document.createElement('a');link.className='open';try{const parsed=new URL(item.url);if(!['https:','http:'].includes(parsed.protocol))throw new Error('Unsafe URL');link.href=parsed.href}catch{continue}link.target='_blank';link.rel='noopener noreferrer';link.textContent='Original öffnen';link.insertAdjacentHTML('beforeend',' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>');foot.append(domain,link);article.append(meta,title,summary,foot);results.append(article)}}
+      const fallbackMessages={missing_key:'Das eigene Verzeichnis hatte keine Treffer. Das Backup ist derzeit nicht konfiguriert.',liveos_rate_limit:'Das eigene Verzeichnis hatte keine Treffer. Das You.com-Backup hat sein LiveOS-Tageslimit erreicht.',provider_rate_limit:'Das Backup ist gerade ausgelastet. Bitte versuche es später erneut.',provider_auth_or_scope:'Das Backup ist gerade nicht verfügbar. Die lokale Suche funktioniert weiterhin.',provider_error:'Das Backup konnte die Anfrage gerade nicht beantworten.',empty_results:'Auch das Backup hat keine passenden Ergebnisse gefunden.',search_request_failed:'Das Backup konnte nicht erreicht werden.'};
+      async function runSearch(){const query=queryInput.value.trim();if(query.length<2){showEmpty('Suchbegriff zu kurz.','Bitte gib mindestens zwei Zeichen ein.');return}if(!navigator.onLine){showEmpty('Du bist offline.','Verbinde dich wieder mit dem Internet, um LiveOS Search zu verwenden.');return}if(!supabase){showEmpty('Verbindung nicht verfügbar.','Die Suchverbindung konnte nicht geladen werden. Lade die Seite nach dem Verbinden erneut.');return}if(!currentSession){showEmpty('Anmeldung erforderlich.','Bitte melde dich zuerst über die LiveOS-App an und öffne die Suche anschließend erneut.');return}lastQuery=query;saveRecent(query);searchButton.disabled=true;searchButton.innerHTML='Sucht …';resultsTitle.textContent='Suche läuft';resultsSub.textContent='Erst eigener Index, danach bei Bedarf das Backup';setStatus('Suche läuft');showLoading();const started=performance.now();try{const {data,error}=await supabase.functions.invoke('liveos-search',{body:{action:'search',query,limit:15,language:languageFilter.value||null,category:selectedCategory||null,freshness:freshnessFilter.value||null}});if(error){let detail=error.message||'Die Suche ist fehlgeschlagen.';try{const payload=await error.context?.json?.();detail=payload?.error||detail}catch{}throw new Error(detail)}lastResults=Array.isArray(data?.results)?data.results:[];renderResults(lastResults);resultsTitle.textContent=filteredResults(lastResults).length+' '+(filteredResults(lastResults).length===1?'Treffer':'Treffer');const elapsed=((performance.now()-started)/1000).toFixed(1).replace('.',',');resultsSub.textContent=data?.provider==='you.com'?'Der eigene Index hatte keine Treffer · You.com-Backup genutzt · '+elapsed+' s':data?.provider==='liveos'?'Gefunden im eigenen LiveOS-Index · '+elapsed+' s':'Eigener Index und Backup ohne Treffer · '+elapsed+' s';if(data?.provider==='you.com')setStatus('You.com Backup genutzt','backup');else if(data?.provider==='liveos')setStatus('Eigener Index');else setStatus('Keine Treffer');if(!lastResults.length&&data?.fallbackStatus)showEmpty('Keine Treffer gefunden.',fallbackMessages[data.fallbackStatus]||'Das Backup konnte keine passenden Ergebnisse liefern.')}catch(error){console.error(error);showEmpty('Suche gerade nicht möglich.',error.message||'Bitte versuche es erneut.');resultsTitle.textContent='Suche nicht verfügbar';resultsSub.textContent='Die Verbindung konnte nicht hergestellt werden.';setStatus('Verbindungsfehler','offline')}finally{searchButton.disabled=false;searchButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>Suchen'}}
+      function setCategory(value){selectedCategory=value;for(const button of categoryButtons)button.classList.toggle('active',button.dataset.category===value);if(queryInput.value.trim().length>=2)runSearch()}
+      form.addEventListener('submit',event=>{event.preventDefault();runSearch()});document.querySelectorAll('[data-query]').forEach(button=>button.addEventListener('click',()=>{queryInput.value=button.dataset.query||'';runSearch()}));categoryButtons.forEach(button=>button.addEventListener('click',()=>setCategory(button.dataset.category||'')));[languageFilter,freshnessFilter,sortFilter].forEach(select=>select.addEventListener('change',()=>{if(queryInput.value.trim().length>=2)runSearch()}));
+      $('resetFilters').addEventListener('click',()=>{selectedCategory='';languageFilter.value='';freshnessFilter.value='';sortFilter.value='relevance';for(const button of categoryButtons)button.classList.toggle('active',button.dataset.category==='');if(queryInput.value.trim().length>=2)runSearch()});
+      document.addEventListener('keydown',event=>{if(event.key==='/'&&!/input|textarea|select/i.test(document.activeElement?.tagName||'')){event.preventDefault();queryInput.focus()}});
+      syncButton.addEventListener('click',async()=>{if(!supabase||!currentSession)return;syncButton.disabled=true;syncButton.textContent='Aktualisiert …';hint.textContent='Quellen werden abgerufen …';try{const {data,error}=await supabase.functions.invoke('liveos-search',{body:{action:'sync'}});if(error)throw error;hint.textContent=(data?.successfulSources??0)+' von '+(data?.totalSources??0)+' Quellen erfolgreich · '+(data?.totalIndexed??0)+' Einträge verarbeitet';if(queryInput.value.trim().length>=2)await runSearch()}catch(error){hint.textContent=error?.message||'Quellen konnten nicht aktualisiert werden.'}finally{syncButton.disabled=false;syncButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"/></svg>Quellen aktualisieren'}});
+      async function init(){renderRecent();if(!supabase){hint.textContent='Supabase konnte nicht geladen werden.';return}try{const {data,error}=await supabase.auth.getSession();if(error)throw error;currentSession=data.session;if(!currentSession){hint.textContent='Bitte zuerst über LiveOS anmelden.';showEmpty('Anmeldung erforderlich.','Die Suchseite verwendet dieselbe Anmeldung wie LiveOS.');setStatus('Anmeldung fehlt');return}hint.textContent='Angemeldet · LiveOS-Index bereit';if(currentSession.user?.id===ADMIN_USER_ID)syncButton.classList.add('visible');const initial=new URLSearchParams(location.search).get('q');if(initial){queryInput.value=initial.slice(0,200);runSearch()}}catch(error){hint.textContent=error?.message||'Anmeldestatus konnte nicht geprüft werden.'}}
       init();
     })();
+  </script>
+  <script>
+    (()=>{const screen=document.getElementById('offlineScreen');const retry=document.getElementById('offlineRetry');if(!screen||!retry)return;const update=()=>{screen.hidden=navigator.onLine};window.addEventListener('offline',update);window.addEventListener('online',()=>{update();window.location.reload()});retry.addEventListener('click',()=>{if(navigator.onLine)window.location.reload();else update()});update()})();
   </script>
 </body>
 </html>
