@@ -1984,7 +1984,7 @@
 
       function renderWelcome() {
         const savedName = String(preferences.displayName || currentUser?.user_metadata?.display_name || '').trim();
-        const firstName = savedName ? savedName.split(/\\s+/)[0] : '';
+        const firstName = savedName ? savedName.split(/\s+/)[0] : '';
         const userKey = (currentUser?.id || 'guest') + '|' + firstName.toLocaleLowerCase();
         if (welcomeGreetingUserKey !== userKey || !welcomeGreetingText) {
           const personalized = firstName ? [
