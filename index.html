@@ -2025,32 +2025,32 @@
         };
 
         let source = String(value || '');
-        source = source.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/gi, (whole,label,url) => {
+        source = source.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, (whole,label,url) => {
           try {
             const parsed = new URL(url);
             if (!['https:','http:'].includes(parsed.protocol)) return whole;
             return protect('<a class="message-markdown-link" href="' + escapeHTML(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(label) + '</a>');
           } catch { return whole; }
         });
-        source = source.replace(/`([^`\\n]+)`/g, (_whole,code) =>
+        source = source.replace(/\x60([^\x60\n]+)\x60/g, (_whole,code) =>
           protect('<code class="message-inline-code">' + escapeHTML(code) + '</code>')
         );
 
         let output = escapeHTML(source);
-        output = output.replace(/\\*\\*([^\\n]+?)\\*\\*/g, '<strong>$1</strong>');
-        output = output.replace(/__([^_\\n]+?)__/g, '<strong>$1</strong>');
-        output = output.replace(/~~([^~\\n]+?)~~/g, '<del>$1</del>');
-        output = output.replace(/(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)/g, '<em>$1</em>');
-        output = output.replace(/(?<!_)_([^_\\n]+)_(?!_)/g, '<em>$1</em>');
+        output = output.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>');
+        output = output.replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
+        output = output.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+        output = output.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>');
+        output = output.replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em>$1</em>');
 
         for (let index = 0; index < protectedParts.length; index++) {
-          output = output.split("\\uE000" + index + "\\uE001").join(protectedParts[index]);
+          output = output.split("\uE000" + index + "\uE001").join(protectedParts[index]);
         }
         return output;
       }
 
       function renderMarkdownBlocks(value) {
-        const lines = String(value || '').replace(/\\r\\n?/g,'\\n').split('\\n');
+        const lines = String(value || '').replace(/\r\n?/g,'\n').split('\n');
         const output = [];
         let paragraph = [];
         let listTag = '';
@@ -2078,7 +2078,7 @@
         for (const line of lines) {
           if (!line.trim()) { flushBlocks(); continue; }
 
-          const heading = line.match(/^(#{1,4})\\s+(.+)$/);
+          const heading = line.match(/^(#{1,4})\s+(.+)$/);
           if (heading) {
             flushBlocks();
             const level = Math.min(5, heading[1].length + 1);
@@ -2086,13 +2086,13 @@
             continue;
           }
 
-          if (/^\\s*(?:-{3,}|_{3,}|\\*{3,})\\s*$/.test(line)) {
+          if (/^\s*(?:-{3,}|_{3,}|\*{3,})\s*$/.test(line)) {
             flushBlocks();
             output.push('<hr class="message-markdown-rule">');
             continue;
           }
 
-          const quote = line.match(/^\\s*>\\s?(.*)$/);
+          const quote = line.match(/^\s*>\s?(.*)$/);
           if (quote) {
             flushParagraph();
             flushList();
@@ -2101,8 +2101,8 @@
           }
           flushQuote();
 
-          const unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
-          const ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+          const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+          const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
           if (unordered || ordered) {
             flushParagraph();
             const nextTag = ordered ? 'ol' : 'ul';
@@ -2122,16 +2122,16 @@
 
       function renderRichText(text) {
         const value = String(text || '');
-        const fence = /```([a-zA-Z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)```/g;
+        const fence = /\x60{3}([a-zA-Z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)\x60{3}/g;
         let output = '<div class="message-markdown">';
         let last = 0;
         let match;
         while ((match = fence.exec(value)) !== null) {
           if (match.index > last) output += renderMarkdownBlocks(value.slice(last, match.index));
           const language = String(match[1] || 'text').toLowerCase();
-          const code = String(match[2] || '').replace(/\\r?\\n$/, '');
+          const code = String(match[2] || '').replace(/\r?\n$/, '');
           const id = 'code-' + (++codeArtifactSerial);
-          const isHtml = ['html','htm','xhtml'].includes(language) || /^\\s*(<!doctype\\s+html|<html[\\s>])/i.test(code);
+          const isHtml = ['html','htm','xhtml'].includes(language) || /^\s*(<!doctype\s+html|<html[\s>])/i.test(code);
           codeArtifactStore.set(id, { language, code, isHtml });
           const label = escapeHTML(language === 'text' ? 'Code' : language);
           const previewButton = isHtml ? '<button class="code-artifact-action primary" type="button" data-code-preview="' + id + '">Vorschau</button>' : '';
