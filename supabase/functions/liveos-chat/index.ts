@@ -151,6 +151,28 @@ function shouldSearchOnline(query: string): boolean {
   return explicitSearch || currentInformation;
 }
 
+function determineThinkingLevel(query: string, attachments: any[], mode: string | undefined): "low" | "medium" | "high" {
+  if (mode === "high") return "high";
+
+  const value = String(query || "").trim();
+  const normalized = value.toLowerCase();
+  const hasAttachments = Array.isArray(attachments) && attachments.length > 0;
+  if (hasAttachments || value.length > 1800) return "high";
+
+  const simpleSmallTalk = /^(hi|hallo|hey|moin|guten morgen|guten tag|guten abend|danke|dankeschön|ok|okay|alles klar|super|perfekt|tschüss|bis dann)[.!?\s]*$/i.test(value);
+  if (simpleSmallTalk && value.length <= 100) return "low";
+
+  const simpleQuestion = /^(wie heißt|wer ist|was ist|wo liegt|wann ist|wie viel ist|wie spät ist)\b/i.test(normalized) &&
+    value.length <= 100 &&
+    !/\b(?:warum|weshalb|analys|vergleiche|entwickl|berechne|beweise|programmi|code|schritt|ausführlich)\w*/i.test(normalized);
+  if (simpleQuestion) return "low";
+
+  const complexTask = /\b(?:programmier|programming|code|coding|debug|fehleranalyse|fehlersuche|bug|script|funktion|algorithm|mathematik|mathe|gleichung|beweis|berechne|berechnung|herleit|analysier|analyse|vergleiche|vergleich|plane|planung|konzept|architektur|entwickle|implementier|optimier|strategie|mehrstufig|schritt für schritt|refaktor|refactor|migration|datenbank|sql|api|security|sicherheit|logikrätsel|wissenschaftlich|ausführlich|gründlich|konzeption|projektstruktur)\w*/i.test(normalized);
+  if (complexTask) return "high";
+
+  return "medium";
+}
+
 function extractYouSearchBundle(payload: any) {
   const results = payload?.results || {};
   const news = Array.isArray(results.news) ? results.news : [];
@@ -334,7 +356,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(500, { error: "Die serverseitige Supabase-Konfiguration fehlt. Prüfe die automatisch bereitgestellten Supabase-Schlüssel der Edge Function." }, headers);
   }
 
-  let body: { action?: string; conversationId?: string; replyStyle?: string; message?: string; localNow?: string; timeZone?: string };
+  let body: { action?: string; conversationId?: string; replyStyle?: string; thinkingMode?: string; message?: string; localNow?: string; timeZone?: string };
   try {
     body = await req.json();
   } catch {
@@ -484,6 +506,11 @@ Deno.serve(async (req: Request) => {
   const currentInput: any = latestAttachmentResult.parts.length
     ? [{ type: "text", text: latestUserMessage.text }, ...latestAttachmentResult.parts]
     : latestUserMessage.text;
+  const thinkingLevel = determineThinkingLevel(
+    latestUserMessage.text,
+    latestUserMessage.attachments || [],
+    body.thinkingMode
+  );
 
   // Google Search Grounding is unavailable on the Gemini 3.5 Flash-Lite Free tier.
   // For a user-supplied public URL, use the supported free URL Context tool with
@@ -648,7 +675,7 @@ Deno.serve(async (req: Request) => {
       system_instruction: requestSystemInstruction,
       generation_config: {
         max_output_tokens: 65536,
-        thinking_level: "high",
+        thinking_level: thinkingLevel,
       },
       // URL Context uses a supported model and a full transcript instead of
       // continuing a server-side interaction created with another model.
@@ -671,7 +698,7 @@ Deno.serve(async (req: Request) => {
           input: buildTranscriptSteps(messages),
           ...(requestTools ? { tools: requestTools } : {}),
           system_instruction: requestSystemInstruction,
-          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+          generation_config: { max_output_tokens: 65536, thinking_level: thinkingLevel },
         });
       } catch (recoveryError) {
         status = statusOf(recoveryError);
@@ -690,7 +717,7 @@ Deno.serve(async (req: Request) => {
           model: fallbackModel,
           input: buildTranscriptSteps(messages),
           system_instruction: requestSystemInstruction,
-          generation_config: { max_output_tokens: 65536, thinking_level: "high" },
+          generation_config: { max_output_tokens: 65536, thinking_level: thinkingLevel },
         });
         usedModel = fallbackModel;
         console.warn("LiveOS switched models after a Gemini 503. Active model:", usedModel);
