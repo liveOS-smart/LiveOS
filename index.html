@@ -185,6 +185,18 @@
     .message.user .message-meta { justify-content:flex-end; }
     .message-bubble { padding:13px 15px; border:1px solid rgba(255,255,255,.91); border-radius:5px 17px 17px 17px; color:#354158; background:rgba(255,255,255,.65); box-shadow:0 5px 17px rgba(37,49,71,.045),inset 0 1px 0 rgba(255,255,255,.96); font-size:12px; line-height:1.72; white-space:pre-wrap; overflow-wrap:anywhere; -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
     .message.user .message-bubble { border-color:rgba(42,59,86,.12); border-radius:17px 5px 17px 17px; color:#fff; background:linear-gradient(135deg,#314763,#263a56); box-shadow:0 7px 17px rgba(33,49,75,.14),inset 0 1px 0 rgba(255,255,255,.16); }
+    .message-markdown { white-space:normal; overflow-wrap:anywhere; }
+    .message-markdown-paragraph { margin:0 0 .72em; }
+    .message-markdown-paragraph:last-child { margin-bottom:0; }
+    .message-markdown-heading { margin:.85em 0 .4em; color:#1e293b; font-size:1.13em; font-weight:800; line-height:1.35; }
+    .message-markdown strong { color:#1e293b; font-weight:800; }
+    .message-markdown em { font-style:italic; }
+    .message-markdown-list { margin:.35em 0 .8em; padding-left:1.55em; }
+    .message-markdown-list li { margin:.2em 0; padding-left:.12em; }
+    .message-markdown-quote { margin:.55em 0; padding:.45em .8em; border-left:3px solid #c5d0df; border-radius:0 9px 9px 0; color:#5d6d84; background:rgba(233,238,246,.52); }
+    .message-markdown-rule { height:1px; margin:.9em 0; border:0; background:rgba(100,116,139,.2); }
+    .message-markdown-link { color:#396da9; text-decoration:underline; text-underline-offset:2px; }
+    .message-inline-code { padding:.12em .36em; border:1px solid rgba(100,116,139,.15); border-radius:5px; color:#314762; background:rgba(226,232,240,.62); font: .9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
     .message-actions { display:flex; justify-content:flex-end; gap:5px; margin:6px 3px 0; }
     .message-action { display:inline-flex; align-items:center; gap:5px; padding:4px 6px; border:0; border-radius:7px; color:#99a2af; background:transparent; font-size:9px; cursor:pointer; }
     .message-action:hover { color:#40516c; background:rgba(255,255,255,.55); }
@@ -2005,18 +2017,121 @@
           return '<div class="message-attachment-file">' + icon + '<span>' + name + '</span></div>';
         }).join('') + '</div>';
       }
+      function renderInlineMarkdown(value) {
+        const protectedParts = [];
+        const protect = markup => {
+          const index = protectedParts.push(markup) - 1;
+          return "\uE000" + index + "\uE001";
+        };
+
+        let source = String(value || '');
+        source = source.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+)\\)/gi, (whole,label,url) => {
+          try {
+            const parsed = new URL(url);
+            if (!['https:','http:'].includes(parsed.protocol)) return whole;
+            return protect('<a class="message-markdown-link" href="' + escapeHTML(parsed.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHTML(label) + '</a>');
+          } catch { return whole; }
+        });
+        source = source.replace(/`([^`\\n]+)`/g, (_whole,code) =>
+          protect('<code class="message-inline-code">' + escapeHTML(code) + '</code>')
+        );
+
+        let output = escapeHTML(source);
+        output = output.replace(/\\*\\*([^\\n]+?)\\*\\*/g, '<strong>$1</strong>');
+        output = output.replace(/__([^_\\n]+?)__/g, '<strong>$1</strong>');
+        output = output.replace(/~~([^~\\n]+?)~~/g, '<del>$1</del>');
+        output = output.replace(/(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)/g, '<em>$1</em>');
+        output = output.replace(/(?<!_)_([^_\\n]+)_(?!_)/g, '<em>$1</em>');
+
+        for (let index = 0; index < protectedParts.length; index++) {
+          output = output.split("\\uE000" + index + "\\uE001").join(protectedParts[index]);
+        }
+        return output;
+      }
+
+      function renderMarkdownBlocks(value) {
+        const lines = String(value || '').replace(/\\r\\n?/g,'\\n').split('\\n');
+        const output = [];
+        let paragraph = [];
+        let listTag = '';
+        let listItems = [];
+        let quoteLines = [];
+
+        const flushParagraph = () => {
+          if (!paragraph.length) return;
+          output.push('<p class="message-markdown-paragraph">' + renderInlineMarkdown(paragraph.join(' ')) + '</p>');
+          paragraph = [];
+        };
+        const flushList = () => {
+          if (!listItems.length) return;
+          output.push('<' + listTag + ' class="message-markdown-list">' + listItems.map(item => '<li>' + renderInlineMarkdown(item) + '</li>').join('') + '</' + listTag + '>');
+          listItems = [];
+          listTag = '';
+        };
+        const flushQuote = () => {
+          if (!quoteLines.length) return;
+          output.push('<blockquote class="message-markdown-quote">' + quoteLines.map(renderInlineMarkdown).join('<br>') + '</blockquote>');
+          quoteLines = [];
+        };
+        const flushBlocks = () => { flushParagraph(); flushList(); flushQuote(); };
+
+        for (const line of lines) {
+          if (!line.trim()) { flushBlocks(); continue; }
+
+          const heading = line.match(/^(#{1,4})\\s+(.+)$/);
+          if (heading) {
+            flushBlocks();
+            const level = Math.min(5, heading[1].length + 1);
+            output.push('<h' + level + ' class="message-markdown-heading">' + renderInlineMarkdown(heading[2]) + '</h' + level + '>');
+            continue;
+          }
+
+          if (/^\\s*(?:-{3,}|_{3,}|\\*{3,})\\s*$/.test(line)) {
+            flushBlocks();
+            output.push('<hr class="message-markdown-rule">');
+            continue;
+          }
+
+          const quote = line.match(/^\\s*>\\s?(.*)$/);
+          if (quote) {
+            flushParagraph();
+            flushList();
+            quoteLines.push(quote[1]);
+            continue;
+          }
+          flushQuote();
+
+          const unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
+          const ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
+          if (unordered || ordered) {
+            flushParagraph();
+            const nextTag = ordered ? 'ol' : 'ul';
+            if (listTag && listTag !== nextTag) flushList();
+            listTag = nextTag;
+            listItems.push((ordered || unordered)[1]);
+            continue;
+          }
+
+          flushList();
+          paragraph.push(line.trim());
+        }
+
+        flushBlocks();
+        return output.join('');
+      }
+
       function renderRichText(text) {
         const value = String(text || '');
-        const fence = /```([a-zA-Z0-9_+#.-]*)[ \t]*\r?\n([\s\S]*?)```/g;
-        let output = '';
+        const fence = /```([a-zA-Z0-9_+#.-]*)[ \\t]*\\r?\\n([\\s\\S]*?)```/g;
+        let output = '<div class="message-markdown">';
         let last = 0;
         let match;
         while ((match = fence.exec(value)) !== null) {
-          if (match.index > last) output += '<span class="message-rich-copy">' + escapeHTML(value.slice(last, match.index)).replace(/\r?\n/g,'<br>') + '</span>';
+          if (match.index > last) output += renderMarkdownBlocks(value.slice(last, match.index));
           const language = String(match[1] || 'text').toLowerCase();
-          const code = String(match[2] || '').replace(/\r?\n$/, '');
+          const code = String(match[2] || '').replace(/\\r?\\n$/, '');
           const id = 'code-' + (++codeArtifactSerial);
-          const isHtml = ['html','htm','xhtml'].includes(language) || /^\s*(<!doctype\s+html|<html[\s>])/i.test(code);
+          const isHtml = ['html','htm','xhtml'].includes(language) || /^\\s*(<!doctype\\s+html|<html[\\s>])/i.test(code);
           codeArtifactStore.set(id, { language, code, isHtml });
           const label = escapeHTML(language === 'text' ? 'Code' : language);
           const previewButton = isHtml ? '<button class="code-artifact-action primary" type="button" data-code-preview="' + id + '">Vorschau</button>' : '';
@@ -2030,8 +2145,8 @@
             + '</section>';
           last = fence.lastIndex;
         }
-        if (last < value.length) output += '<span class="message-rich-copy">' + escapeHTML(value.slice(last)).replace(/\r?\n/g,'<br>') + '</span>';
-        return output || escapeHTML(value);
+        if (last < value.length) output += renderMarkdownBlocks(value.slice(last));
+        return output + '</div>';
       }
       function renderMessage(message, index) {
         if (message.role === 'system') {
@@ -2360,7 +2475,19 @@
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
-          const response = await supabase.functions.invoke('liveos-chat', { body: { conversationId:chat.id, message:clean, replyStyle:preferences.replyStyle } });
+          const deviceTimeZone = (() => {
+            try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; }
+            catch { return 'Europe/Berlin'; }
+          })();
+          const response = await supabase.functions.invoke('liveos-chat', {
+            body: {
+              conversationId:chat.id,
+              message:clean,
+              replyStyle:preferences.replyStyle,
+              localNow:new Date().toISOString(),
+              timeZone:deviceTimeZone
+            }
+          });
           const data = response.data;
           const error = response.error;
           if (error) {
