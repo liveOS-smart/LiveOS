@@ -227,6 +227,45 @@ async function syncFeeds(supabaseUrl: string, serviceRoleKey: string) {
   };
 }
 
+
+function extractBackupResults(payload: any, requestedLanguage: string | null, requestedCategory: string | null, maxResults: number) {
+  const results = payload?.results || {};
+  const news = Array.isArray(results.news) ? results.news : [];
+  const web = Array.isArray(results.web) ? results.web : [];
+  const output: any[] = [];
+  const seen = new Set<string>();
+
+  for (const item of [...news, ...web]) {
+    if (output.length >= maxResults) break;
+    if (typeof item?.url !== "string") continue;
+    try {
+      const url = new URL(item.url);
+      if (!["https:", "http:"].includes(url.protocol) || url.username || url.password || seen.has(url.href)) continue;
+      seen.add(url.href);
+      const highlights = Array.isArray(item?.contents?.highlights) ? item.contents.highlights : [];
+      const snippets = Array.isArray(item?.snippets) ? item.snippets : [];
+      const excerpt = (highlights.length ? highlights : snippets)
+        .filter((entry: unknown) => typeof entry === "string")
+        .slice(0, 3)
+        .map((entry: string) => entry.trim())
+        .filter(Boolean)
+        .join("\\n\\n");
+      output.push({
+        title: String(item.title || url.hostname).trim().slice(0, 180),
+        url: url.href,
+        summary: String(excerpt || item.description || "Kein Textauszug verfügbar.").trim().slice(0, 2600),
+        source: url.hostname.replace(/^www\\./i, ""),
+        publishedAt: typeof item.page_age === "string" ? item.page_age : null,
+        language: requestedLanguage || "de",
+        category: requestedCategory || "general",
+      });
+    } catch {
+      // Ignore malformed, unsafe or duplicate provider URLs.
+    }
+  }
+  return output;
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = corsHeaders(origin);
@@ -295,38 +334,156 @@ Deno.serve(async (req: Request) => {
 
   if (action !== "search") return respond(400, { error: "Unbekannte Aktion." }, headers);
   if (!user) return respond(401, { error: "Bitte melde dich zuerst bei LiveOS an." }, headers);
-  const query = typeof body.query === "string" ? body.query.trim().replace(/[\u0000-\u001f]/g, " ").slice(0, 200) : "";
+  const query = typeof body.query === "string" ? body.query.trim().replace(/[\\u0000-\\u001f]/g, " ").slice(0, 200) : "";
   if (query.length < 2) return respond(400, { error: "Bitte gib mindestens zwei Zeichen für die Suche ein." }, headers);
 
   const limit = Math.max(1, Math.min(Number.isFinite(Number(body.limit)) ? Number(body.limit) : 8, 15));
-  const language = typeof body.language === "string" && /^[a-z]{2,8}$/i.test(body.language) ? body.language : null;
-  const category = typeof body.category === "string" && /^[a-z0-9_-]{2,40}$/i.test(body.category) ? body.category : null;
+  const language = typeof body.language === "string" && /^[a-z]{2,8}$/i.test(body.language) ? body.language.toLowerCase() : null;
+  const category = typeof body.category === "string" && /^[a-z0-9_-]{2,40}$/i.test(body.category) ? body.category.toLowerCase() : null;
+  const freshness = ["day", "week", "month", "year"].includes(String(body.freshness || "")) ? String(body.freshness) : null;
 
-  const searchResponse = await supabaseRequest(
-    supabaseUrl + "/rest/v1/rpc/search_liveos_documents",
-    serviceRoleKey,
-    "POST",
-    { p_query: query, p_limit: limit, p_language: language, p_category: category },
-  );
-  if (!searchResponse.ok) {
-    const detail = await searchResponse.text().catch(() => "");
-    console.error("LiveOS Search query failed:", searchResponse.status, detail.slice(0, 300));
-    return respond(503, { error: "Die LiveOS-Suche ist gerade nicht verfügbar." }, headers);
+  let localResults: any[] = [];
+  let localSearchUnavailable = "";
+  try {
+    const searchResponse = await supabaseRequest(
+      supabaseUrl + "/rest/v1/rpc/search_liveos_documents",
+      serviceRoleKey,
+      "POST",
+      { p_query: query, p_limit: limit, p_language: language, p_category: category },
+    );
+    if (!searchResponse.ok) {
+      const detail = await searchResponse.text().catch(() => "");
+      console.error("LiveOS primary search failed:", searchResponse.status, detail.slice(0, 300));
+      localSearchUnavailable = "liveos_search_error";
+    } else {
+      const payload = await searchResponse.json();
+      localResults = Array.isArray(payload) ? payload : [];
+    }
+  } catch (error) {
+    console.error("LiveOS primary search request failed:", String((error as Error)?.message || "Unknown error").slice(0, 300));
+    localSearchUnavailable = "liveos_search_error";
   }
 
-  const results = await searchResponse.json();
-  return respond(200, {
-    ok: true,
-    query,
-    resultCount: Array.isArray(results) ? results.length : 0,
-    results: (Array.isArray(results) ? results : []).map((item: any) => ({
-      title: item.title,
-      url: item.url,
-      summary: item.summary,
-      source: item.source_name,
-      publishedAt: item.published_at,
-      language: item.language,
-      category: item.category,
-    })),
-  }, headers);
+  if (freshness) {
+    const ageMs = freshness === "day" ? 24 * 60 * 60 * 1000
+      : freshness === "week" ? 7 * 24 * 60 * 60 * 1000
+      : freshness === "month" ? 31 * 24 * 60 * 60 * 1000
+      : 366 * 24 * 60 * 60 * 1000;
+    const cutoff = Date.now() - ageMs;
+    localResults = localResults.filter((item: any) => {
+      const published = Date.parse(String(item.published_at || ""));
+      return Number.isFinite(published) && published >= cutoff;
+    });
+  }
+
+  if (localResults.length > 0) {
+    return respond(200, {
+      ok: true,
+      query,
+      provider: "liveos",
+      fallbackUsed: false,
+      resultCount: localResults.length,
+      results: localResults.map((item: any) => ({
+        title: item.title,
+        url: item.url,
+        summary: item.summary,
+        source: item.source_name,
+        publishedAt: item.published_at,
+        language: item.language,
+        category: item.category,
+      })),
+    }, headers);
+  }
+
+  // The curated LiveOS index returned no hits. Only now may You.com be called.
+  const ydcApiKey = Deno.env.get("YDC_API_KEY") || "";
+  if (!ydcApiKey) {
+    return respond(200, {
+      ok: true, query, provider: "none", fallbackUsed: false,
+      fallbackStatus: "missing_key", resultCount: 0, results: [],
+    }, headers);
+  }
+
+  try {
+    const rateLimitResponse = await fetch(supabaseUrl + "/rest/v1/rpc/consume_liveos_provider_rate_limit", {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: "Bearer " + serviceRoleKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        p_provider: "you_web_search",
+        p_limit: 10,
+        p_window_ms: 1000,
+        p_daily_limit: 100,
+      }),
+    });
+
+    if (!rateLimitResponse.ok) {
+      throw new Error("Die You.com-Nutzungsgrenze konnte nicht geprüft werden.");
+    }
+    const allowed = await rateLimitResponse.json().catch(() => false);
+    if (allowed !== true) {
+      return respond(200, {
+        ok: true, query, provider: "none", fallbackUsed: false,
+        fallbackStatus: "liveos_rate_limit", resultCount: 0, results: [],
+      }, headers);
+    }
+
+    const backupResponse = await fetch("https://ydc-index.io/v1/search", {
+      method: "POST",
+      headers: {
+        "X-API-Key": ydcApiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        query,
+        count: limit,
+        country: "DE",
+        language: (language || "de").toUpperCase(),
+        ...(freshness ? { freshness } : {}),
+        extraction: { extraction_mode: "highlights" },
+      }),
+    });
+
+    if (!backupResponse.ok) {
+      const providerError = await backupResponse.text().catch(() => "");
+      console.warn("LiveOS You.com backup failed:", backupResponse.status, providerError.slice(0, 300));
+      const status = backupResponse.status === 429
+        ? "provider_rate_limit"
+        : backupResponse.status === 401 || backupResponse.status === 403
+        ? "provider_auth_or_scope"
+        : "provider_error";
+      return respond(200, {
+        ok: true, query, provider: "none", fallbackUsed: false,
+        fallbackStatus: status, resultCount: 0, results: [],
+      }, headers);
+    }
+
+    const backupPayload = await backupResponse.json();
+    const backupResults = extractBackupResults(backupPayload, language, category, limit);
+    return respond(200, {
+      ok: true,
+      query,
+      provider: backupResults.length ? "you.com" : "none",
+      fallbackUsed: backupResults.length > 0,
+      fallbackStatus: backupResults.length ? null : "empty_results",
+      localSearchUnavailable: localSearchUnavailable || null,
+      resultCount: backupResults.length,
+      results: backupResults,
+    }, headers);
+  } catch (error) {
+    console.warn("LiveOS You.com backup request failed:", String((error as Error)?.message || "Unknown error").slice(0, 300));
+    return respond(200, {
+      ok: true,
+      query,
+      provider: "none",
+      fallbackUsed: false,
+      fallbackStatus: "search_request_failed",
+      localSearchUnavailable: localSearchUnavailable || null,
+      resultCount: 0,
+      results: [],
+    }, headers);
+  }
 });
