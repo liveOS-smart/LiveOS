@@ -122,7 +122,7 @@
     })();
   </script>
   <script>
-    (()=>{const screen=document.getElementById('offlineScreen');const retry=document.getElementById('offlineRetry');if(!screen||!retry)return;const update=()=>{screen.hidden=navigator.onLine};window.addEventListener('offline',update);window.addEventListener('online',()=>{update();window.location.reload()});retry.addEventListener('click',()=>{if(navigator.onLine)window.location.reload();else update()});update()})();
+    (()=>{const screen=document.getElementById('offlineScreen');const retry=document.getElementById('offlineRetry');if(!screen||!retry)return;const update=()=>{screen.hidden=navigator.onLine};window.addEventListener('offline',update);window.addEventListener('online',()=>{update();window.location.reload()});retry.addEventListener('click',()=>{if(navigator.onLine)window.location.reload();else update()});update();if('serviceWorker'in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('LiveOS Search offline shell could not be registered:',error))})}})();
   </script>
 </body>
 </html>
