@@ -142,9 +142,10 @@ function shouldSearchOnline(query: string): boolean {
   if (!value) return false;
 
   const explicitSearch = /\b(?:im internet|online|im web|websuche|internetrecherche|online-recherche)\b/i.test(value) ||
-    /\b(?:suche|recherchiere|recherchier|finde|search)\b.{0,100}\b(?:internet|online|web|netz|aktuelle[nr]? infos?)\b/i.test(value);
+    /\b(?:recherchiere|recherchier|recherche|suche nach|such nach|finde heraus|search for|look up)\b/i.test(value) ||
+    /\b(?:suche|finde|search)\b.{0,100}\b(?:internet|online|web|netz|aktuelle[nr]? infos?)\b/i.test(value);
 
-  const currentInformation = /\b(?:aktuell|derzeit|neueste[nrms]?|latest|recent|news|nachrichten|preis|preise|kurs|kurse|wetter|prognose|öffnungszeiten|fahrplan|spielplan|ergebnis|version|release|verfügbarkeit|gesetz|gesetzeslage|regelung|bundeskanzler|präsident|präsidentin|minister|ceo|event|veranstaltung|restaurant|hotel|café|cafe|reise|flug|bahn|vergleich|kaufberatung|empfehlung|empfehle|beste[nrs]?)\b/i.test(value) ||
+  const currentInformation = /\b(?:aktuell|derzeit|neueste[nrms]?|latest|recent|news|nachrichten|preis|preise|kurs|kurse|wetter|prognose|öffnungszeiten|fahrplan|spielplan|ergebnis|version|release|verfügbarkeit|gesetz|gesetzeslage|regelung|bundeskanzler|präsident|präsidentin|minister|ceo|event|veranstaltung|restaurant|hotel|café|cafe|reise|flug|bahn|vergleich|kaufberatung|empfehlung|empfehle|empfiehl|beste[nrs]?|besten)\b/i.test(value) ||
     /\b(?:heute|morgen|diese woche|diesen monat)\b.{0,100}\b(?:news|nachrichten|wetter|preis|preise|veranstaltung|öffnungszeiten|ergebnis|fahrplan|spielplan)\b/i.test(value);
 
   return explicitSearch || currentInformation;
@@ -545,6 +546,7 @@ Deno.serve(async (req: Request) => {
               query: youSearchQuery,
               count: 6,
               country: "DE",
+              language: "DE",
               extraction: { extraction_mode: "highlights" },
             }),
           });
