@@ -50,13 +50,12 @@ const SYSTEM_INSTRUCTION = [
   "- Setze Absätze und Aufzählungen so ein, dass Antworten auf dem Smartphone gut lesbar bleiben.",
   "- Verwende keine rohen HTML-Tags für die Formatierung; nutze Markdown.",
   "",
-  "INTERNETRECHERCHE UND QUELLEN",
-  "- Du kannst Google Search verwenden, um aktuelle Informationen aus dem Internet zu recherchieren.",
-  "- Nutze Google Search bei aktuellen, zeitkritischen, veränderlichen oder unsicheren Fakten. Für einfache, zeitlose Erklärungen ist eine Suche normalerweise nicht nötig.",
-  "- Wenn du recherchierst, stütze konkrete aktuelle Aussagen auf die tatsächlich gefundenen Informationen und bevorzuge verlässliche, passende Quellen.",
-  "- Erfinde niemals Quellen oder behaupte eine Recherche, wenn keine Suche stattgefunden hat.",
-  "- Die LiveOS-Oberfläche zeigt zurückgegebene Google-Quellen unter deiner Antwort an. Mache kenntlich, wenn keine zitierfähigen Quellen zurückgegeben wurden.",
-  "- Wenn dir die aktuelle lokale Gerätezeit mitgegeben wird, verwende sie für Uhrzeit- und Datumsfragen statt dafür eine Websuche zu starten.",
+  "INTERNET UND QUELLEN",
+  "- Eine automatische Websuche steht dir nicht zur Verfügung. Behaupte niemals, selbst im Internet gesucht oder aktuelle Suchergebnisse gefunden zu haben.",
+  "- Wenn der Nutzer eine konkrete öffentliche URL in seine Nachricht einfügt, kann LiveOS den Inhalt dieser Seite über URL Context abrufen. Verwende nur die tatsächlich bereitgestellten URLs.",
+  "- Stütze Aussagen aus geöffneten URLs auf deren tatsächlich abgerufenen Inhalt und nutze die bereitgestellten Quellenangaben.",
+  "- Wenn kein Link angegeben wurde und aktuelle Webinformationen erforderlich wären, sage offen, dass du gerade keine Live-Websuche durchführen kannst. Erfinde keine Quellen.",
+  "- Wenn dir die aktuelle lokale Gerätezeit mitgegeben wird, verwende sie für Uhrzeit- und Datumsfragen statt dafür eine Internetquelle zu benötigen.",
   "",
   "PROGRAMMIERUNG",
   "- Schreibe vollständigen, funktionierenden Code.",
@@ -70,7 +69,7 @@ const SYSTEM_INSTRUCTION = [
   "EHRLICHKEIT",
   "Behaupte niemals, etwas ausgeführt, gespeichert, recherchiert oder getestet zu haben, wenn es tatsächlich nicht geschehen ist.",
   "Behaupte keine Fähigkeiten oder Tool-Zugriffe, die dir in deiner aktuellen Umgebung fehlen.",
-  "Wenn du Google Search verwendest, stütze aktuelle Tatsachen auf Suchergebnisse und nutze die bereitgestellten Quellenangaben. Erfinde keine Quellen. Falls keine zitierfähigen Quellen zurückgegeben werden, behaupte nicht, eine Quelle geprüft zu haben.",
+  "Behaupte keine Live-Websuche. Wenn URL Context für einen vom Nutzer bereitgestellten Link verwendet wurde, nutze ausschließlich die tatsächlichen Quellenangaben. Erfinde keine Quellen.",
   "",
   "GRUNDSATZ",
   "Qualität steht über Geschwindigkeit.",
@@ -423,6 +422,18 @@ Deno.serve(async (req: Request) => {
     ? [{ type: "text", text: latestUserMessage.text }, ...latestAttachmentResult.parts]
     : latestUserMessage.text;
 
+  // Google Search Grounding is unavailable on the Gemini 3.5 Flash-Lite Free tier.
+  // For a user-supplied public URL, use the supported free URL Context tool with
+  // Gemini 3.1 Flash-Lite instead of performing any automatic web search.
+  const suppliedUrls = latestUserMessage.text.match(/https?:\/\/[^\s<>"']+/gi) || [];
+  const useUrlContext = suppliedUrls.length > 0;
+  if (suppliedUrls.length > 20) {
+    return jsonResponse(413, { error: "Bitte teile höchstens 20 öffentliche Links in einer Nachricht." }, headers);
+  }
+  const requestModel = useUrlContext ? "gemini-3.1-flash-lite" : model;
+  const requestTools = useUrlContext ? [{ type: "url_context" }] : undefined;
+  const requestInput: any = useUrlContext ? buildTranscriptSteps(messages) : currentInput;
+
   const replyStyles: Record<string, string> = {
     balanced: "Antworte ausgewogen: klar, freundlich und mit passender Detailtiefe.",
     direct: "Antworte besonders direkt und knapp, ohne wichtige Details auszulassen.",
@@ -453,22 +464,24 @@ Deno.serve(async (req: Request) => {
     "AKTUELLE LOKALE ZEIT DES NUTZERS",
     "Das Gerät des Nutzers meldet aktuell: " + formattedLocalNow + ".",
     "Zeitzone: " + userTimeZone + ".",
-    "Verwende diese Gerätezeit, wenn nach dem aktuellen Datum oder der Uhrzeit gefragt wird. Für reine Uhrzeitfragen ist keine Websuche nötig. Weise offen darauf hin, falls die Gerätezeit unplausibel wirkt.",
+    "Verwende diese Gerätezeit, wenn nach dem aktuellen Datum oder der Uhrzeit gefragt wird. Für reine Uhrzeitfragen ist keine Internetquelle nötig. Weise offen darauf hin, falls die Gerätezeit unplausibel wirkt.",
   ].join("\n\n");
 
   let interaction: any;
-  let usedModel = model;
+  let usedModel = requestModel;
   try {
     interaction = await ai.interactions.create({
-      model,
-      input: currentInput,
-      tools: [{ type: "google_search" }],
+      model: requestModel,
+      input: requestInput,
+      ...(requestTools ? { tools: requestTools } : {}),
       system_instruction: requestSystemInstruction,
       generation_config: {
         max_output_tokens: 65536,
         thinking_level: "high",
       },
-      ...(conversation.gemini_interaction_id
+      // URL Context uses a supported model and a full transcript instead of
+      // continuing a server-side interaction created with another model.
+      ...(!useUrlContext && conversation.gemini_interaction_id
         ? { previous_interaction_id: String(conversation.gemini_interaction_id) }
         : {}),
     });
@@ -483,9 +496,9 @@ Deno.serve(async (req: Request) => {
     if (previousInteractionExpired) {
       try {
         interaction = await ai.interactions.create({
-          model,
+          model: requestModel,
           input: buildTranscriptSteps(messages),
-          tools: [{ type: "google_search" }],
+          ...(requestTools ? { tools: requestTools } : {}),
           system_instruction: requestSystemInstruction,
           generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
@@ -499,13 +512,12 @@ Deno.serve(async (req: Request) => {
     // authentication or quota failure. Try the other production Flash model.
     const temporarilyOverloaded = status === 503 ||
       /high demand|temporarily overloaded|service unavailable/i.test(message);
-    if (!interaction && temporarilyOverloaded) {
-      const fallbackModel = model === "gemini-3.8-flash" ? "gemini-3.5-flash-lite" : "gemini-3.8-flash";
+    if (!interaction && temporarilyOverloaded && !useUrlContext) {
+      const fallbackModel = requestModel === "gemini-3.8-flash" ? "gemini-3.5-flash-lite" : "gemini-3.8-flash";
       try {
         interaction = await ai.interactions.create({
           model: fallbackModel,
           input: buildTranscriptSteps(messages),
-          tools: [{ type: "google_search" }],
           system_instruction: requestSystemInstruction,
           generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
@@ -526,25 +538,14 @@ Deno.serve(async (req: Request) => {
         }, headers);
       }
       if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
-        const searchRelated = /google[ _-]?search|grounding|search.{0,40}quota|quota.{0,40}search/i.test(message);
-        console.error("LiveOS upstream 429:", JSON.stringify({
+        console.error("LiveOS upstream model quota 429:", JSON.stringify({
           model: usedModel,
-          searchRelated,
           providerMessage: message.slice(0, 800),
         }));
-        if (searchRelated) {
-          return jsonResponse(429, {
-            code: "GEMINI_SEARCH_QUOTA_OR_LIMIT",
-            error: "Google hat die Suchfunktion gerade mit HTTP 429 begrenzt. Das ist getrennt vom LiveOS-Nachrichtenlimit und kann das separate Google-Suchkontingent oder dessen Rate-Limit betreffen. Bitte versuche die Recherche später erneut.",
-          }, headers);
-        }
         return jsonResponse(429, {
           code: "GEMINI_UPSTREAM_QUOTA_OR_CAPACITY",
-          error: "Google meldet: Dein aktuelles Gemini-API-Kontingent ist überschritten oder dein Projekt hat derzeit keine passende Abrechnungsfreigabe. Prüfe in Google AI Studio unter „Rate limits & Billing“ das ausgewählte Projekt, Modell, Kontingent und den Abrechnungsstatus. Das ist unabhängig vom eigenen LiveOS-Nachrichtenlimit.",
+          error: "Google hat das Kontingent oder die aktuelle Anfragengrenze für dieses Gemini-Modell erreicht. Das ist unabhängig vom LiveOS-Nachrichtenlimit. Prüfe bei Bedarf das Modellkontingent in Google AI Studio → Rate limits.",
         }, headers);
-      }
-      if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
-        return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder deinen Agent-Platform-Zugang derzeit nicht unterstützt." }, headers);
       }
       if (status === 503 || /high demand|temporarily overloaded|service unavailable/i.test(message)) {
         console.error("LiveOS Gemini models temporarily unavailable:", status, message.slice(0, 500));
