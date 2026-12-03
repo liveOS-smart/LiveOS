@@ -1456,12 +1456,6 @@
           <div class="eyebrow">DEIN RAUM FÜR IDEEN & LÖSUNGEN</div>
           <h1 id="welcomeTitle">Womit kann ich dir helfen?</h1>
           <p class="welcome-copy">Von der ersten Idee bis zur fertigen Lösung. Entwickle Projekte, stelle Fragen, löse Probleme und denke gemeinsam mit LiveOS weiter.</p>
-          <div class="suggestions">
-            <button class="suggestion" data-prompt="Hilf mir, eine moderne App zu planen. Lass uns die Idee strukturieren und die wichtigsten Funktionen festlegen.">
-              <span class="suggestion-icon"><svg class="gift-idea-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="2"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg></span>
-              <span><span class="suggestion-title">Bessere Geschenkideen finden</span></span>
-            </button>
-          </div>
         </div>
         <div class="chat-stream" id="chatStream" aria-live="polite"></div>
         <div class="composer-zone">
@@ -1985,9 +1979,36 @@
           </section>`).join('');
         historyList.innerHTML = html || `<div class="history-empty">${chats.length ? 'Keine passenden Unterhaltungen gefunden.' : 'Hier erscheinen deine Unterhaltungen, sobald du deinen ersten Chat startest.'}</div>`;
       }
+      let welcomeGreetingUserKey = null;
+      let welcomeGreetingText = '';
+
       function renderWelcome() {
-        const name = profileDisplayName();
-        $('#welcomeTitle').textContent = 'Bereit, wenn du es bist.';
+        const savedName = String(preferences.displayName || currentUser?.user_metadata?.display_name || '').trim();
+        const firstName = savedName ? savedName.split(/\\s+/)[0] : '';
+        const userKey = (currentUser?.id || 'guest') + '|' + firstName.toLocaleLowerCase();
+        if (welcomeGreetingUserKey !== userKey || !welcomeGreetingText) {
+          const personalized = firstName ? [
+            'Hallo ' + firstName + ', schön, dass du da bist.',
+            'Was möchtest du heute angehen, ' + firstName + '?',
+            'Schön, dich wiederzusehen, ' + firstName + '.',
+            'Womit legen wir heute los, ' + firstName + '?',
+            'Was kann ich heute für dich tun, ' + firstName + '?',
+            'Bereit für deine nächste Idee, ' + firstName + '?',
+            'Was hast du heute vor, ' + firstName + '?',
+            'Lass uns etwas Gutes daraus machen, ' + firstName + '.'
+          ] : [
+            'Bereit, wenn du es bist.',
+            'Womit legen wir heute los?',
+            'Was möchtest du heute angehen?',
+            'Schön, dass du da bist.',
+            'Was kann ich für dich tun?',
+            'Welche Idee setzen wir heute um?',
+            'Was liegt dir heute auf dem Herzen?'
+          ];
+          welcomeGreetingText = personalized[Math.floor(Math.random() * personalized.length)];
+          welcomeGreetingUserKey = userKey;
+        }
+        $('#welcomeTitle').textContent = welcomeGreetingText;
       }
       function renderSourceList(message) {
         const sources = Array.isArray(message.citations) ? message.citations : [];
