@@ -1274,6 +1274,11 @@
         align-items:center!important;
         gap:9px!important;
       }
+      .composer-entry .attach-menu-wrap {
+        flex:0 0 43px!important;
+        width:43px!important;
+        height:43px!important;
+      }
       .composer-entry .attach-btn {
         flex:0 0 43px!important;
         width:43px!important;
@@ -2356,7 +2361,7 @@
         const next = {
           displayName: typeof value.displayName === 'string' ? value.displayName.slice(0, 50) : preferences.displayName,
           replyStyle: ['balanced','direct','detailed','creative'].includes(value.replyStyle) ? value.replyStyle : preferences.replyStyle,
-          thinkingMode: value.thinkingMode === 'high' ? 'high' : value.thinkingMode === 'auto' ? 'auto' : preferences.thinkingMode,
+          thinkingMode: value.thinkingMode === 'high' ? 'high' : 'auto',
           compact: typeof value.compact === 'boolean' ? value.compact : preferences.compact,
           saveHistory: typeof value.saveHistory === 'boolean' ? value.saveHistory : preferences.saveHistory
         };
