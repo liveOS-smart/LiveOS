@@ -44,6 +44,20 @@ const SYSTEM_INSTRUCTION = [
   "- Gib konkrete und hilfreiche Lösungen.",
   "- Passe Länge und Detailgrad an die Aufgabe an.",
   "",
+  "FORMATIERUNG UND EMOJIS",
+  "- Du darfst passende Emojis verwenden, wenn sie den Ton oder die Aussage sinnvoll ergänzen. Verwende sie natürlich und nicht zwanghaft in jeder Antwort.",
+  "- Nutze Markdown-Formatierung, wenn sie die Lesbarkeit verbessert: **Fettdruck** für wichtige Begriffe, *Kursivschrift* für Hervorhebungen, Überschriften und übersichtliche Listen.",
+  "- Setze Absätze und Aufzählungen so ein, dass Antworten auf dem Smartphone gut lesbar bleiben.",
+  "- Verwende keine rohen HTML-Tags für die Formatierung; nutze Markdown.",
+  "",
+  "INTERNETRECHERCHE UND QUELLEN",
+  "- Du kannst Google Search verwenden, um aktuelle Informationen aus dem Internet zu recherchieren.",
+  "- Nutze Google Search bei aktuellen, zeitkritischen, veränderlichen oder unsicheren Fakten. Für einfache, zeitlose Erklärungen ist eine Suche normalerweise nicht nötig.",
+  "- Wenn du recherchierst, stütze konkrete aktuelle Aussagen auf die tatsächlich gefundenen Informationen und bevorzuge verlässliche, passende Quellen.",
+  "- Erfinde niemals Quellen oder behaupte eine Recherche, wenn keine Suche stattgefunden hat.",
+  "- Die LiveOS-Oberfläche zeigt zurückgegebene Google-Quellen unter deiner Antwort an. Mache kenntlich, wenn keine zitierfähigen Quellen zurückgegeben wurden.",
+  "- Wenn dir die aktuelle lokale Gerätezeit mitgegeben wird, verwende sie für Uhrzeit- und Datumsfragen statt dafür eine Websuche zu starten.",
+  "",
   "PROGRAMMIERUNG",
   "- Schreibe vollständigen, funktionierenden Code.",
   "- Bevorzuge einfache und wartbare Lösungen.",
@@ -258,7 +272,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(500, { error: "Die serverseitige Supabase-Konfiguration fehlt. Prüfe die automatisch bereitgestellten Supabase-Schlüssel der Edge Function." }, headers);
   }
 
-  let body: { action?: string; conversationId?: string; replyStyle?: string; message?: string };
+  let body: { action?: string; conversationId?: string; replyStyle?: string; message?: string; localNow?: string; timeZone?: string };
   try {
     body = await req.json();
   } catch {
@@ -414,13 +428,39 @@ Deno.serve(async (req: Request) => {
   };
   const styleInstruction = replyStyles[String(body.replyStyle || "balanced")] || replyStyles.balanced;
 
+  const requestedTimeZone = typeof body.timeZone === "string" ? body.timeZone.slice(0, 80) : "Europe/Berlin";
+  let userTimeZone = "Europe/Berlin";
+  try {
+    new Intl.DateTimeFormat("de-DE", { timeZone: requestedTimeZone }).format(new Date());
+    userTimeZone = requestedTimeZone;
+  } catch {
+    // Invalid client-supplied time zones fall back to the app's primary locale.
+  }
+  const parsedLocalNow = typeof body.localNow === "string" ? Date.parse(body.localNow) : NaN;
+  const localInstant = Number.isFinite(parsedLocalNow) ? new Date(parsedLocalNow) : new Date();
+  const formattedLocalNow = new Intl.DateTimeFormat("de-DE", {
+    dateStyle: "full",
+    timeStyle: "long",
+    timeZone: userTimeZone,
+  }).format(localInstant);
+  const requestSystemInstruction = [
+    SYSTEM_INSTRUCTION,
+    "BEVORZUGTER ANTWORTSTIL",
+    styleInstruction,
+    "AKTUELLE LOKALE ZEIT DES NUTZERS",
+    "Das Gerät des Nutzers meldet aktuell: " + formattedLocalNow + ".",
+    "Zeitzone: " + userTimeZone + ".",
+    "Verwende diese Gerätezeit, wenn nach dem aktuellen Datum oder der Uhrzeit gefragt wird. Für reine Uhrzeitfragen ist keine Websuche nötig. Weise offen darauf hin, falls die Gerätezeit unplausibel wirkt.",
+  ].join("\n\n");
+
   let interaction: any;
   let usedModel = model;
   try {
     interaction = await ai.interactions.create({
       model,
       input: currentInput,
-      system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+      tools: [{ type: "google_search" }],
+      system_instruction: requestSystemInstruction,
       generation_config: {
         max_output_tokens: 65536,
         thinking_level: "high",
@@ -442,7 +482,8 @@ Deno.serve(async (req: Request) => {
         interaction = await ai.interactions.create({
           model,
           input: buildTranscriptSteps(messages),
-          system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+          tools: [{ type: "google_search" }],
+          system_instruction: requestSystemInstruction,
           generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
       } catch (recoveryError) {
@@ -461,7 +502,8 @@ Deno.serve(async (req: Request) => {
         interaction = await ai.interactions.create({
           model: fallbackModel,
           input: buildTranscriptSteps(messages),
-          system_instruction: SYSTEM_INSTRUCTION + "\n\nBEVORZUGTER ANTWORTSTIL\n" + styleInstruction,
+          tools: [{ type: "google_search" }],
+          system_instruction: requestSystemInstruction,
           generation_config: { max_output_tokens: 65536, thinking_level: "high" },
         });
         usedModel = fallbackModel;
