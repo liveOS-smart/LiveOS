@@ -373,7 +373,10 @@ Deno.serve(async (req: Request) => {
     }
     const quotaAllowed = await quotaResponse.json().catch(() => false);
     if (quotaAllowed !== true) {
-      return jsonResponse(429, { error: "Du hast das LiveOS-Limit von 20 Nachrichten pro Minute oder 200 pro Tag erreicht. Bitte versuche es später erneut." }, headers);
+      return jsonResponse(429, {
+        code: "LIVEOS_QUOTA_EXCEEDED",
+        error: "Du hast das LiveOS-Limit von 20 Nachrichten pro Minute oder 200 pro Tag erreicht. Senden bleibt gesperrt, bis dein LiveOS-Kontingent wieder verfügbar ist.",
+      }, headers);
     }
   }
 
@@ -537,7 +540,7 @@ Deno.serve(async (req: Request) => {
         }
         return jsonResponse(429, {
           code: "GEMINI_UPSTREAM_QUOTA_OR_CAPACITY",
-          error: "Google Gemini hat diese Anfrage mit HTTP 429 abgewiesen. Das ist nicht das eigene LiveOS-Nachrichtenlimit. Google nennt dafür unter anderem ein Projekt- oder Modellkontingent sowie vorübergehend fehlende Serverkapazität. Die genaue Ursache wird jetzt im Supabase-Funktionslog protokolliert.",
+          error: "Google meldet: Dein aktuelles Gemini-API-Kontingent ist überschritten oder dein Projekt hat derzeit keine passende Abrechnungsfreigabe. Prüfe in Google AI Studio unter „Rate limits & Billing“ das ausgewählte Projekt, Modell, Kontingent und den Abrechnungsstatus. Das ist unabhängig vom eigenen LiveOS-Nachrichtenlimit.",
         }, headers);
       }
       if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
