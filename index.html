@@ -174,7 +174,8 @@
     .chat-stream.visible { display:block; }
     .message { display:flex; gap:12px; margin:15px 0 24px; animation:message-in .24s ease both; }
     @keyframes message-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-    .message.user { flex-direction:row-reverse; }
+    .message.user { flex-direction:row-reverse; justify-content:flex-start; }
+    .message.assistant { justify-content:flex-start; }
     .message-avatar { display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center; margin-top:2px; border:1px solid rgba(255,255,255,.92); border-radius:12px; color:#56647b; background:rgba(255,255,255,.62); box-shadow:0 3px 9px rgba(37,49,71,.055),inset 0 1px 0 #fff; }
     .message-avatar svg { width:16px; height:16px; }
     .message-avatar.brand-avatar { padding:0; overflow:hidden; border:0; background:#0f172a; box-shadow:0 3px 9px rgba(15,23,42,.16); }
@@ -564,13 +565,13 @@
     .message-avatar { display:none; }
     .message-body { width:100%; max-width:min(100%,850px); }
     .message-meta { display:none; }
-    .message.assistant .message-body { margin:0 auto; }
+    .message.assistant .message-body { margin:0 auto 0 0; }
     .message.assistant .message-bubble {
       padding:0; border:0; border-radius:0; color:#1e1e1e;
       background:transparent; box-shadow:none; -webkit-backdrop-filter:none;
       backdrop-filter:none; font-size:16px; line-height:1.75;
     }
-    .message.user { justify-content:flex-end; }
+    .message.user { justify-content:flex-start; }
     .message.user .message-body { width:auto; max-width:min(82%,790px); }
     .message.user .message-bubble {
       padding:14px 20px; border:0; border-radius:24px;
@@ -863,7 +864,7 @@
     .composer-zone{position:relative}
     .send-btn.is-idle{color:#aab4c3;background:#e8edf4;box-shadow:none;opacity:1;cursor:pointer}
     .send-btn.is-idle:hover{filter:none;background:#e3e9f1}
-    .send-btn:disabled{color:#aab4c3;background:#e8edf4;opacity:1;cursor:wait;box-shadow:none}
+    .send-btn:disabled,.send-btn.is-blocked{color:#aab4c3;background:#e8edf4;opacity:1;cursor:not-allowed;box-shadow:none;filter:none}
     .send-btn svg{width:21px;height:21px}
     .composer-notice{position:absolute;z-index:24;right:10px;bottom:calc(100% + 10px);width:max-content;max-width:min(390px,calc(100vw - 44px));padding:10px 13px;border:1px solid rgba(255,255,255,.96);border-radius:13px;color:#f8fafc;background:rgba(15,23,42,.94);box-shadow:0 9px 26px rgba(15,23,42,.2);font-size:11px;font-weight:620;line-height:1.5;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:composerNoticeIn .16s ease both}
     .composer-notice[hidden]{display:none}
@@ -1597,6 +1598,7 @@
       let authMode = 'signin';
       let authBusy = false;
       let chatBusy = false;
+      let sendBlockedReason = '';
       let loadingUserId = null;
       let localCacheKey = null;
       let initializePromise = null;
@@ -2473,10 +2475,19 @@
         clearTimeout(composerNoticeTimer);
         composerNoticeTimer = setTimeout(() => { composerNotice.hidden = true; composerNoticeTimer = null; }, 3600);
       }
+      function showComposerBlockedNotice(message) {
+        sendBlockedReason = String(message || 'Senden ist derzeit gesperrt.');
+        composerNotice.textContent = sendBlockedReason;
+        composerNotice.hidden = false;
+        clearTimeout(composerNoticeTimer);
+        composerNoticeTimer = null;
+        updateComposer();
+      }
       async function sendMessage(text) {
         const attachments = pendingAttachments.map(item => ({ ...item }));
         let clean = String(text || '').trim();
         if (!clean && attachments.length) clean = 'Bitte sieh dir die angehängten Dateien an und hilf mir damit.';
+        if (sendBlockedReason) { showComposerBlockedNotice(sendBlockedReason); return; }
         if (!clean) { showComposerNotice('Schreibe zuerst eine Nachricht oder füge eine Datei hinzu.'); promptInput.focus(); return; }
         if (chatBusy) { showComposerNotice('LiveOS denkt gerade nach und antwortet gleich.'); return; }
         if (!currentUser) { showComposerNotice('Bitte melde dich zuerst bei LiveOS an.'); return; }
@@ -2493,6 +2504,7 @@
         promptInput.value = '';
         updateComposer();
         renderAll();
+        let failureCode = '';
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
@@ -2517,6 +2529,7 @@
               const context = error.context;
               if (context && typeof context.json === 'function') {
                 const body = await context.json();
+                failureCode = typeof body?.code === 'string' ? body.code : failureCode;
                 detail = body.error || body.message || detail;
                 if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.';
               }
@@ -2524,6 +2537,7 @@
             throw new Error(detail);
           }
           if (!data || data.error) {
+            failureCode = typeof data?.code === 'string' ? data.code : failureCode;
             if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.');
             throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
           }
@@ -2534,8 +2548,21 @@
         } catch (error) {
           const message = error.message || 'Unbekannter Fehler';
           chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
-          if (/limit|quota|rate.?limit|429|zu viele/i.test(message)) showComposerNotice(message);
-          else showToast(message);
+          const isQuotaBlocked = [
+            'LIVEOS_QUOTA_EXCEEDED',
+            'GEMINI_UPSTREAM_QUOTA_OR_CAPACITY',
+            'GEMINI_SEARCH_QUOTA_OR_LIMIT'
+          ].includes(failureCode);
+          if (isQuotaBlocked) {
+            const blockedMessage = failureCode === 'LIVEOS_QUOTA_EXCEEDED'
+              ? 'Das LiveOS-Nutzungslimit ist erreicht. Senden bleibt gesperrt, bis dein LiveOS-Kontingent wieder verfügbar ist.'
+              : 'Das Google-Gemini-Kontingent ist erreicht. Senden bleibt gesperrt, bis Google dein Kontingent wieder freigibt. Prüfe dazu Google AI Studio → Rate limits & Billing.';
+            showComposerBlockedNotice(blockedMessage);
+          } else if (/limit|quota|rate.?limit|429|zu viele/i.test(message)) {
+            showComposerNotice(message);
+          } else {
+            showToast(message);
+          }
         } finally {
           chat.pending = false;
           chatBusy = false;
@@ -2552,11 +2579,13 @@
       function updateComposer() {
         const hasText = Boolean(promptInput.value.trim());
         const hasAttachments = pendingAttachments.length > 0;
-        sendBtn.disabled = chatBusy;
+        const blocked = Boolean(sendBlockedReason);
+        sendBtn.disabled = chatBusy || blocked;
         attachBtn.disabled = chatBusy;
-        sendBtn.classList.toggle('is-idle', !hasText && !hasAttachments && !chatBusy);
-        sendBtn.title = chatBusy ? 'LiveOS denkt nach …' : hasText || hasAttachments ? 'Nachricht senden' : 'Schreibe zuerst eine Nachricht';
-        sendBtn.setAttribute('aria-label', chatBusy ? 'LiveOS antwortet gerade' : 'Nachricht senden');
+        sendBtn.classList.toggle('is-idle', !hasText && !hasAttachments && !chatBusy && !blocked);
+        sendBtn.classList.toggle('is-blocked', blocked);
+        sendBtn.title = blocked ? sendBlockedReason : chatBusy ? 'LiveOS denkt nach …' : hasText || hasAttachments ? 'Nachricht senden' : 'Schreibe zuerst eine Nachricht';
+        sendBtn.setAttribute('aria-label', blocked ? 'Senden wegen eines Nutzungslimits gesperrt' : chatBusy ? 'LiveOS antwortet gerade' : 'Nachricht senden');
         promptInput.style.height = 'auto';
         promptInput.style.height = Math.min(promptInput.scrollHeight,190) + 'px';
       }
