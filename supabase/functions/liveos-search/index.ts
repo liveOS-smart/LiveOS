@@ -238,10 +238,6 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return respond(405, { error: "Method not allowed." }, headers);
 
   const authorization = req.headers.get("Authorization") || "";
-  if (!authorization.startsWith("Bearer ")) {
-    return respond(401, { error: "Bitte melde dich erneut bei LiveOS an." }, headers);
-  }
-
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") || readSecretMap(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"));
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || readSecretMap(Deno.env.get("SUPABASE_SECRET_KEYS"));
@@ -249,13 +245,16 @@ Deno.serve(async (req: Request) => {
     return respond(500, { error: "Die serverseitige Supabase-Konfiguration fehlt." }, headers);
   }
 
-  const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
-    headers: { apikey: publishableKey, Authorization: authorization },
-  });
-  if (!authResponse.ok) {
-    return respond(401, { error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." }, headers);
+  let user: any = null;
+  if (authorization.startsWith("Bearer ")) {
+    const authResponse = await fetch(supabaseUrl + "/auth/v1/user", {
+      headers: { apikey: publishableKey, Authorization: authorization },
+    });
+    if (!authResponse.ok) {
+      return respond(401, { error: "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." }, headers);
+    }
+    user = await authResponse.json();
   }
-  const user = await authResponse.json();
 
   let body: any;
   try { body = await req.json(); }
@@ -263,7 +262,29 @@ Deno.serve(async (req: Request) => {
 
   const action = String(body.action || "search");
   if (action === "sync") {
-    if (user.id !== ADMIN_USER_ID) return respond(403, { error: "Keine Berechtigung für die Quellen-Synchronisierung." }, headers);
+    let cronAuthorized = false;
+    if (!user && req.headers.get("x-liveos-cron")) {
+      const providedToken = req.headers.get("x-liveos-cron") || "";
+      const configResponse = await supabaseRequest(
+        supabaseUrl + "/rest/v1/liveos_search_sync_config?id=eq.cron&select=token_hash,enabled",
+        serviceRoleKey,
+      );
+      if (!configResponse.ok) return respond(503, { error: "Die geplante Synchronisierung konnte nicht autorisiert werden." }, headers);
+      const configRows = await configResponse.json();
+      const expectedHash = Array.isArray(configRows) && configRows[0]?.enabled === true
+        ? String(configRows[0].token_hash || "")
+        : "";
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(providedToken));
+      const actualHash = Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, "0")).join("");
+      if (expectedHash.length === 64 && actualHash.length === expectedHash.length) {
+        let difference = 0;
+        for (let i = 0; i < expectedHash.length; i++) difference |= expectedHash.charCodeAt(i) ^ actualHash.charCodeAt(i);
+        cronAuthorized = difference === 0;
+      }
+    }
+    if (!cronAuthorized && user?.id !== ADMIN_USER_ID) {
+      return respond(403, { error: "Keine Berechtigung für die Quellen-Synchronisierung." }, headers);
+    }
     try {
       const result = await syncFeeds(supabaseUrl, serviceRoleKey);
       return respond(200, { ok: true, ...result }, headers);
@@ -273,6 +294,7 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action !== "search") return respond(400, { error: "Unbekannte Aktion." }, headers);
+  if (!user) return respond(401, { error: "Bitte melde dich zuerst bei LiveOS an." }, headers);
   const query = typeof body.query === "string" ? body.query.trim().replace(/[\u0000-\u001f]/g, " ").slice(0, 200) : "";
   if (query.length < 2) return respond(400, { error: "Bitte gib mindestens zwei Zeichen für die Suche ein." }, headers);
 
