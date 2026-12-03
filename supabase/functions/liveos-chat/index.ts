@@ -525,6 +525,7 @@ Deno.serve(async (req: Request) => {
             p_provider: "you_web_search",
             p_limit: 10,
             p_window_ms: 1000,
+            p_daily_limit: 100,
           }),
         });
 
