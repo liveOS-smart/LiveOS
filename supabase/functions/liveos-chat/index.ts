@@ -523,7 +523,22 @@ Deno.serve(async (req: Request) => {
         }, headers);
       }
       if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
-        return jsonResponse(429, { error: "Das Gemini-Nutzungslimit wurde erreicht. Bitte warte kurz und versuche es erneut." }, headers);
+        const searchRelated = /google[ _-]?search|grounding|search.{0,40}quota|quota.{0,40}search/i.test(message);
+        console.error("LiveOS upstream 429:", JSON.stringify({
+          model: usedModel,
+          searchRelated,
+          providerMessage: message.slice(0, 800),
+        }));
+        if (searchRelated) {
+          return jsonResponse(429, {
+            code: "GEMINI_SEARCH_QUOTA_OR_LIMIT",
+            error: "Google hat die Suchfunktion gerade mit HTTP 429 begrenzt. Das ist getrennt vom LiveOS-Nachrichtenlimit und kann das separate Google-Suchkontingent oder dessen Rate-Limit betreffen. Bitte versuche die Recherche später erneut.",
+          }, headers);
+        }
+        return jsonResponse(429, {
+          code: "GEMINI_UPSTREAM_QUOTA_OR_CAPACITY",
+          error: "Google Gemini hat diese Anfrage mit HTTP 429 abgewiesen. Das ist nicht das eigene LiveOS-Nachrichtenlimit. Google nennt dafür unter anderem ein Projekt- oder Modellkontingent sowie vorübergehend fehlende Serverkapazität. Die genaue Ursache wird jetzt im Supabase-Funktionslog protokolliert.",
+        }, headers);
       }
       if (/google_search|search.*not supported|tool.*not supported/i.test(message)) {
         return jsonResponse(502, { error: "Google Search wird für dieses Gemini-Modell oder deinen Agent-Platform-Zugang derzeit nicht unterstützt." }, headers);
