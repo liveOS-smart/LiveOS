@@ -12,7 +12,27 @@
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/liveos-icon-192.png?v=liveos-ai-v1">
   <link rel="manifest" href="./manifest.webmanifest?v=liveos-ai-v1">
   <title>LiveOS</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+  <script>
+    // Lade Supabase asynchron, damit ein langsamer CDN-Aufruf nicht die ganze App blockiert.
+    window.liveosSupabaseReady = new Promise(resolve => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js';
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      let settled = false;
+      let timer;
+      const finish = loaded => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(loaded && Boolean(window.supabase?.createClient));
+      };
+      timer = setTimeout(() => finish(false), 8000);
+      script.addEventListener('load', () => finish(true), { once:true });
+      script.addEventListener('error', () => finish(false), { once:true });
+      document.head.appendChild(script);
+    });
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -1644,8 +1664,15 @@
       const CACHE_PREFIX = 'liveos-conversations-v2:';
       const SETTINGS_KEY = 'liveos-preferences-v1';
       const $ = (selector, root = document) => root.querySelector(selector);
-      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-      const supabase = window.supabase?.createClient
+      const $ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      function withTimeout(promise, milliseconds, message) {
+        let timer;
+        const timeout = new Promise((_, reject) => {
+          timer = window.setTimeout(() => reject(new Error(message)), milliseconds);
+        });
+        return Promise.race([Promise.resolve(promise), timeout]).finally(() => window.clearTimeout(timer));
+      }
+      let supabase = window.supabase?.createClient
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
             auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
           })
@@ -2355,9 +2382,23 @@
       async function loadCloudChats() {
         const userId = currentUser?.id;
         if (!userId) return;
-        const { data, error } = await supabase.from(CHAT_TABLE)
-          .select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at')
-          .eq('user_id', userId).order('updated_at', { ascending:false }).limit(100);
+        let result;
+        try {
+          result = await withTimeout(
+            supabase.from(CHAT_TABLE)
+              .select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at')
+              .eq('user_id', userId).order('updated_at', { ascending:false }).limit(100),
+            7000,
+            'Zeitüberschreitung beim Laden des Cloud-Verlaufs.'
+          );
+        } catch (error) {
+          chats = loadCachedChats(userId);
+          renderAll();
+          console.warn('LiveOS cloud chat loading timed out:', error.message);
+          showToast('Der Cloud-Verlauf ist gerade nicht erreichbar. LiveOS bleibt geöffnet; lokale Unterhaltungen werden verwendet.');
+          return;
+        }
+        const { data, error } = result;
         if (error) {
           chats = loadCachedChats(userId);
           renderAll();
@@ -2412,8 +2453,18 @@
 
       async function loadCloudPreferences(userId) {
         if (!userId || !supabase) return false;
-        const { data, error } = await supabase.from(PREF_TABLE)
-          .select('preferences').eq('user_id', userId).maybeSingle();
+        let result;
+        try {
+          result = await withTimeout(
+            supabase.from(PREF_TABLE).select('preferences').eq('user_id', userId).maybeSingle(),
+            5000,
+            'Zeitüberschreitung beim Laden der LiveOS-Einstellungen.'
+          );
+        } catch (error) {
+          console.warn('LiveOS account preferences could not be loaded:', error.message);
+          return false;
+        }
+        const { data, error } = result;
         if (error) {
           console.warn('LiveOS account preferences could not be loaded:', error.message);
           return false;
@@ -2522,14 +2573,21 @@
         currentUser = user;
         showSplash();
         activationPromise = (async () => {
-          const hasCloudPreferences = await loadCloudPreferences(userId);
+          // Die Oberfläche zuerst öffnen. Cloud-Daten dürfen den App-Start nicht blockieren.
+          startAccountRealtime(userId);
+          renderAll();
+          if (currentUser?.id === userId) {
+            showApp();
+            renderAll();
+          }
+
           const metaName = user.user_metadata?.display_name;
+          const hasCloudPreferences = await loadCloudPreferences(userId);
           if (!hasCloudPreferences && typeof metaName === 'string' && metaName.trim()) {
             preferences = { ...preferences, displayName: metaName.trim().slice(0,50) };
             persistPreferences();
+            renderAll();
           }
-          startAccountRealtime(userId);
-          renderAll();
           await loadCloudChats();
           if (currentUser?.id === userId) {
             showApp();
@@ -2792,9 +2850,21 @@
         if (initializePromise) return initializePromise;
         initializePromise = (async () => {
           showSplash();
+          if (!supabase && window.liveosSupabaseReady) {
+            const libraryReady = await withTimeout(
+              window.liveosSupabaseReady,
+              8500,
+              'Die Supabase-Bibliothek konnte nicht rechtzeitig geladen werden.'
+            ).catch(() => false);
+            if (libraryReady && window.supabase?.createClient) {
+              supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+              });
+            }
+          }
           if (!supabase) {
             showAuthGate();
-            setAuthMessage('Die Supabase-Bibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite erneut.', 'error');
+            setAuthMessage('Die LiveOS-Verbindung konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite erneut.', 'error');
             return;
           }
           supabase.auth.onAuthStateChange((event, session) => {
@@ -2808,7 +2878,11 @@
             setTimeout(() => handleSession(session), 0);
           });
           try {
-            const result = await supabase.auth.getSession();
+            const result = await withTimeout(
+              supabase.auth.getSession(),
+              8000,
+              'Das Laden deines Anmeldestatus dauert zu lange. Prüfe deine Verbindung und lade LiveOS erneut.'
+            );
             if (result.error) throw result.error;
             if (result.data.session?.user) await activateUser(result.data.session.user);
             else { showAuthGate(); setAuthMode('signin'); }
