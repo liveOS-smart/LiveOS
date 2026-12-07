@@ -3231,13 +3231,74 @@
         chatStream.scrollTo({ top:chatStream.scrollHeight, behavior:'smooth' });
       });
       chatStream.addEventListener('scroll', updateChatScrollHint, { passive:true });
+      let historyPressTimer = null;
+      let historyPressPointerId = null;
+      let historyPressOrigin = null;
+      let suppressHistoryOpenUntil = 0;
+
+      function clearHistoryPress() {
+        if (historyPressTimer !== null) window.clearTimeout(historyPressTimer);
+        historyPressTimer = null;
+        historyPressPointerId = null;
+        historyPressOrigin = null;
+      }
+
+      // On touch devices a deliberate long press reveals the delete action.
+      // It must not also trigger the normal "open chat" click.
+      historyList.addEventListener('pointerdown', event => {
+        const openButton = event.target.closest('.history-open');
+        if (!openButton || event.pointerType === 'mouse') return;
+
+        clearHistoryPress();
+        historyList.querySelectorAll('.history-row.delete-revealed').forEach(row => row.classList.remove('delete-revealed'));
+        historyPressPointerId = event.pointerId;
+        historyPressOrigin = { x:event.clientX, y:event.clientY };
+
+        historyPressTimer = window.setTimeout(() => {
+          const row = openButton.closest('.history-row');
+          if (!row || !row.isConnected) return;
+          row.classList.add('delete-revealed');
+          suppressHistoryOpenUntil = Date.now() + 1100;
+          historyPressTimer = null;
+        }, 550);
+      });
+
+      document.addEventListener('pointermove', event => {
+        if (historyPressPointerId !== event.pointerId || !historyPressOrigin) return;
+        const moved = Math.hypot(
+          event.clientX - historyPressOrigin.x,
+          event.clientY - historyPressOrigin.y
+        );
+        if (moved > 12) clearHistoryPress();
+      }, { passive:true });
+
+      document.addEventListener('pointerup', event => {
+        if (historyPressPointerId === event.pointerId) clearHistoryPress();
+      });
+      document.addEventListener('pointercancel', event => {
+        if (historyPressPointerId === event.pointerId) clearHistoryPress();
+      });
+      historyList.addEventListener('contextmenu', event => {
+        if (event.target.closest('.history-open')) event.preventDefault();
+      });
+
       historyList.addEventListener('click', event => {
         const deleteButton = event.target.closest('[data-delete-chat]');
-        if (deleteButton) { deleteChat(deleteButton.dataset.deleteChat); return; }
+        if (deleteButton) {
+          suppressHistoryOpenUntil = 0;
+          deleteChat(deleteButton.dataset.deleteChat);
+          return;
+        }
         const openButton = event.target.closest('[data-chat-id]');
         if (!openButton) return;
+        if (event.detail !== 0 && Date.now() < suppressHistoryOpenUntil) {
+          event.preventDefault();
+          suppressHistoryOpenUntil = 0;
+          return;
+        }
         activeChatId = openButton.dataset.chatId;
-        renderAll(); closeSidebar();
+        renderAll();
+        closeSidebar();
       });
       composerForm.addEventListener('submit', event => { event.preventDefault(); sendMessage(promptInput.value); });
       function updateThinkingMenu() {
