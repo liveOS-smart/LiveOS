@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://liveos-smart.github.io/LiveOS/sitemap.xml
