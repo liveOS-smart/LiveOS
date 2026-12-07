@@ -36,6 +36,7 @@ const SYSTEM_INSTRUCTION = [
   "",
   "DEINE ARBEITSWEISE",
   "- Antworte in der Sprache des Nutzers.",
+  "- Wenn nach öffentlichen Instagram-, TikTok-, YouTube-, Twitch- oder LinkedIn-Profilen, Nutzernamen, Creatorn oder öffentlichen Personen gefragt wird, führe automatisch eine Live-Recherche durch, auch wenn der Nutzer nicht ausdrücklich 'im Internet' sagt. Nutze nur tatsächlich bereitgestellte öffentliche Quellenlinks. Verwechsle Personen gleichen Namens nicht und kennzeichne Unsicherheit.",
   "- Erkläre schwierige Themen verständlich.",
   "- Denke bei komplexen Aufgaben gründlich nach.",
   "- Erfinde keine Informationen.",
@@ -148,7 +149,12 @@ function shouldSearchOnline(query: string): boolean {
   const currentInformation = /\b(?:aktuell|derzeit|neueste[nrms]?|latest|recent|news|nachrichten|preis|preise|kurs|kurse|wetter|prognose|öffnungszeiten|fahrplan|spielplan|ergebnis|version|release|verfügbarkeit|gesetz|gesetzeslage|regelung|bundeskanzler|präsident|präsidentin|minister|ceo|event|veranstaltung|restaurant|hotel|café|cafe|reise|flug|bahn|vergleich|kaufberatung|empfehlung|empfehle|empfiehl|beste[nrs]?|besten)\b/i.test(value) ||
     /\b(?:heute|morgen|diese woche|diesen monat)\b.{0,100}\b(?:news|nachrichten|wetter|preis|preise|veranstaltung|öffnungszeiten|ergebnis|fahrplan|spielplan)\b/i.test(value);
 
-  return explicitSearch || currentInformation;
+  const socialPlatform = /\b(?:instagram|insta|tiktok|youtube|twitch|linkedin|facebook|threads|snapchat|twitter|x\.com)\b/i.test(value);
+  const socialProfileIntent = /\b(?:profil|profile|profilseite|account|konto|nutzer|nutzerin|username|benutzername|handle|influencer|creator|person|personen|leute|menschen|wer ist|wer steckt hinter|suche|such|finde|finden|recherchiere|name|namen|postet|beiträge|posts)\b/i.test(value) ||
+    /@[a-z0-9._]{2,}/i.test(value);
+  const socialProfileSearch = socialPlatform && socialProfileIntent;
+
+  return explicitSearch || currentInformation || socialProfileSearch;
 }
 
 function determineThinkingLevel(query: string, attachments: any[], mode: string | undefined): "low" | "medium" | "high" {
