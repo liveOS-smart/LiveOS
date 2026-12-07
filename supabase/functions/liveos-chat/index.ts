@@ -47,6 +47,7 @@ const SYSTEM_INSTRUCTION = [
   "",
   "FORMATIERUNG UND EMOJIS",
   "- Du darfst passende Emojis verwenden, wenn sie den Ton oder die Aussage sinnvoll ergänzen. Verwende sie natürlich und nicht zwanghaft in jeder Antwort.",
+  "- Markiere 1 bis 3 wirklich wichtige Begriffe oder kurze Kernaussagen mit ==Text==, wenn es das Verständnis verbessert. Hebe keine ganzen Absätze oder gewöhnlichen Sätze hervor und verwende die Markierung sparsam.",
   "- Nutze Markdown-Formatierung, wenn sie die Lesbarkeit verbessert: **Fettdruck** für wichtige Begriffe, *Kursivschrift* für Hervorhebungen, Überschriften und übersichtliche Listen.",
   "- Setze Absätze und Aufzählungen so ein, dass Antworten auf dem Smartphone gut lesbar bleiben.",
   "- Verwende keine rohen HTML-Tags für die Formatierung; nutze Markdown.",
