@@ -4,14 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f6fa">
-  <meta name="description" content="LiveOS – deine persönliche Allzweck-KI.">
+  <meta name="description" content="LiveOS ist deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte. Entwickle Ideen weiter und führe deine Unterhaltungen an einem Ort.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://liveos-smart.github.io/LiveOS/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:site_name" content="LiveOS">
+  <meta property="og:title" content="LiveOS – Deine persönliche Allzweck-KI">
+  <meta property="og:description" content="Deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte.">
+  <meta property="og:url" content="https://liveos-smart.github.io/LiveOS/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="LiveOS – Deine persönliche Allzweck-KI">
+  <meta name="twitter:description" content="Deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="LiveOS">
   <link rel="icon" type="image/svg+xml" href="./assets/liveos-icon.svg?v=liveos-ai-v1">
   <link rel="apple-touch-icon" sizes="192x192" href="./assets/liveos-icon-192.png?v=liveos-ai-v1">
   <link rel="manifest" href="./manifest.webmanifest?v=liveos-ai-v1">
-  <title>LiveOS</title>
+  <title>LiveOS – Deine persönliche Allzweck-KI</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://liveos-smart.github.io/LiveOS/#website",
+        "url": "https://liveos-smart.github.io/LiveOS/",
+        "name": "LiveOS",
+        "description": "Deine persönliche Allzweck-KI für Fragen, Texte, Programmierung und kreative Projekte.",
+        "inLanguage": "de-DE"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://liveos-smart.github.io/LiveOS/#application",
+        "name": "LiveOS",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web",
+        "url": "https://liveos-smart.github.io/LiveOS/",
+        "description": "Ein persönlicher KI-Assistent für Fragen, Texte, Programmierung und kreative Projekte."
+      }
+    ]
+  }
+  </script>
+  <script>window.liveosStartupSettled = false;</script>
   <script>
     // Lade Supabase asynchron, damit ein langsamer CDN-Aufruf nicht die ganze App blockiert.
     window.liveosSupabaseReady = new Promise(resolve => {
@@ -1351,6 +1387,8 @@
     }
 
 
+    .startup-recovery-screen{position:fixed;z-index:10001;inset:0;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 12% 8%,rgba(214,224,240,.72),transparent 32%),linear-gradient(145deg,#f7f8fa,#edf1f6);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+    .startup-recovery-screen[hidden]{display:none!important}
     .network-offline-screen{position:fixed;z-index:10000;inset:0;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 12% 8%,rgba(214,224,240,.72),transparent 32%),linear-gradient(145deg,#f7f8fa,#edf1f6);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
     .network-offline-screen[hidden]{display:none!important}
     .network-offline-card{width:min(100%,440px);padding:32px 26px;border:1px solid rgba(255,255,255,.96);border-radius:27px;background:rgba(255,255,255,.77);box-shadow:0 24px 70px rgba(34,48,70,.12),inset 0 1px 0 #fff;text-align:center}
@@ -1392,8 +1430,8 @@
             <div class="ua-auth-brand-copy"><div class="ua-auth-brand-name">LiveOS</div><div class="ua-auth-brand-sub">Deine persönliche Allzweck-KI</div></div>
           </div>
           <div class="ua-auth-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span id="authHeroBadge">Willkommen zurück</span></div>
-          <h1 id="authTitle" class="ua-auth-hero-title">Schön, dass du da bist.</h1>
-          <p id="authCopy" class="ua-auth-hero-copy">Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.</p>
+          <h1 id="authTitle" class="ua-auth-hero-title">Deine persönliche KI für Ideen, Wissen und Programmierung.</h1>
+          <p id="authCopy" class="ua-auth-hero-copy">LiveOS unterstützt dich beim Beantworten von Fragen, Schreiben von Texten, Programmieren und Entwickeln kreativer Projekte. Melde dich an, um deine Unterhaltungen zu speichern und fortzusetzen.</p>
           <div class="ua-auth-features">
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></svg> Ideen</span>
             <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></svg> Programmieren</span>
@@ -1648,6 +1686,14 @@
       <p class="network-offline-copy">LiveOS kann im Moment keine Verbindung zum Internet herstellen. KI-Antworten, Recherche und die Cloud-Synchronisierung sind vorübergehend pausiert.</p>
       <button class="network-offline-button" id="networkOfflineRetry" type="button">Verbindung erneut prüfen</button>
       <p class="network-offline-foot">Sobald deine Internetverbindung wieder da ist, verbindet sich LiveOS automatisch neu.</p>
+    </section>
+  </div>
+  <div class="startup-recovery-screen" id="startupRecoveryScreen" role="alert" aria-live="assertive" hidden>
+    <section class="network-offline-card">
+      <div class="network-offline-eyebrow">LiveOS · Start</div>
+      <h1 class="network-offline-title">LiveOS konnte nicht starten.</h1>
+      <p class="network-offline-copy">Der Start dauert ungewöhnlich lange. Deine gespeicherten Unterhaltungen wurden nicht gelöscht. Lade LiveOS neu und prüfe gegebenenfalls deine Internetverbindung.</p>
+      <button class="network-offline-button" id="startupRecoveryRetry" type="button">LiveOS neu starten</button>
     </section>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1967,7 +2013,7 @@
         $('#authConfirmGroup').hidden = !(isSignUp || isRecovery);
         $('#authPasswordLabel').textContent = isRecovery ? 'Neues Passwort' : 'Passwort';
         $('#authPassword').autocomplete = isSignUp || isRecovery ? 'new-password' : 'current-password';
-        $('#authTitle').textContent = isSignUp ? 'Dein LiveOS beginnt hier.' : isForgot ? 'Passwort zurücksetzen.' : isRecovery ? 'Neues Passwort festlegen.' : 'Schön, dass du da bist.';
+        $('#authTitle').textContent = isSignUp ? 'Dein LiveOS beginnt hier.' : isForgot ? 'Passwort zurücksetzen.' : isRecovery ? 'Neues Passwort festlegen.' : 'Deine persönliche KI für Ideen, Wissen und Programmierung.';
         $('#authHeroBadge').textContent = isSignUp ? 'Ein guter Start' : isForgot || isRecovery ? 'Kontozugang' : 'Willkommen zurück';
         $('#authFormHeading').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Passwort zurücksetzen' : isRecovery ? 'Neues Passwort festlegen' : 'Melde dich an';
         $('#authFormCopy').textContent = isSignUp ? 'Dauert nur einen kurzen Moment.' : isForgot ? 'Wir senden dir einen Link per E-Mail.' : isRecovery ? 'Wähle ein neues Passwort für dein Konto.' : 'Schön, dass du wieder da bist.';
@@ -1977,7 +2023,7 @@
             ? 'Wir senden dir einen Link, mit dem du ein neues Passwort festlegen kannst.'
             : isRecovery
               ? 'Wähle ein neues Passwort für dein LiveOS-Konto.'
-              : 'Melde dich an und setze deine Unterhaltungen dort fort, wo du aufgehört hast.';
+              : 'LiveOS unterstützt dich beim Beantworten von Fragen, Schreiben von Texten, Programmieren und Entwickeln kreativer Projekte. Melde dich an, um deine Unterhaltungen zu speichern und fortzusetzen.';
         $('#authSubmitLabel').textContent = isSignUp ? 'Konto erstellen' : isForgot ? 'Reset-Link senden' : isRecovery ? 'Passwort speichern' : 'Anmelden';
         $('#forgotPasswordBtn').hidden = !(isSignIn);
         $('#backToSignInBtn').hidden = !(isForgot || isRecovery);
@@ -1987,6 +2033,7 @@
       function showSplash() { appSplash.classList.remove('is-hidden'); }
       function hideSplash() { appSplash.classList.add('is-hidden'); }
       function showAuthGate() {
+        window.liveosStartupSettled = true;
         document.body.classList.remove('app-authenticated');
         document.body.classList.add('auth-booting');
         $('#authFormWrap').hidden = false;
@@ -1994,6 +2041,7 @@
         hideSplash();
       }
       function showApp() {
+        window.liveosStartupSettled = true;
         document.body.classList.remove('auth-booting');
         document.body.classList.add('app-authenticated');
         authGate.style.display = 'none';
@@ -3109,6 +3157,18 @@
     (() => {
       const screen = document.getElementById('networkOfflineScreen');
       const retry = document.getElementById('networkOfflineRetry');
+      const startupRecovery = document.getElementById('startupRecoveryScreen');
+      const startupRetry = document.getElementById('startupRecoveryRetry');
+      if (startupRecovery && startupRetry) {
+        window.setTimeout(() => {
+          const splash = document.getElementById('appSplash');
+          if (!window.liveosStartupSettled && navigator.onLine && splash && !splash.classList.contains('is-hidden')) {
+            splash.classList.add('is-hidden');
+            startupRecovery.hidden = false;
+          }
+        }, 22000);
+        startupRetry.addEventListener('click', () => window.location.reload());
+      }
       if (!screen || !retry) return;
       const update = () => { screen.hidden = navigator.onLine; };
       window.addEventListener('offline', update);
