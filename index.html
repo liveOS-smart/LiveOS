@@ -1400,6 +1400,18 @@
     .network-offline-button{width:100%;height:46px;margin-top:24px;border:0;border-radius:13px;color:#fff;background:linear-gradient(135deg,#304865,#20334e);box-shadow:0 7px 18px rgba(35,51,77,.2);font-size:12px;font-weight:850;cursor:pointer}
     .network-offline-foot{margin-top:14px;color:#78869a;font-size:10px;font-weight:560;line-height:1.6}
 
+    .message-markdown mark.message-markdown-highlight{color:#24466f;background:rgba(207,226,250,.68);box-shadow:inset 0 -1px 0 rgba(87,132,195,.22);border-radius:.22em;padding:0 .14em;font-weight:690;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+    .composer-zone{position:relative}
+    .chat-scroll-hint{position:absolute;z-index:45;left:50%;bottom:calc(100% + 10px);display:inline-flex;align-items:center;gap:9px;min-height:48px;max-width:calc(100vw - 32px);padding:6px 13px 6px 7px;border:1px solid rgba(226,232,240,.96);border-radius:999px;color:#465873;background:rgba(255,255,255,.94);box-shadow:0 9px 28px rgba(27,43,65,.13),inset 0 1px 0 #fff;-webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%);font-size:12px;font-weight:680;white-space:nowrap;cursor:pointer;transform:translateX(-50%);animation:chatHintIn .18s ease both}
+    .chat-scroll-hint[hidden],.chat-scroll-hint [hidden]{display:none!important}
+    .chat-scroll-hint .typing-dots{width:34px;height:34px;flex:0 0 34px}
+    .chat-scroll-hint .typing-dots i{top:14px;left:14px}
+    .chat-scroll-hint-label{overflow:hidden;text-overflow:ellipsis}
+    .chat-scroll-hint-arrow{display:grid;width:25px;height:25px;flex:0 0 25px;place-items:center;margin-left:2px;border-radius:50%;color:#526b8b;background:#eef3f9}
+    .chat-scroll-hint-arrow svg{width:15px;height:15px}
+    @keyframes chatHintIn{from{opacity:0;transform:translate(-50%,5px)}to{opacity:1;transform:translate(-50%,0)}}
+    @media(max-width:580px){.chat-scroll-hint{min-height:45px;gap:8px;padding:5px 11px 5px 6px;font-size:11px}.chat-scroll-hint .typing-dots{width:33px;height:33px;flex-basis:33px}}
+    @media(prefers-reduced-motion:reduce){.chat-scroll-hint{animation:none}}
   </style>
 </head>
 <body class="auth-booting">
@@ -1564,6 +1576,13 @@
         </div>
         <div class="chat-stream" id="chatStream" aria-live="polite"></div>
         <div class="composer-zone">
+          <button class="chat-scroll-hint" id="chatScrollHint" type="button" hidden aria-label="Zum Ende der Unterhaltung springen">
+            <span class="typing-dots" id="chatScrollHintSpinner" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="chat-scroll-hint-label" id="chatScrollHintLabel">LiveOS denkt nach …</span>
+            <span class="chat-scroll-hint-arrow" id="chatScrollHintArrow" aria-hidden="true" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+            </span>
+          </button>
           <div class="composer-notice" id="composerNotice" role="status" aria-live="polite" hidden></div>
           <form class="composer" id="composerForm" autocomplete="off">
             <div class="composer-entry">
@@ -1728,6 +1747,10 @@
       const mobileScrim = $('#mobileScrim');
       const welcome = $('#welcome');
       const chatStream = $('#chatStream');
+      const chatScrollHint = $('#chatScrollHint');
+      const chatScrollHintSpinner = $('#chatScrollHintSpinner');
+      const chatScrollHintLabel = $('#chatScrollHintLabel');
+      const chatScrollHintArrow = $('#chatScrollHintArrow');
       const promptInput = $('#promptInput');
       const sendBtn = $('#sendBtn');
       const composerForm = $('#composerForm');
@@ -1753,6 +1776,8 @@
       let authMode = 'signin';
       let authBusy = false;
       let chatBusy = false;
+      let typingRevealState = null;
+      let typingRevealTimer = null;
       let sendBlockedReason = '';
       let loadingUserId = null;
       let localCacheKey = null;
@@ -2235,6 +2260,7 @@
         output = output.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>');
         output = output.replace(/__([^_\n]+?)__/g, '<strong>$1</strong>');
         output = output.replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+        output = output.replace(/==([^=\n]+?)==/g, '<mark class="message-markdown-highlight">$1</mark>');
         output = output.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>');
         output = output.replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em>$1</em>');
 
@@ -2351,24 +2377,96 @@
         const avatar = isUser ? icons.user : '<svg viewBox="0 0 1600 1600" role="img" aria-label="LiveOS"><use href="#liveos-app-icon"></use></svg>';
         const copyAction = '<div class="message-actions"><button class="message-action" type="button" data-copy-message="' + index + '">' + icons.copy + 'Text kopieren</button></div>';
         const sources = !isUser ? renderSourceList(message) : '';
-        const body = isUser ? escapeHTML(message.text).replace(/\r?\n/g,'<br>') : renderRichText(message.text);
+        const displayText = !isUser && typingRevealState?.chatId === activeChatId && typingRevealState.message === message
+          ? typingRevealState.visibleText
+          : message.text;
+        const body = isUser ? escapeHTML(message.text).replace(/\r?\n/g,'<br>') : renderRichText(displayText);
         const attachments = isUser ? renderMessageAttachments(message.attachments) : '';
-        return '<article class="message ' + (isUser ? 'user' : 'assistant') + '">'
+        return '<article class="message ' + (isUser ? 'user' : 'assistant') + '" data-message-index="' + index + '">'
           + '<div class="message-avatar ' + (isUser ? '' : 'brand-avatar') + '">' + avatar + '</div>'
           + '<div class="message-body"><div class="message-meta">' + (isUser ? 'Du' : 'LiveOS') + ' · ' + escapeHTML(message.time || '') + '</div>'
           + '<div class="message-bubble">' + body + attachments + '</div>' + sources + copyAction + '</div></article>';
       }
+      function isChatNearBottom() {
+        return chatStream.scrollHeight - chatStream.scrollTop - chatStream.clientHeight < 110;
+      }
+      function updateChatScrollHint() {
+        if (!chatScrollHint) return;
+        const chat = getActiveChat();
+        const awayFromBottom = chatStream.classList.contains('visible') && !isChatNearBottom();
+        chatScrollHint.hidden = !awayFromBottom;
+        const thinking = Boolean(chat?.pending);
+        chatScrollHintSpinner.hidden = !thinking;
+        chatScrollHintArrow.hidden = thinking;
+        chatScrollHintLabel.textContent = thinking ? 'LiveOS denkt nach …' : 'Zum Ende springen';
+        chatScrollHint.setAttribute('aria-label', thinking
+          ? 'Zur aktuellen Antwort springen. LiveOS denkt nach.'
+          : 'Zum Ende der Unterhaltung springen');
+      }
+      function finishTypingReveal() {
+        window.clearTimeout(typingRevealTimer);
+        typingRevealTimer = null;
+        typingRevealState = null;
+      }
+      function prepareTypingReveal(chat, message) {
+        finishTypingReveal();
+        const text = String(message?.text || '');
+        if (!text || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+        const segments = typeof Intl.Segmenter === 'function'
+          ? Array.from(new Intl.Segmenter(undefined, { granularity:'grapheme' }).segment(text), part => part.segment)
+          : Array.from(text);
+        if (!segments.length) return false;
+        const interval = 24;
+        const duration = Math.min(14000, Math.max(1100, segments.length * 25));
+        const steps = Math.max(1, Math.ceil(duration / interval));
+        const step = Math.max(1, Math.ceil(segments.length / steps));
+        typingRevealState = { chatId:chat.id, message, segments, visibleCount:0, visibleText:'', interval, step };
+        return true;
+      }
+      function advanceTypingReveal() {
+        const state = typingRevealState;
+        if (!state) return;
+        const chat = getActiveChat();
+        if (!chat || chat.id !== state.chatId || !chat.messages.includes(state.message)) {
+          finishTypingReveal();
+          return;
+        }
+        const shouldFollow = isChatNearBottom();
+        state.visibleCount = Math.min(state.segments.length, state.visibleCount + state.step);
+        state.visibleText = state.segments.slice(0, state.visibleCount).join('');
+        const messageIndex = chat.messages.indexOf(state.message);
+        const bubble = chatStream.querySelector('[data-message-index="' + messageIndex + '"] .message-bubble');
+        if (bubble) bubble.innerHTML = renderRichText(state.visibleText);
+        if (shouldFollow) chatStream.scrollTop = chatStream.scrollHeight;
+        updateChatScrollHint();
+        if (state.visibleCount >= state.segments.length) {
+          finishTypingReveal();
+          if (bubble) bubble.innerHTML = renderRichText(state.message.text);
+          updateChatScrollHint();
+          return;
+        }
+        typingRevealTimer = window.setTimeout(advanceTypingReveal, state.interval);
+      }
       function renderChat() {
+        const chat = getActiveChat();
+        if (typingRevealState && typingRevealState.chatId !== (chat?.id || null)) finishTypingReveal();
+        const shouldFollowBottom = !chatStream.classList.contains('visible') || isChatNearBottom();
         codeArtifactStore.clear();
         codeArtifactSerial = 0;
-        const chat = getActiveChat();
         const hasMessages = Boolean(chat && chat.messages.length);
         welcome.style.display = hasMessages ? 'none' : 'flex';
         chatStream.classList.toggle('visible', hasMessages);
         topTitle.textContent = hasMessages ? chat.title : 'Neue Unterhaltung';
-        if (!hasMessages) { chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : ''; return; }
+        if (!hasMessages) {
+          chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : '';
+          updateChatScrollHint();
+          return;
+        }
         chatStream.innerHTML = chat.messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : '');
-        requestAnimationFrame(() => { chatStream.scrollTop = chatStream.scrollHeight; });
+        requestAnimationFrame(() => {
+          if (shouldFollowBottom) chatStream.scrollTop = chatStream.scrollHeight;
+          updateChatScrollHint();
+        });
       }
       function renderAll() {
         renderHistory(); renderChat(); renderWelcome(); renderProfile();
@@ -2383,17 +2481,19 @@
         const chat = getActiveChat();
         if (!chat) return;
         const now = Date.now();
-        chat.messages.push({
+        const message = {
           role, text, time:timeNow(now),
           citations:Array.isArray(citationData.citations) ? citationData.citations : [],
           searchQueries:Array.isArray(citationData.searchQueries) ? citationData.searchQueries : [],
           attachments:cleanAttachments(citationData.attachments)
-        });
+        };
+        chat.messages.push(message);
         chat.updatedAt = now;
         if (role === 'user' && (chat.title === 'Neue Unterhaltung' || chat.title === 'Neuer Chat')) {
           const title = text.trim().replace(/\s+/g,' ');
           chat.title = title.length > 39 ? title.slice(0,39) + '…' : title;
         }
+        return message;
       }
       function rowFromChat(chat) {
         return {
@@ -2688,6 +2788,7 @@
         updateComposer();
       }
       async function sendMessage(text) {
+        if (typingRevealState) finishTypingReveal();
         const attachments = pendingAttachments.map(item => ({ ...item }));
         let clean = String(text || '').trim();
         if (!clean && attachments.length) clean = 'Bitte sieh dir die angehängten Dateien an und hilf mir damit.';
@@ -2709,6 +2810,7 @@
         updateComposer();
         renderAll();
         let failureCode = '';
+        let assistantMessageToReveal = null;
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
@@ -2749,7 +2851,7 @@
           if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
           if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
           chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
-          addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
+          assistantMessageToReveal = addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
         } catch (error) {
           const message = error.message || 'Unbekannter Fehler';
           chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
@@ -2773,7 +2875,9 @@
           chatBusy = false;
           attachBtn.disabled = false;
           await persistChat(chat, false);
+          if (assistantMessageToReveal) prepareTypingReveal(chat, assistantMessageToReveal);
           renderAll();
+          if (assistantMessageToReveal) advanceTypingReveal();
           updateComposer();
           if (realtimeRefreshQueued) {
             realtimeRefreshQueued = false;
@@ -2974,6 +3078,10 @@
       $('#bonusCodeInput').addEventListener('keydown', event => { if (event.key === 'Enter') redeemBonusCode(); });
       document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeBonusModal(); closeSidebar(); } });
       $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
+      chatScrollHint.addEventListener('click', () => {
+        chatStream.scrollTo({ top:chatStream.scrollHeight, behavior:'smooth' });
+      });
+      chatStream.addEventListener('scroll', updateChatScrollHint, { passive:true });
       historyList.addEventListener('click', event => {
         const deleteButton = event.target.closest('[data-delete-chat]');
         if (deleteButton) { deleteChat(deleteButton.dataset.deleteChat); return; }
