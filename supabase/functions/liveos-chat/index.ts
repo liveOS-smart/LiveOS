@@ -495,12 +495,14 @@ Deno.serve(async (req: Request) => {
   );
 
   if (requestMessage) {
-    // When the saved row is one turn behind, rebuild the in-memory transcript
-    // with the exact current input rather than failing with a missing-message error.
-    if (!latestUserMessage || latestUserMessage.text.trim() !== requestMessage) {
-      messages.push({ role: "user", text: requestMessage });
+    // Keep saved attachments on the matching message. Replacing the complete
+    // object here would silently drop images and PDFs before Gemini receives them.
+    if (latestUserMessage && latestUserMessage.text.trim() === requestMessage) {
+      latestUserMessage = { ...latestUserMessage, text: requestMessage };
+    } else {
+      latestUserMessage = { role: "user", text: requestMessage };
+      messages.push(latestUserMessage);
     }
-    latestUserMessage = { role: "user", text: requestMessage };
   }
 
   if (!latestUserMessage?.text?.trim()) {
