@@ -2971,7 +2971,7 @@
       composerForm.addEventListener('submit', event => { event.preventDefault(); sendMessage(promptInput.value); });
       function updateThinkingMenu() {
         const mode = preferences.thinkingMode === 'high' ? 'high' : 'auto';
-        $('.thinking-mode-btn', attachMenu).forEach(button => {
+        $$('.thinking-mode-btn', attachMenu).forEach(button => {
           const selected = button.dataset.thinkingMode === mode;
           button.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
