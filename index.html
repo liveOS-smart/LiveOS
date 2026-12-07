@@ -1023,7 +1023,7 @@
 
 
     /* Mobile viewport lock: the app itself never overscrolls beyond the visible screen. */
-    @media (pointer:coarse), (max-width:920px) {
+    @media (pointer:coarse), (max-width:1180px) {
       html, body {
         width:100%;
         height:100dvh;
@@ -1046,30 +1046,44 @@
         overscroll-behavior:none;
       }
       .main {
-        height:100%;
+        width:100%;
+        height:100dvh;
         min-height:0;
-        max-height:100%;
+        max-height:100dvh;
+        flex:1 1 auto;
         overflow:hidden;
         border-radius:0;
       }
+      .topbar {
+        flex:0 0 64px;
+        min-height:64px;
+      }
       .main-content {
+        position:relative;
         display:flex;
         flex:1 1 0;
         flex-direction:column;
+        width:100%;
         min-height:0;
         overflow:hidden;
         overscroll-behavior:none;
+        padding-bottom:max(12px, env(safe-area-inset-bottom));
       }
       .chat-stream {
+        display:block;
         flex:1 1 0;
         min-height:0;
+        overflow-x:hidden;
         overflow-y:auto;
         overscroll-behavior:contain;
         -webkit-overflow-scrolling:touch;
       }
       .composer-zone {
+        position:relative;
         flex:0 0 auto;
         min-width:0;
+        margin-top:auto;
+        padding-bottom:2px;
       }
       .bonus-nav-btn,
       .bonus-nav-btn:hover,
@@ -1420,31 +1434,38 @@
     @media(max-width:580px){.chat-scroll-hint{min-height:45px;gap:8px;padding:5px 11px 5px 6px;font-size:11px}.chat-scroll-hint .typing-dots{width:33px;height:33px;flex-basis:33px}}
     @media(prefers-reduced-motion:reduce){.chat-scroll-hint{animation:none}}
   
-    /* Frosted composer, scroll fade and responsive text field. */
-    .chat-stream { position:relative; z-index:1; }
+    /* Frosted input stays at the bottom; the message fade belongs at the TOP. */
+    .chat-stream {
+      position:relative;
+      z-index:1;
+      min-height:0;
+    }
+    .chat-stream::before {
+      content:"";
+      position:sticky;
+      top:0;
+      z-index:5;
+      display:block;
+      width:100%;
+      height:88px;
+      margin-bottom:-88px;
+      pointer-events:none;
+      background:linear-gradient(180deg,
+        rgba(246,248,252,.96) 0%,
+        rgba(246,248,252,.76) 32%,
+        rgba(246,248,252,.32) 68%,
+        rgba(246,248,252,0) 100%);
+      -webkit-backdrop-filter:blur(12px) saturate(140%);
+      backdrop-filter:blur(12px) saturate(140%);
+    }
     .composer-zone {
       position:relative;
       z-index:2;
       isolation:isolate;
+      flex:0 0 auto;
       padding-top:14px;
     }
-    .composer-zone::before {
-      content:"";
-      position:absolute;
-      z-index:0;
-      top:-86px;
-      left:-18px;
-      right:-18px;
-      height:86px;
-      pointer-events:none;
-      background:linear-gradient(180deg,
-        rgba(246,248,252,.94) 0%,
-        rgba(246,248,252,.68) 34%,
-        rgba(246,248,252,.28) 70%,
-        rgba(246,248,252,.06) 100%);
-      -webkit-backdrop-filter:blur(9px) saturate(135%);
-      backdrop-filter:blur(9px) saturate(135%);
-    }
+    .composer-zone::before { content:none; }
     .composer-notice {
       position:relative;
       z-index:1;
