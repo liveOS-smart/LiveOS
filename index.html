@@ -1497,6 +1497,22 @@
       }
     }
 
+
+    /* Frosted glass belongs to the actual chat header, not as a detached fade over messages. */
+    .topbar {
+      position:relative;
+      z-index:10;
+      border-bottom:1px solid rgba(224,231,240,.72)!important;
+      background:rgba(248,250,253,.76)!important;
+      box-shadow:0 7px 24px rgba(28,42,64,.045);
+      -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+      backdrop-filter:blur(28px) saturate(160%)!important;
+    }
+    .chat-stream::before {
+      content:none!important;
+      display:none!important;
+    }
+
 </style>
 </head>
 <body class="auth-booting">
