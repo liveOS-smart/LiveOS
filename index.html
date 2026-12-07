@@ -2040,7 +2040,7 @@
       }
       function hideSplash() {
         window.clearTimeout(splashHideTimer);
-        const remaining = Math.max(0, 3000 - (Date.now() - splashShownAt));
+        const remaining = Math.max(0, 2000 - (Date.now() - splashShownAt));
         splashHideTimer = window.setTimeout(() => {
           appSplash.classList.add('is-hidden');
           splashHideTimer = null;
