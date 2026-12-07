@@ -1778,6 +1778,7 @@
       let chatBusy = false;
       let typingRevealState = null;
       let typingRevealTimer = null;
+      let renderedChatId = null;
       let sendBlockedReason = '';
       let loadingUserId = null;
       let localCacheKey = null;
@@ -2450,7 +2451,9 @@
       function renderChat() {
         const chat = getActiveChat();
         if (typingRevealState && typingRevealState.chatId !== (chat?.id || null)) finishTypingReveal();
-        const shouldFollowBottom = !chatStream.classList.contains('visible') || isChatNearBottom();
+        const nextChatId = chat?.id || null;
+        const shouldFollowBottom = renderedChatId !== nextChatId || !chatStream.classList.contains('visible') || isChatNearBottom();
+        renderedChatId = nextChatId;
         codeArtifactStore.clear();
         codeArtifactSerial = 0;
         const hasMessages = Boolean(chat && chat.messages.length);
