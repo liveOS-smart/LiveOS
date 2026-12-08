@@ -1807,7 +1807,7 @@
             </div>
           </form>
           <input id="attachmentInput" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml">
-          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Textnachrichten werden standardmäßig lokal auf deinem Gerät verarbeitet. Für Recherchen nutzt LiveOS den eigenen Quellenindex. Eine Übertragung an ein externes KI-Modell erfolgt nur nach deiner Zustimmung. Bilder und PDFs benötigen derzeit ebenfalls deine Zustimmung zur Verarbeitung über Google Gemini.</span></div>
+          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Textnachrichten werden standardmäßig lokal auf deinem Gerät verarbeitet. Für Recherchen nutzt LiveOS den eigenen Quellenindex. Eine Übertragung an ein externes KI-Modell erfolgt nur nach deiner Zustimmung. Bilder und PDFs können derzeit nur über eine externe Anhang-Analyse verarbeitet werden, die vorher deine Zustimmung benötigt.</span></div>
         </div>
       </section>
     </main>
@@ -1851,7 +1851,7 @@
       </div>
       <div class="setting-group">
         <div class="setting-label">KI-Verbindung</div>
-        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung kann nach deiner ausdrücklichen Zustimmung OpenRouter als Cloud-Fallback genutzt werden. Der eigene Suchindex bleibt bei LiveOS. Bilder und PDFs werden nur nach deiner Zustimmung über Google Gemini verarbeitet.</span></div>
+        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung kann nach deiner ausdrücklichen Zustimmung OpenRouter als Cloud-Fallback genutzt werden. Der eigene Suchindex bleibt bei LiveOS. Bilder und PDFs können nach deiner Zustimmung über einen externen KI-Dienst analysiert werden.</span></div>
       </div>
       <div class="modal-actions">
         <button class="text-danger" id="clearChatsBtn" type="button">Alle Unterhaltungen löschen</button>
