@@ -1576,6 +1576,24 @@
       }
     }
 
+    .ai-engine-status {
+      display:inline-flex; align-items:center; gap:7px; min-height:31px; padding:6px 10px;
+      border:1px solid rgba(255,255,255,.86); border-radius:999px; color:#788395;
+      background:rgba(255,255,255,.52); box-shadow:0 2px 7px rgba(30,44,65,.025);
+      font-size:9px; font-weight:730; white-space:nowrap;
+    }
+    .ai-engine-dot { width:7px; height:7px; flex:0 0 7px; border-radius:50%; background:#8792a3; }
+    .ai-engine-status[data-mode="local"] .ai-engine-dot { background:#467864; }
+    .ai-engine-status[data-mode="loading"] .ai-engine-dot,
+    .ai-engine-status[data-mode="search"] .ai-engine-dot { background:#b28a4b; animation:ai-status-pulse 1.15s ease-in-out infinite; }
+    .ai-engine-status[data-mode="cloud"] .ai-engine-dot { background:#57789e; }
+    .ai-engine-status[data-mode="unavailable"] .ai-engine-dot { background:#bd5960; }
+    @keyframes ai-status-pulse { 50% { opacity:.35; transform:scale(.82); } }
+    @media (max-width:700px) {
+      .ai-engine-status { width:30px; min-height:30px; justify-content:center; padding:0; }
+      .ai-engine-status-label { display:none; }
+    }
+
 </style>
 </head>
 <body class="auth-booting">
@@ -1725,6 +1743,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="2"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg>
             <span class="bonus-nav-label">Code eintragen</span>
           </button>
+          <div class="ai-engine-status" id="aiEngineStatus" data-mode="idle" role="status" aria-live="polite" title="Das lokale Modell wird beim ersten Senden eingerichtet.">
+            <span class="ai-engine-dot" aria-hidden="true"></span>
+            <span class="ai-engine-status-label" id="aiEngineStatusLabel">Lokale KI</span>
+          </div>
           <button class="top-icon" id="topSettingsBtn" type="button" title="Einstellungen öffnen" aria-label="Einstellungen öffnen">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4M15 10v4M11 16v4"/><circle cx="9" cy="6" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="11" cy="18" r="1.8" fill="currentColor" stroke="none"/></svg>
           </button>
@@ -1785,7 +1807,7 @@
             </div>
           </form>
           <input id="attachmentInput" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml">
-          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Deine Nachrichten werden zur Beantwortung an Google Gemini übermittelt. Bei Web-Recherchen zeigt LiveOS verfügbare Quellen direkt unter der Antwort.</span></div>
+          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Textnachrichten werden standardmäßig lokal auf deinem Gerät verarbeitet. Für Recherchen nutzt LiveOS den eigenen Quellenindex. Eine Übertragung an ein externes KI-Modell erfolgt nur nach deiner Zustimmung. Bilder und PDFs benötigen derzeit ebenfalls deine Zustimmung zur Verarbeitung über Google Gemini.</span></div>
         </div>
       </section>
     </main>
@@ -1829,7 +1851,7 @@
       </div>
       <div class="setting-group">
         <div class="setting-label">KI-Verbindung</div>
-        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS antwortet über Gemini 3.5 Flash-Lite. Google Search ist derzeit deaktiviert. Dein API-Schlüssel bleibt ausschließlich serverseitig in Supabase gespeichert.</span></div>
+        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung kann nach deiner ausdrücklichen Zustimmung OpenRouter als Cloud-Fallback genutzt werden. Der eigene Suchindex bleibt bei LiveOS. Bilder und PDFs werden nur nach deiner Zustimmung über Google Gemini verarbeitet.</span></div>
       </div>
       <div class="modal-actions">
         <button class="text-danger" id="clearChatsBtn" type="button">Alle Unterhaltungen löschen</button>
@@ -1906,6 +1928,55 @@
             auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
           })
         : null;
+
+      let localAIClient = null;
+      let localAIClientPromise = null;
+      function setAIEngineStatus(state = {}) {
+        const mode = String(state.mode || 'idle');
+        const label = String(state.label || 'Lokale KI');
+        const detail = String(state.detail || label);
+        const statusPill = $('#aiEngineStatus');
+        if (statusPill) {
+          statusPill.dataset.mode = mode;
+          statusPill.title = detail;
+          const statusLabel = $('#aiEngineStatusLabel');
+          if (statusLabel) statusLabel.textContent = label;
+        }
+        const connectionStatus = $('#aiConnectionStatus');
+        const connectionCopy = connectionStatus?.querySelector('span');
+        if (connectionCopy) {
+          connectionCopy.textContent = mode === 'local'
+            ? 'Die lokale Qwen-KI verarbeitet Textnachrichten direkt auf diesem Gerät. Nur die Chat-Synchronisierung und eine angeforderte Suche verwenden die LiveOS-Verbindung.'
+            : mode === 'cloud'
+              ? 'Diese Antwort wurde nach deiner Zustimmung über ein externes Cloudmodell verarbeitet.'
+              : mode === 'loading'
+                ? detail
+                : mode === 'unavailable'
+                  ? detail
+                  : 'LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung fragt LiveOS vor jeder Cloud-Übertragung nach deiner Zustimmung.';
+        }
+      }
+      async function getLocalAIClient() {
+        if (localAIClient) return localAIClient;
+        if (!localAIClientPromise) {
+          localAIClientPromise = import('./assets/liveos-local-ai.js')
+            .then(({ createLiveOSAI }) => {
+              if (typeof createLiveOSAI !== 'function') throw new Error('Das lokale KI-Modul konnte nicht geladen werden.');
+              localAIClient = createLiveOSAI({
+                supabaseClient: supabase,
+                onStatus: setAIEngineStatus,
+                modelOverride: 'auto'
+              });
+              return localAIClient;
+            })
+            .catch(error => {
+              localAIClientPromise = null;
+              setAIEngineStatus({ mode:'unavailable', label:'KI nicht verfügbar', detail:'Das lokale KI-Modul konnte nicht geladen werden.' });
+              throw error;
+            });
+        }
+        return await localAIClientPromise;
+      }
 
       const sidebar = $('#sidebar');
       const mobileScrim = $('#mobileScrim');
@@ -2981,44 +3052,66 @@
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
-          const deviceTimeZone = (() => {
-            try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; }
-            catch { return 'Europe/Berlin'; }
-          })();
-          const response = await supabase.functions.invoke('liveos-chat', {
-            body: {
-              conversationId:chat.id,
-              message:clean,
+          const needsVisionCloud = attachments.some(item => item.kind === 'image' || item.kind === 'document');
+          if (needsVisionCloud) {
+            const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an Google Gemini übertragen, damit sie analysiert werden können?');
+            if (!approved) throw new Error('Die Übertragung von Bild oder PDF wurde abgelehnt. Deine Anhänge bleiben in deinem LiveOS-Verlauf.');
+            setAIEngineStatus({ mode:'cloud', label:'Gemini für Anhang', detail:'Bild- oder PDF-Analyse läuft nach deiner Zustimmung über Google Gemini.' });
+            const deviceTimeZone = (() => {
+              try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; }
+              catch { return 'Europe/Berlin'; }
+            })();
+            const response = await supabase.functions.invoke('liveos-chat', {
+              body: {
+                conversationId:chat.id,
+                message:clean,
+                replyStyle:preferences.replyStyle,
+                thinkingMode:preferences.thinkingMode,
+                localNow:new Date().toISOString(),
+                timeZone:deviceTimeZone
+              }
+            });
+            const data = response.data;
+            const error = response.error;
+            if (error) {
+              let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
+              try {
+                const context = error.context;
+                if (context && typeof context.json === 'function') {
+                  const body = await context.json();
+                  failureCode = typeof body?.code === 'string' ? body.code : failureCode;
+                  detail = body.error || body.message || detail;
+                  if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Die Bild- und PDF-Analyse ist derzeit nicht erreichbar.';
+                }
+              } catch {}
+              throw new Error(detail);
+            }
+            if (!data || data.error) {
+              failureCode = typeof data?.code === 'string' ? data.code : failureCode;
+              if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Der Gemini-Schlüssel für die Bild- und PDF-Analyse fehlt.');
+              throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
+            }
+            if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
+            if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
+            chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
+            assistantMessageToReveal = addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
+          } else {
+            const history = chat.messages.slice(0, -1)
+              .filter(message => message.role === 'user' || message.role === 'assistant')
+              .map(message => ({ role:message.role, content:message.text }));
+            const ai = await getLocalAIClient();
+            const result = await ai.ask(clean, history, {
               replyStyle:preferences.replyStyle,
               thinkingMode:preferences.thinkingMode,
-              localNow:new Date().toISOString(),
-              timeZone:deviceTimeZone
-            }
-          });
-          const data = response.data;
-          const error = response.error;
-          if (error) {
-            let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
-            try {
-              const context = error.context;
-              if (context && typeof context.json === 'function') {
-                const body = await context.json();
-                failureCode = typeof body?.code === 'string' ? body.code : failureCode;
-                detail = body.error || body.message || detail;
-                if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.';
-              }
-            } catch {}
-            throw new Error(detail);
+              attachments
+            });
+            const citations = (Array.isArray(result.sources) ? result.sources : [])
+              .map(source => ({ title:source.title, url:source.url }));
+            assistantMessageToReveal = addMessage('assistant', result.text, {
+              citations,
+              searchQueries:citations.length ? [clean] : []
+            });
           }
-          if (!data || data.error) {
-            failureCode = typeof data?.code === 'string' ? data.code : failureCode;
-            if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Der Gemini-Schlüssel fehlt noch. Hinterlege GEMINI_API_KEY in Supabase → Edge Functions → Secrets.');
-            throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
-          }
-          if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
-          if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
-          chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
-          assistantMessageToReveal = addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
         } catch (error) {
           const message = error.message || 'Unbekannter Fehler';
           chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
