@@ -68,7 +68,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       try { consent = localStorage.getItem(CONSENT_KEY) === "accepted"; } catch { /* Private Browsermodi können Storage sperren. */ }
       if (!consent) {
         const accepted = window.confirm(
-          "LiveOS möchte die lokale KI direkt auf diesem Gerät einrichten. Dafür wird einmalig ein großer Modell-Download benötigt. Die Modellgewichte werden im Browser zwischengespeichert; deine normalen Chatnachrichten bleiben bei lokaler Nutzung auf deinem Gerät, abgesehen von der LiveOS-Suche und deiner Chat-Synchronisierung. Jetzt herunterladen?"
+          "LiveOS möchte die lokale KI direkt auf diesem Gerät einrichten. Dafür wird einmalig ein großer Modell-Download benötigt. Die Modellgewichte werden im Browser zwischengespeichert. Die KI-Berechnung findet danach direkt im Browser statt; dein Chatverlauf wird weiterhin wie bisher in deinem LiveOS-Konto synchronisiert. Jetzt herunterladen?"
         );
         if (!accepted) throw new Error("Der lokale KI-Download wurde nicht gestartet.");
         try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Das Modell kann auch ohne dauerhafte Einwilligungscache geladen werden. */ }
@@ -109,9 +109,18 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
   async function retrieveSources(query) {
     if (!SEARCH_INTENT.test(query) || !supabaseClient?.functions?.invoke) return [];
     setStatus(onStatus, "search", "LiveOS-Suche …", "Es wird ausschließlich der eigene LiveOS-Quellenindex abgefragt.");
-    const { data, error } = await supabaseClient.functions.invoke("liveos-search", {
-      body: { action: "search", query: safeText(query, 200), limit: 8, language: "de", localOnly: true }
-    });
+    let data = null;
+    let error = null;
+    try {
+      const result = await supabaseClient.functions.invoke("liveos-search", {
+        body: { action: "search", query: safeText(query, 200), limit: 8, language: "de", localOnly: true }
+      });
+      data = result.data;
+      error = result.error;
+    } catch (requestError) {
+      console.warn("LiveOS eigener Suchindex ist gerade nicht erreichbar:", requestError);
+      return [];
+    }
     if (error) {
       console.warn("LiveOS eigener Suchindex ist gerade nicht erreichbar:", error.message);
       return [];
@@ -176,32 +185,41 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
   }
 
   async function cloudFallback(messages, reason) {
+    setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", reason || "Das lokale Modell kann auf diesem Gerät gerade nicht antworten.");
     const allowed = window.confirm(
       "Die lokale KI kann auf diesem Gerät gerade nicht antworten. Möchtest du stattdessen die Nachricht und den begrenzten Gesprächskontext an das kostenlose OpenRouter-Cloudmodell senden? Das ist eine externe Verarbeitung und nicht mehr vollständig lokal."
     );
-    if (!allowed) throw new Error("Die Cloud-Übertragung wurde abgelehnt. Deine Nachricht bleibt in deinem LiveOS-Verlauf gespeichert.");
-    setStatus(onStatus, "cloud", "Cloud-Fallback", reason || "Die Antwort wird über das externe Ersatzmodell erstellt.");
-    if (!supabaseClient?.functions?.invoke) throw new Error("Die Cloud-Verbindung ist nicht verfügbar.");
+    if (!allowed) throw new Error("Die Cloud-Übertragung wurde abgelehnt. Deine Nachricht bleibt in deinem LiveOS-Verlauf.");
+    setStatus(onStatus, "cloud", "Cloud-Fallback", "Die Antwort wird nach deiner Zustimmung über OpenRouter erstellt.");
+    if (!supabaseClient?.functions?.invoke) {
+      setStatus(onStatus, "unavailable", "Cloud nicht verfügbar", "Die sichere LiveOS-Cloudverbindung ist nicht verfügbar.");
+      throw new Error("Die Cloud-Verbindung ist nicht verfügbar.");
+    }
     const payload = messages
       .filter(item => item.role === "user" || item.role === "assistant")
       .slice(-9)
       .map(item => ({ role: item.role, content: safeText(item.content, 7000) }));
-    const { data, error } = await supabaseClient.functions.invoke("liveos-openrouter", { body: { messages: payload } });
-    if (error) {
-      let detail = error.message || "Das Cloud-Ersatzmodell ist gerade nicht erreichbar.";
-      try {
-        if (error.context && typeof error.context.json === "function") {
-          const body = await error.context.json();
-          detail = body?.error || detail;
-        }
-      } catch { /* Die ursprüngliche Fehlermeldung bleibt erhalten. */ }
-      throw new Error(detail);
+    try {
+      const { data, error } = await supabaseClient.functions.invoke("liveos-openrouter", { body: { messages: payload } });
+      if (error) {
+        let detail = error.message || "Das Cloud-Ersatzmodell ist gerade nicht erreichbar.";
+        try {
+          if (error.context && typeof error.context.json === "function") {
+            const body = await error.context.json();
+            detail = body?.error || detail;
+          }
+        } catch { /* Die ursprüngliche Fehlermeldung bleibt erhalten. */ }
+        throw new Error(detail);
+      }
+      if (!data || data.error || typeof data.text !== "string" || !data.text.trim()) {
+        throw new Error(data?.error || "Das Cloud-Ersatzmodell hat keine gültige Antwort zurückgegeben.");
+      }
+      setStatus(onStatus, "cloud", "Cloud-Fallback", "Diese Antwort wurde nach deiner Zustimmung über OpenRouter verarbeitet.");
+      return { text: data.text.trim(), model: data.model || "OpenRouter", mode: "cloud" };
+    } catch (error) {
+      setStatus(onStatus, "unavailable", "Cloud nicht verfügbar", error?.message || "Das Cloud-Ersatzmodell ist nicht eingerichtet.");
+      throw error;
     }
-    if (!data || data.error || typeof data.text !== "string" || !data.text.trim()) {
-      throw new Error(data?.error || "Das Cloud-Ersatzmodell hat keine gültige Antwort zurückgegeben.");
-    }
-    setStatus(onStatus, "cloud", "Cloud-Fallback", "Diese Antwort wurde nach deiner Zustimmung über OpenRouter verarbeitet.");
-    return { text: data.text.trim(), model: data.model || "OpenRouter", mode: "cloud" };
   }
 
   async function ask(prompt, history = [], options = {}) {
