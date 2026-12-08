@@ -395,6 +395,19 @@ Deno.serve(async (req: Request) => {
     }, headers);
   }
 
+  // Local-first KI darf bei einem leeren LiveOS-Index niemals einen kostenpflichtigen Drittanbieter aufrufen.
+  if (body.localOnly === true) {
+    return respond(200, {
+      ok: true,
+      query,
+      provider: "none",
+      fallbackUsed: false,
+      fallbackStatus: localSearchUnavailable || "local_index_empty",
+      resultCount: 0,
+      results: [],
+    }, headers);
+  }
+
   // The curated LiveOS index returned no hits. Only now may You.com be called.
   const ydcApiKey = Deno.env.get("YDC_API_KEY") || "";
   if (!ydcApiKey) {
