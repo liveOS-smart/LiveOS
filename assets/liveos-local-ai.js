@@ -42,7 +42,7 @@ function chooseModel(adapter, override) {
   return SMALL_MODEL;
 }
 
-export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto" } = {}) {
+export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", localOnly = false } = {}) {
   let engine = null;
   let enginePromise = null;
   let activeModel = "";
@@ -252,6 +252,11 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       return { text: text.trim(), model: activeModel, mode: "local", sources };
     } catch (error) {
       console.warn("LiveOS lokale KI konnte nicht antworten:", error);
+      if (localOnly) {
+        const detail = error?.message || "Unbekannter Fehler beim lokalen Modell.";
+        setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", "Testmodus: Es wird kein externes KI-Modell als Ersatz verwendet. " + detail);
+        throw new Error("Die lokale KI konnte auf diesem Gerät nicht antworten. Im Testmodus sind alle externen KI-Modelle ausgeschaltet. " + detail);
+      }
       const fallback = await cloudFallback(messages, error?.message || "Die lokale KI ist nicht verfügbar.");
       return { ...fallback, sources };
     }
