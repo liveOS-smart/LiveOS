@@ -410,7 +410,7 @@ Deno.serve(async (req: Request) => {
   if (!geminiKey) {
     return jsonResponse(503, {
       code: "GEMINI_API_KEY_MISSING",
-      error: "Der Gemini-API-Schlüssel ist in Supabase noch nicht als Secret hinterlegt.",
+      error: "Der externe Dienst für Bild- und PDF-Analysen ist in LiveOS noch nicht eingerichtet.",
     }, headers);
   }
 
@@ -424,7 +424,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse(200, { deleted: true }, headers);
     } catch (error) {
       if (statusOf(error) === 404) return jsonResponse(200, { deleted: true }, headers);
-      return jsonResponse(502, { error: "Die bei Google gespeicherte KI-Sitzung konnte nicht gelöscht werden. Bitte versuche es erneut." }, headers);
+      return jsonResponse(502, { error: "Die gespeicherte externe KI-Sitzung konnte nicht gelöscht werden. Bitte versuche es erneut." }, headers);
     }
   }
 
@@ -814,7 +814,7 @@ Deno.serve(async (req: Request) => {
       if (status === 401 || status === 403 || /permission|api key|credential/i.test(message)) {
         return jsonResponse(502, {
           code: "GEMINI_AUTH_FAILED",
-          error: "Google hat den Gemini-API-Schlüssel oder den Modellzugriff abgelehnt. Prüfe den API-Key und die Modellfreigabe in Google AI Studio.",
+          error: "Der externe KI-Dienst hat die Anhangsanfrage abgelehnt. Bitte prüfe die serverseitige Konfiguration.",
         }, headers);
       }
       if (status === 429 || /quota|resource exhausted|rate limit/i.test(message)) {
@@ -824,18 +824,18 @@ Deno.serve(async (req: Request) => {
         }));
         return jsonResponse(429, {
           code: "GEMINI_UPSTREAM_QUOTA_OR_CAPACITY",
-          error: "Google hat das Kontingent oder die aktuelle Anfragengrenze für dieses Gemini-Modell erreicht. Das ist unabhängig vom LiveOS-Nachrichtenlimit. Prüfe bei Bedarf das Modellkontingent in Google AI Studio → Rate limits.",
+          error: "Das Kontingent des externen KI-Dienstes ist erreicht. Die lokale KI bleibt davon unberührt.",
         }, headers);
       }
       if (status === 503 || /high demand|temporarily overloaded|service unavailable/i.test(message)) {
         console.error("LiveOS Gemini models temporarily unavailable:", status, message.slice(0, 500));
         return jsonResponse(503, {
           code: "GEMINI_TEMPORARILY_UNAVAILABLE",
-          error: "Google Gemini ist gerade stark ausgelastet. LiveOS hat automatisch das Ausweichmodell versucht, aber auch dieses war vorübergehend nicht erreichbar. Bitte versuche es in ein bis zwei Minuten erneut.",
+          error: "Der externe KI-Dienst ist gerade stark ausgelastet. Bitte versuche es später erneut.",
         }, headers);
       }
       console.error("LiveOS Gemini request failed:", status, message.slice(0, 500));
-      return jsonResponse(502, { error: "Die Gemini-Anfrage ist fehlgeschlagen. Prüfe den API-Schlüssel, den Modellzugriff und die Gemini-API-Konfiguration." }, headers);
+      return jsonResponse(502, { error: "Die externe Anhangsanalyse ist fehlgeschlagen. Bitte versuche es später erneut." }, headers);
     }
   }
 
@@ -849,7 +849,7 @@ Deno.serve(async (req: Request) => {
       .join("");
 
   if (!outputText.trim()) {
-    return jsonResponse(502, { error: "Gemini hat keine Textantwort zurückgegeben." }, headers);
+    return jsonResponse(502, { error: "Der externe KI-Dienst hat keine Textantwort zurückgegeben." }, headers);
   }
 
   const grounding = extractGrounding(interaction);
@@ -909,7 +909,7 @@ Deno.serve(async (req: Request) => {
     }
   }
   if (!interactionId) {
-    return jsonResponse(502, { error: "Gemini hat keine Sitzungs-ID für den Chatverlauf zurückgegeben." }, headers);
+    return jsonResponse(502, { error: "Die externe KI-Sitzung konnte nicht für den Chatverlauf gespeichert werden." }, headers);
   }
 
   const updateUrl = new URL(supabaseUrl + "/rest/v1/liveos_ai_conversations");
