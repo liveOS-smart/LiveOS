@@ -2760,7 +2760,7 @@
           body: { action: 'delete', conversationId: chat.id }
         });
         if (error) {
-          let message = error.message || 'Die bei Google gespeicherte KI-Sitzung konnte nicht gelöscht werden.';
+          let message = error.message || 'Die gespeicherte Sitzung des bisherigen KI-Dienstes konnte nicht gelöscht werden.';
           try {
             if (error.context && typeof error.context.json === 'function') {
               const body = await error.context.json();
@@ -3054,9 +3054,9 @@
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
           const needsVisionCloud = attachments.some(item => item.kind === 'image' || item.kind === 'document');
           if (needsVisionCloud) {
-            const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an Google Gemini übertragen, damit sie analysiert werden können?');
+            const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an den externen KI-Dienst übertragen, damit sie analysiert werden können?');
             if (!approved) throw new Error('Die Übertragung von Bild oder PDF wurde abgelehnt. Deine Anhänge bleiben in deinem LiveOS-Verlauf.');
-            setAIEngineStatus({ mode:'cloud', label:'Gemini für Anhang', detail:'Bild- oder PDF-Analyse läuft nach deiner Zustimmung über Google Gemini.' });
+            setAIEngineStatus({ mode:'cloud', label:'Anhang-Analyse', detail:'Bild- oder PDF-Analyse läuft nach deiner Zustimmung über einen externen KI-Dienst.' });
             const deviceTimeZone = (() => {
               try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; }
               catch { return 'Europe/Berlin'; }
@@ -3081,17 +3081,17 @@
                   const body = await context.json();
                   failureCode = typeof body?.code === 'string' ? body.code : failureCode;
                   detail = body.error || body.message || detail;
-                  if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Der Gemini-Schlüssel fehlt noch. Die Bild- und PDF-Analyse ist derzeit nicht erreichbar.';
+                  if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Die externe Bild- und PDF-Analyse ist derzeit nicht eingerichtet.';
                 }
               } catch {}
               throw new Error(detail);
             }
             if (!data || data.error) {
               failureCode = typeof data?.code === 'string' ? data.code : failureCode;
-              if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Der Gemini-Schlüssel für die Bild- und PDF-Analyse fehlt.');
+              if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Die externe Bild- und PDF-Analyse ist derzeit nicht eingerichtet.');
               throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
             }
-            if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Gemini hat eine leere Antwort zurückgegeben.');
+            if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Der externe KI-Dienst hat eine leere Antwort zurückgegeben.');
             if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
             chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
             assistantMessageToReveal = addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
@@ -3123,7 +3123,7 @@
           if (isQuotaBlocked) {
             const blockedMessage = failureCode === 'LIVEOS_QUOTA_EXCEEDED'
               ? 'Das LiveOS-Nutzungslimit ist erreicht. Senden bleibt gesperrt, bis dein LiveOS-Kontingent wieder verfügbar ist.'
-              : 'Das Google-Gemini-Kontingent ist erreicht. Senden bleibt gesperrt, bis Google dein Kontingent wieder freigibt. Prüfe dazu Google AI Studio → Rate limits & Billing.';
+              : 'Das Kontingent des externen KI-Dienstes ist erreicht. Diese Funktion ist vorübergehend nicht verfügbar. Deine lokale KI bleibt davon unberührt.';
             showComposerBlockedNotice(blockedMessage);
           } else if (/limit|quota|rate.?limit|429|zu viele/i.test(message)) {
             showComposerNotice(message);
@@ -3222,7 +3222,7 @@
         if (!window.confirm('Möchtest du wirklich alle LiveOS-Unterhaltungen aus deinem Konto löschen?')) return;
         for (const chat of chats) {
           if (!(await deleteGeminiInteraction(chat))) {
-            showToast('Nicht alle Google-KI-Sitzungen konnten gelöscht werden. Die Chatdaten wurden deshalb nicht entfernt.');
+            showToast('Eine ältere externe KI-Sitzung konnte nicht gelöscht werden. Die Chatdaten wurden deshalb nicht entfernt.');
             return;
           }
         }
