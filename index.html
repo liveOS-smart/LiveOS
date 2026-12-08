@@ -1807,7 +1807,7 @@
             </div>
           </form>
           <input id="attachmentInput" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml">
-          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Textnachrichten werden standardmäßig lokal auf deinem Gerät verarbeitet. Für Recherchen nutzt LiveOS den eigenen Quellenindex. Eine Übertragung an ein externes KI-Modell erfolgt nur nach deiner Zustimmung. Bilder und PDFs können derzeit nur über eine externe Anhang-Analyse verarbeitet werden, die vorher deine Zustimmung benötigt.</span></div>
+          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. TESTMODUS: Textnachrichten werden ausschließlich lokal auf deinem Gerät verarbeitet. Externe KI-Modelle sowie Bild- und PDF-Analysen sind vorübergehend ausgeschaltet. Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.</span></div>
         </div>
       </section>
     </main>
@@ -1909,6 +1909,8 @@
 
       const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
+      // TEMPORARY TEST MODE: true = only local AI; false = restore cloud fallback and attachment AI.
+      const LOCAL_ONLY_TEST_MODE = true;
       const CHAT_TABLE = 'liveos_ai_conversations';
       const PREF_TABLE = 'liveos_user_preferences';
       const LEGACY_STORAGE_KEY = 'liveos-conversations-v1';
@@ -1932,26 +1934,41 @@
       let localAIClient = null;
       let localAIClientPromise = null;
       function setAIEngineStatus(state = {}) {
-        const mode = String(state.mode || 'idle');
-        const label = String(state.label || 'Lokale KI');
-        const detail = String(state.detail || label);
+        let mode = String(state.mode || 'idle');
+        let label = String(state.label || 'Lokale KI');
+        let detail = String(state.detail || label);
+        if (LOCAL_ONLY_TEST_MODE && mode === 'cloud') {
+          mode = 'unavailable';
+          label = 'Cloud gesperrt';
+          detail = 'Der lokale KI-Testmodus blockiert alle externen KI-Dienste.';
+        }
         const statusPill = $('#aiEngineStatus');
         if (statusPill) {
           statusPill.dataset.mode = mode;
-          statusPill.title = detail;
+          statusPill.title = LOCAL_ONLY_TEST_MODE
+            ? 'Testmodus: Nur die lokale LiveOS-KI ist aktiv. Externe KI-Dienste sind ausgeschaltet.'
+            : detail;
           const statusLabel = $('#aiEngineStatusLabel');
-          if (statusLabel) statusLabel.textContent = label;
+          if (statusLabel) statusLabel.textContent = LOCAL_ONLY_TEST_MODE && mode === 'idle'
+            ? 'Nur lokal · Test'
+            : LOCAL_ONLY_TEST_MODE && mode === 'local'
+              ? 'Lokale KI · Test'
+              : label;
         }
         const connectionStatus = $('#aiConnectionStatus');
         const connectionCopy = connectionStatus?.querySelector('span');
         if (connectionCopy) {
-          connectionCopy.textContent = mode === 'local'
-            ? 'Die lokale Qwen-KI verarbeitet Textnachrichten direkt auf diesem Gerät. Nur die Chat-Synchronisierung und eine angeforderte Suche verwenden die LiveOS-Verbindung.'
-            : mode === 'cloud'
-              ? 'Diese Antwort wurde nach deiner Zustimmung über ein externes Cloudmodell verarbeitet.'
-              : mode === 'loading'
+          connectionCopy.textContent = LOCAL_ONLY_TEST_MODE
+            ? mode === 'local'
+              ? 'Testmodus aktiv: Alle Textantworten kommen ausschließlich von der lokalen Qwen-KI. Externe KI-Modelle und die Bild-/PDF-KI sind ausgeschaltet. Anmeldung, Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.'
+              : mode === 'loading' || mode === 'search' || mode === 'unavailable'
                 ? detail
-                : mode === 'unavailable'
+                : 'Testmodus aktiv: LiveOS verwendet ausschließlich die lokale KI. Externe KI-Modelle und die externe Bild-/PDF-Verarbeitung sind vorübergehend ausgeschaltet.'
+            : mode === 'local'
+              ? 'Die lokale Qwen-KI verarbeitet Textnachrichten direkt auf diesem Gerät. Nur die Chat-Synchronisierung und eine angeforderte Suche verwenden die LiveOS-Verbindung.'
+              : mode === 'cloud'
+                ? 'Diese Antwort wurde nach deiner Zustimmung über ein externes Cloudmodell verarbeitet.'
+                : mode === 'loading' || mode === 'unavailable'
                   ? detail
                   : 'LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung fragt LiveOS vor jeder Cloud-Übertragung nach deiner Zustimmung.';
         }
@@ -1965,7 +1982,8 @@
               localAIClient = createLiveOSAI({
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
-                modelOverride: 'auto'
+                modelOverride: 'auto',
+                localOnly: LOCAL_ONLY_TEST_MODE
               });
               return localAIClient;
             })
@@ -3053,6 +3071,9 @@
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
           const needsVisionCloud = attachments.some(item => item.kind === 'image' || item.kind === 'document');
+          if (LOCAL_ONLY_TEST_MODE && needsVisionCloud) {
+            throw new Error('Im lokalen Testmodus sind Bild- und PDF-Analysen ausgeschaltet. Bitte entferne den Bild- oder PDF-Anhang oder warte, bis der Testmodus beendet ist.');
+          }
           if (needsVisionCloud) {
             const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an den externen KI-Dienst übertragen, damit sie analysiert werden können?');
             if (!approved) throw new Error('Die Übertragung von Bild oder PDF wurde abgelehnt. Deine Anhänge bleiben in deinem LiveOS-Verlauf.');
