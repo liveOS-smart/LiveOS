@@ -3,31 +3,40 @@
 Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, privaten synchronisierten Chats und einer Local-First-KI. Normale Textnachrichten werden direkt im Browser über WebGPU mit einem passenden Qwen-2.5-Modell verarbeitet. Externe KI-Fallbacks sind deaktiviert.
 
 ## Projekt
-- Live-App: https://liveos-smart.github.io/LiveOS/
+- Live-App: https://liveosai.github.io/LiveOS/
+- Repository: https://github.com/liveosai/LiveOS
 - Supabase-Projekt: `hwopliqwicmzpeuvzvlk` (eu-central-1)
 - Lokale Modelle: `Qwen2.5-3B-Instruct-q4f16_1-MLC` und `Qwen2.5-7B-Instruct-q4f16_1-MLC`
 - Laufzeit: WebLLM über WebGPU; Modellgewichte werden beim ersten Start geladen und im Browsercache gespeichert.
-- Geräteauswahl: Smartphones und Tablets verwenden die kompakte 3B-Variante; leistungsfähige Geräte können die 7B-Variante erhalten.
+
+## LiveOS-Stufen und Zugangscodes
+LiveOS verwendet ein kostenloses, codebasiertes Freischaltungssystem. Es gibt keine Bezahlfunktion, keine Preise, keine Zahlungsdaten und keine wiederkehrenden Abbuchungen.
+
+- **Free:** Grundzugang mit Qwen 2.5 · 3B.
+- **Pro:** Freischaltung des größeren Qwen 2.5 · 7B, sofern das Gerät die lokale Ausführung unterstützt.
+- **Ultra:** Zugriff auf das beste Modell, das LiveOS für das jeweilige Gerät anbietet. Aktuell ist Qwen 2.5 · 7B das größte integrierte Modell; Ultra ist für stärkere künftige Modelle vorbereitet.
+- Der Administrator kann auf der Bonusseite einen Pro- oder Ultra-Code erstellen und ihn gezielt an eine Person weitergeben.
+- Jeder Code ist einmalig einlösbar und muss innerhalb von 24 Stunden nach Erstellung eingelöst werden.
+- Nach der Einlösung bleibt die freigeschaltete Stufe aktiv, bis der Administrator genau diesen Code widerruft.
+- Ein höherer Code kann eine niedrigere Stufe upgraden. Ein Code auf gleicher oder niedrigerer Stufe wird nicht verbraucht.
+- Der Administrator sieht erstellte Codes, Einlösestatus und zugeordnete Nutzer und kann Codes einzeln widerrufen.
+- Der Server prüft Adminrechte, Codegültigkeit, Einmalverwendung und Stufenwechsel. Die lokale Modellwahl bekommt anschließend die bestätigte Stufe.
 
 ## KI und Recherche
 - Normale Textnachrichten werden ausschließlich lokal auf dem Gerät verarbeitet.
 - Das lokale KI-Modul hat keinen Cloud-Fallback. Wenn WebGPU oder das lokale Modell nicht verfügbar ist, zeigt LiveOS einen Fehler, statt eine Nachricht an einen externen KI-Anbieter weiterzugeben.
+- Die Modellwahl berücksichtigt sowohl die freigeschaltete Stufe als auch die erkennbare Gerätehardware. Auf zu schwacher Hardware bleibt LiveOS bei der kompakten Variante.
 - LiveOS Search durchsucht ausschließlich den eigenen, kuratierten Quellenindex in Supabase. Es gibt keinen externen Suchanbieter als Backup.
 - Der eigene Index wird über freigegebene RSS-/Atom-Quellen aktualisiert. Diese Quellenabrufe sind Webzugriffe; sie sind keine externen KI-Anfragen.
 - Die lokale KI kann Text- und Code-Dateien verarbeiten. Bild- und PDF-Analysen sind deaktiviert.
 - KI kann Fehler machen. Wichtige Informationen und Entscheidungen sollten anhand verlässlicher Quellen geprüft werden.
 
-## Zugang und Bonuscodes
-- Das Bonusfenster bietet Code-Eingabe und zeigt den aktuell aktiven Bonusstatus.
-- Administratoren können einmalig einlösbare Bonuscodes erstellen. Ein neu erstellter Code ist 24 Stunden einlösbar.
-- Ein eingelöster Code wird dem LiveOS-Konto zugeordnet und im Bonusstatus angezeigt. Konkrete Tarifvorteile und Laufzeiten sind noch nicht hinterlegt.
-- Ein echtes wiederkehrendes Abo mit Tarifstufen, Laufzeiten und Zahlungsabwicklung ist noch nicht angebunden. Das bestehende Bonussystem darf daher nicht als bezahltes Abo bezeichnet werden.
-
 ## Backend
 - `public.liveos_ai_conversations`: private Chatdaten, RLS ist aktiviert.
 - `public.liveos_user_preferences`: persönliche Einstellungen.
-- `liveos-search`: eigener Suchindex mit geschützter Suche und synchronisierten RSS-/Atom-Quellen.
-- `liveos-bonus`: Authentifizierung, Code-Erstellung, einmalige Einlösung und Bonusstatus.
+- `public.liveos_ai_bonus_codes`: gehashte einmalige Zugangscodes mit Stufe, Einlösefrist und Widerrufsstatus.
+- `liveos-bonus`: Authentifizierung, Pro-/Ultra-Code-Erstellung, Einlösung, Stufenstatus, Code-Liste und Einzelwiderruf.
+- `liveos-search`: eigener Quellenindex mit geschützter Suche und synchronisierten RSS-/Atom-Quellen.
 - `liveos-openrouter`: nimmt keine KI-Anfragen mehr an und antwortet mit HTTP 410 (`LOCAL_ONLY_MODE`).
 - `liveos-chat`: weist neue KI-Anfragen ebenfalls mit HTTP 410 zurück. Nur das Löschen bereits vorhandener externer Gemini-Sitzungen bleibt aus Datenschutzgründen möglich.
 
@@ -36,6 +45,7 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, pri
 - Der eigentliche Prompt wird für normale Textantworten nicht an einen KI-Anbieter übertragen.
 - Fehler werden dem betroffenen Nutzer in LiveOS angezeigt. Private Chats, Zugangsdaten, Tokens und interne Schlüssel werden nicht öffentlich geteilt.
 - Lokale KI bedeutet nicht, dass die gesamte App garantiert kostenfrei oder offline betrieben werden kann: Hosting, Datenbank, Speicher, Datenverkehr und der erstmalige Modell-Download benötigen weiterhin Infrastruktur.
+- Die lokale Modellwahl im Browser ist eine Produktfreischaltung, kein Schutz dagegen, dass technisch versierte Nutzer öffentliche Modellgewichte unabhängig davon laden.
 
 ## Originales App-Icon
 Das unveränderte LiveOS-Gehirn-SVG liegt in `assets/liveos-icon.svg`.
