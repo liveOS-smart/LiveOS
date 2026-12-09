@@ -536,6 +536,9 @@
     .bonus-feedback.success { color:#3e7863; }
     .bonus-state { display:flex; align-items:flex-start; gap:10px; margin-top:13px; padding:12px 13px; border:1px solid rgba(255,255,255,.92); border-radius:14px; color:#68758a; background:rgba(255,255,255,.48); font-size:10px; line-height:1.55; }
     .bonus-state svg { width:16px; height:16px; flex:0 0 auto; margin-top:1px; color:#657792; }
+    .bonus-device-card { margin-top:12px; padding:14px 15px; border:1px solid rgba(255,255,255,.92); border-radius:15px; background:rgba(255,255,255,.48); }
+    .bonus-device-model { margin-top:5px; color:#30435f; font-size:12px; font-weight:760; line-height:1.55; overflow-wrap:anywhere; }
+    .bonus-admin[hidden] { display:none!important; }
     .bonus-admin { margin-top:20px; padding-top:18px; border-top:1px solid rgba(38,51,73,.09); }
     .bonus-admin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
     .bonus-admin-title { margin:0; color:#34435b; font-size:12px; font-weight:790; }
@@ -2044,7 +2047,7 @@
   <div class="overlay" id="bonusOverlay" role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
     <section class="modal bonus-modal">
       <div class="modal-head">
-        <div><h2 class="modal-title" id="bonusTitle">Bonus freischalten</h2><p class="modal-subtitle">Trage einen persönlichen LiveOS-Code ein, um den Bonuszugang zu aktivieren.</p></div>
+        <div><h2 class="modal-title" id="bonusTitle">Mitgliedschaft &amp; Code</h2><p class="modal-subtitle">Dein Zugang wird zunächst über persönliche LiveOS-Codes verwaltet. Eine automatische Abo-Zahlung ist noch nicht verbunden.</p></div>
         <button class="close-btn" id="closeBonusBtn" type="button" aria-label="Bonusfenster schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="bonus-entry-card">
@@ -2057,7 +2060,18 @@
       </div>
       <div class="bonus-state" id="bonusState">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
-        <span id="bonusStateText">Dein Bonusstatus wird geladen …</span>
+        <span id="bonusStateText">Dein Zugang wird geladen …</span>
+      </div>
+      <div class="bonus-device-card">
+        <div class="setting-label">Lokale KI-Version für dieses Gerät</div>
+        <div class="bonus-device-model" id="bonusDeviceModel" aria-live="polite">Geräteunterstützung wird geprüft …</div>
+        <div class="setting-help">Die Auswahl richtet sich nach der Hardware deines Geräts. Das Modell wird direkt im Browser ausgeführt.</div>
+      </div>
+      <div class="bonus-admin" id="bonusAdminTools" hidden>
+        <div class="bonus-admin-head">
+          <div><h3 class="bonus-admin-title">LiveOS-Codes verwalten</h3><p class="bonus-admin-copy">Erstelle einen einmalig einlösbaren Bonus-Code.</p></div>
+          <button class="bonus-admin-btn" id="generateBonusCodeBtn" type="button">Code erstellen</button>
+        </div>
       </div>
       
     </section>
@@ -2397,21 +2411,39 @@
         if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
         bonusCountdownTimer = null;
       }
+      async function updateBonusDeviceModel() {
+        const modelLabel = $('#bonusDeviceModel');
+        if (!modelLabel) return;
+        modelLabel.textContent = 'Prüfe die Hardware deines Geräts …';
+        try {
+          const ai = await getLocalAIClient();
+          const model = await ai.getDeviceModel();
+          modelLabel.textContent = model.includes('7B')
+            ? 'Qwen 2.5 · 7B — leistungsstärkere lokale Version für geeignete Geräte.'
+            : 'Qwen 2.5 · 3B — kompakte lokale Version für Smartphones und Tablets.';
+        } catch (error) {
+          modelLabel.textContent = 'Auf diesem Gerät konnte WebGPU nicht bereitgestellt werden. LiveOS kann deshalb hier nicht lokal antworten.';
+          console.warn('LiveOS Geräteprüfung fehlgeschlagen:', error);
+        }
+      }
       async function openBonusModal() {
         if (!currentUser) { showToast('Bitte melde dich zuerst bei LiveOS an.'); return; }
         bonusOverlay.classList.add('open');
-        setBonusFeedback('Codes sind nur kurz gültig und können einmal eingelöst werden.');
+        setBonusFeedback('Codes sind einmalig einlösbar und 24 Stunden ab Erstellung gültig.');
         $('#bonusCodeInput').value = '';
-        $('#bonusStateText').textContent = 'Dein Bonusstatus wird geladen …';
+        $('#bonusStateText').textContent = 'Dein Zugang wird geladen …';
+        $('#bonusAdminTools').hidden = true;
         try {
           const status = await invokeBonus('status');
           $('#bonusStateText').textContent = status.hasBonus
-            ? 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.'
-            : 'Für dein Konto ist derzeit kein Bonus aktiv. Löse hier einen gültigen Code ein.';
+            ? 'Bonuszugang aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.'
+            : 'Kostenloser Zugang aktiv. Du kannst hier einen persönlichen LiveOS-Code einlösen.';
+          $('#bonusAdminTools').hidden = !status.isAdmin;
         } catch (error) {
-          $('#bonusStateText').textContent = error.message || 'Der Bonusstatus konnte nicht geladen werden.';
+          $('#bonusStateText').textContent = 'Dein Zugang konnte gerade nicht geladen werden.';
           setBonusFeedback(error.message || 'Die Bonusfunktion ist nicht erreichbar.', 'error');
         }
+        updateBonusDeviceModel();
         $('#bonusCodeInput').focus();
       }
       async function redeemBonusCode() {
@@ -2431,6 +2463,26 @@
         } finally {
           button.disabled = false;
           button.textContent = 'Einlösen';
+        }
+      }
+      async function generateBonusCode() {
+        const button = $('#generateBonusCodeBtn');
+        button.disabled = true;
+        button.textContent = 'Code wird erstellt …';
+        try {
+          const result = await invokeBonus('admin-generate');
+          $('#bonusCodeInput').value = result.code || '';
+          const expiry = result.expiresAt
+            ? new Intl.DateTimeFormat('de-DE', { dateStyle:'short', timeStyle:'short' }).format(new Date(result.expiresAt))
+            : 'in 24 Stunden';
+          setBonusFeedback('Neuer Code erstellt. Einmalig einlösbar bis ' + expiry + '.', 'success');
+          $('#bonusCodeInput').focus();
+          $('#bonusCodeInput').select();
+        } catch (error) {
+          setBonusFeedback(error.message || 'Der Code konnte nicht erstellt werden.', 'error');
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Code erstellen';
         }
       }
       function timeNow(timestamp = Date.now()) {
@@ -3542,6 +3594,7 @@
       $('#closeBonusBtn').addEventListener('click', closeBonusModal);
       bonusOverlay.addEventListener('click', event => { if (event.target === bonusOverlay) closeBonusModal(); });
       $('#redeemBonusBtn').addEventListener('click', redeemBonusCode);
+      $('#generateBonusCodeBtn').addEventListener('click', generateBonusCode);
       $('#bonusCodeInput').addEventListener('keydown', event => { if (event.key === 'Enter') redeemBonusCode(); });
       document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeBonusModal(); closeSidebar(); } });
       $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
