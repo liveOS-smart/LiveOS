@@ -1,43 +1,40 @@
 # LiveOS – persönliche Allzweck-KI
 
-Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, privaten synchronisierten Chats und einer Local-First-KI-Architektur. Normale Textnachrichten werden standardmäßig direkt im Browser über WebGPU mit Qwen 2.5 verarbeitet. Supabase übernimmt Anmeldung, Chat-Synchronisierung und den eigenen Rechercheindex.
+Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, privaten synchronisierten Chats und einer Local-First-KI. Normale Textnachrichten werden direkt im Browser über WebGPU mit einem passenden Qwen-2.5-Modell verarbeitet. Externe KI-Fallbacks sind deaktiviert.
 
 ## Projekt
 - Live-App: https://liveos-smart.github.io/LiveOS/
 - Supabase-Projekt: `hwopliqwicmzpeuvzvlk` (eu-central-1)
 - Lokale Modelle: `Qwen2.5-3B-Instruct-q4f16_1-MLC` und `Qwen2.5-7B-Instruct-q4f16_1-MLC`
-- Laufzeit: WebLLM über WebGPU; Modellgewichte werden im Browsercache gespeichert.
-- Cloud-Fallback: `qwen/qwen-2.5-72b-instruct:free` über eine geschützte Supabase Edge Function und nur nach ausdrücklicher Nutzerzustimmung.
+- Laufzeit: WebLLM über WebGPU; Modellgewichte werden beim ersten Start geladen und im Browsercache gespeichert.
+- Geräteauswahl: Smartphones und Tablets verwenden die kompakte 3B-Variante; leistungsfähige Geräte können die 7B-Variante erhalten.
 
 ## KI und Recherche
-- Normale Textnachrichten werden auf unterstützten Geräten lokal im Browser berechnet.
-- LiveOS wählt je nach Gerätefähigkeit ein kompaktes 3B- oder ein größeres 7B-Modell.
-- Beim ersten Modell-Download wird die Zustimmung des Nutzers eingeholt. Der Modellcache kann anschließend wiederverwendet werden.
-- Für Recherche verwendet LiveOS zuerst den eigenen, kuratierten Quellenindex.
-- Der lokale Suchmodus (`localOnly: true`) ruft bei fehlenden Treffern keinen externen Suchanbieter auf.
-- Wenn WebGPU nicht verfügbar ist oder die lokale KI nicht antworten kann, fragt LiveOS vor einer Übertragung des begrenzten Gesprächskontexts an das externe Cloud-Ersatzmodell nach Zustimmung.
-- Bild- und PDF-Anhänge können vom lokalen Textmodell nicht visuell ausgewertet werden. Diese optionalen Analysen laufen nur nach gesonderter Nutzerzustimmung über den bestehenden externen Anhangsdienst.
+- Normale Textnachrichten werden ausschließlich lokal auf dem Gerät verarbeitet.
+- Das lokale KI-Modul hat keinen Cloud-Fallback. Wenn WebGPU oder das lokale Modell nicht verfügbar ist, zeigt LiveOS einen Fehler, statt eine Nachricht an einen externen KI-Anbieter weiterzugeben.
+- LiveOS Search durchsucht ausschließlich den eigenen, kuratierten Quellenindex in Supabase. Es gibt keinen externen Suchanbieter als Backup.
+- Der eigene Index wird über freigegebene RSS-/Atom-Quellen aktualisiert. Diese Quellenabrufe sind Webzugriffe; sie sind keine externen KI-Anfragen.
+- Die lokale KI kann Text- und Code-Dateien verarbeiten. Bild- und PDF-Analysen sind deaktiviert.
 - KI kann Fehler machen. Wichtige Informationen und Entscheidungen sollten anhand verlässlicher Quellen geprüft werden.
+
+## Zugang und Bonuscodes
+- Das Bonusfenster bietet Code-Eingabe und zeigt den aktuell aktiven Bonusstatus.
+- Administratoren können einmalig einlösbare Bonuscodes erstellen. Ein neu erstellter Code ist 24 Stunden einlösbar.
+- Ein eingelöster Bonus hebt derzeit das interne LiveOS-Nachrichtenlimit auf und bleibt aktiv, bis er widerrufen wird.
+- Ein echtes wiederkehrendes Abo mit Tarifstufen, Laufzeiten und Zahlungsabwicklung ist noch nicht angebunden. Das bestehende Bonussystem darf daher nicht als bezahltes Abo bezeichnet werden.
 
 ## Backend
 - `public.liveos_ai_conversations`: private Chatdaten, RLS ist aktiviert.
 - `public.liveos_user_preferences`: persönliche Einstellungen.
-- `public.liveos_ai_rate_limits`: interne Nutzungszähler der bisherigen Cloud-Integration.
-- `liveos-search`: eigener Quellenindex mit geschützter Suche und synchronisierten RSS-/Atom-Quellen.
-- `liveos-openrouter`: geschützte Cloud-Fallback-Funktion mit JWT-Prüfung und gemeinsamem Sicherheitslimit.
-- `liveos-chat`: bleibt für optionale Bild-/PDF-Verarbeitung und das Aufräumen älterer externer KI-Sitzungen bestehen; normale Textnachrichten verwenden diesen Weg nicht mehr.
+- `liveos-search`: eigener Suchindex mit geschützter Suche und synchronisierten RSS-/Atom-Quellen.
+- `liveos-bonus`: Authentifizierung, Code-Erstellung, einmalige Einlösung und Bonusstatus.
+- Die früheren Cloud-Funktionen sind keine regulären Antwortwege der aktuellen lokalen Chatoberfläche.
 
-## Benötigte Supabase-Secrets
-- `OPENROUTER_API_KEY`: optionaler Schlüssel für den Cloud-Fallback. Ohne diesen Schlüssel funktioniert die lokale KI weiterhin; nur der Fallback bleibt deaktiviert.
-- `GEMINI_API_KEY`: nur erforderlich, solange die optionale Bild-/PDF-Verarbeitung über den bestehenden Anhangsdienst angeboten werden soll.
-- Supabase-interne Schlüssel werden ausschließlich serverseitig in Edge Function Secrets verwendet und niemals in den Browsercode eingetragen.
-
-## Datenschutz und Kosten
-- Chatnachrichten werden weiterhin im privaten LiveOS-Konto synchronisiert.
-- Die lokale Textverarbeitung sendet den eigentlichen Prompt nicht an einen KI-Anbieter. Die Anmeldung und Chat-Synchronisierung verwenden weiterhin Supabase.
-- Recherche kann Suchanfragen an den eigenen LiveOS-Index senden. Der Local-Only-Modus verhindert den kostenpflichtigen externen Such-Backup-Aufruf.
-- Eine externe KI-Verarbeitung erfolgt nur nach expliziter Zustimmung. Der kostenlose Cloud-Fallback hat ein gemeinsames, serverseitig begrenztes Kontingent für alle Nutzer.
-- Lokale KI bedeutet nicht, dass die gesamte App garantiert kostenfrei betrieben werden kann: Hosting, Datenbank, Speicher und Datenverkehr können weiterhin Kosten verursachen.
+## Datenschutz und Betrieb
+- Chatnachrichten werden weiterhin im privaten LiveOS-Konto synchronisiert. Die Kontosynchronisierung und der Suchindex benötigen Internetzugang.
+- Der eigentliche Prompt wird für normale Textantworten nicht an einen KI-Anbieter übertragen.
+- Fehler werden dem betroffenen Nutzer in LiveOS angezeigt. Private Chats, Zugangsdaten, Tokens und interne Schlüssel werden nicht öffentlich geteilt.
+- Lokale KI bedeutet nicht, dass die gesamte App garantiert kostenfrei oder offline betrieben werden kann: Hosting, Datenbank, Speicher, Datenverkehr und der erstmalige Modell-Download benötigen weiterhin Infrastruktur.
 
 ## Originales App-Icon
 Das unveränderte LiveOS-Gehirn-SVG liegt in `assets/liveos-icon.svg`.
