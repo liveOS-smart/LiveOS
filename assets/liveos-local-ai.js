@@ -1,8 +1,10 @@
 const WEBLLM_URL = "https://esm.run/@mlc-ai/web-llm@0.2.89";
 const SMALL_MODEL = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
+const MID_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+const MICRO_MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 const LARGE_MODEL = "Qwen2.5-7B-Instruct-q4f16_1-MLC";
 const CONSENT_KEY = "liveos-local-model-consent-v1";
-const SEARCH_INTENT = /\\b(aktuell|aktuelle|aktuellen|heute|gestern|morgen|neueste|neuesten|jetzt|momentan|preis|preise|öffnung|öffnungszeiten|stand|news|nachrichten|wetter|such|suche|recherch|quelle|quellen|internet|website|webseite|gesetz|regelung|präsident|minister|chef|vorstand|kurs|wechselkurs|verfügbarkeit|spielplan|ergebnis|version)\\b/i;
+const SEARCH_INTENT = /\b(aktuell|aktuelle|aktuellen|heute|gestern|morgen|neueste|neuesten|jetzt|momentan|preis|preise|öffnung|öffnungszeiten|stand|news|nachrichten|wetter|such|suche|recherch|quelle|quellen|internet|website|webseite|gesetz|regelung|präsident|minister|chef|vorstand|kurs|wechselkurs|verfügbarkeit|spielplan|ergebnis|version)\b/i;
 
 const SYSTEM_INSTRUCTION = [
   "Du bist LiveOS, eine persönliche, zuverlässige Allzweck-KI.",
@@ -63,11 +65,21 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
   const activePlanTier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
 
   async function getAdapter() {
-    if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
-      throw new Error("Dieses Gerät oder dieser Browser unterstützt WebGPU nicht.");
+    if (!globalThis.isSecureContext) {
+      throw new Error("Die lokale KI benötigt eine sichere HTTPS-Verbindung. Öffne LiveOS über https://liveosai.github.io/LiveOS/.");
     }
-    const adapter = await navigator.gpu.requestAdapter();
-    if (!adapter) throw new Error("Der Browser konnte keinen WebGPU-Grafikadapter bereitstellen.");
+    if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
+      throw new Error("WebGPU ist in diesem Browser nicht verfügbar. Aktualisiere Safari und iPadOS auf Version 26 oder höher oder nutze einen aktuellen Chrome-/Edge-Browser auf einem kompatiblen Gerät.");
+    }
+    let adapter;
+    try {
+      adapter = await navigator.gpu.requestAdapter({ powerPreference:"high-performance" });
+    } catch (error) {
+      throw new Error("Safari konnte den Grafikprozessor für WebGPU nicht starten: " + safeText(error?.message || error, 220));
+    }
+    if (!adapter) {
+      throw new Error("Der Browser hat keinen kompatiblen WebGPU-Grafikprozessor bereitgestellt. Prüfe ein Systemupdate und schließe andere GPU-intensive Apps.");
+    }
     return adapter;
   }
 
@@ -89,26 +101,59 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Das Modell kann auch ohne dauerhafte Einwilligungscache geladen werden. */ }
       }
 
-      setStatus(onStatus, "loading", "KI lädt …", "Das lokale Modell wird vorbereitet. Der erste Download kann länger dauern.");
+      setStatus(onStatus, "loading", "KI lädt …", "LiveOS prüft WebGPU und lädt das passende lokale Modell. Der erste Download kann mehrere Gigabyte umfassen und etwas dauern.");
       const webllm = await import(WEBLLM_URL);
-      const load = async modelId => await webllm.CreateMLCEngine(modelId, {
+      const load = async (modelId, contextSize) => await webllm.CreateMLCEngine(modelId, {
         appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
         initProgressCallback: report => {
           const message = safeText(report?.text || "Lokales KI-Modell wird geladen.", 180);
           setStatus(onStatus, "loading", "KI lädt …", message);
         },
         logLevel: "WARN"
-      }, { context_window_size: 4096 });
+      }, { context_window_size: contextSize });
 
-      try {
-        engine = await load(selectedModel);
-        activeModel = selectedModel;
-      } catch (largeModelError) {
-        if (selectedModel !== LARGE_MODEL) throw largeModelError;
-        setStatus(onStatus, "loading", "Wechsle zu 3B …", "Das größere Modell passt nicht zuverlässig auf dieses Gerät. LiveOS versucht die kompakte Variante.");
-        selectedModel = SMALL_MODEL;
-        engine = await load(SMALL_MODEL);
-        activeModel = SMALL_MODEL;
+      const candidates = selectedModel === LARGE_MODEL
+        ? [
+            { id:LARGE_MODEL, label:"7B", contexts:[4096,2048] },
+            { id:SMALL_MODEL, label:"3B", contexts:[3072,2048] },
+            { id:MID_MODEL, label:"1,5B", contexts:[2048] },
+            { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
+          ]
+        : [
+            { id:SMALL_MODEL, label:"3B", contexts:[3072,2048] },
+            { id:MID_MODEL, label:"1,5B", contexts:[2048] },
+            { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
+          ];
+
+      let lastLoadError = null;
+      for (let index = 0; index < candidates.length; index++) {
+        const candidate = candidates[index];
+        for (const contextSize of candidate.contexts) {
+          try {
+            if (index > 0 || contextSize !== candidate.contexts[0]) {
+              setStatus(
+                onStatus,
+                "loading",
+                "Wechsle auf " + candidate.label + " …",
+                "Die vorherige Modellgröße benötigt zu viel Grafikspeicher. LiveOS versucht eine kleinere lokale Variante."
+              );
+            }
+            engine = await load(candidate.id, contextSize);
+            activeModel = candidate.id;
+            selectedModel = candidate.id;
+            break;
+          } catch (error) {
+            lastLoadError = error;
+            engine = null;
+            console.warn("LiveOS Modellvariante konnte nicht geladen werden:", candidate.id, contextSize, error);
+          }
+        }
+        if (engine) break;
+      }
+
+      if (!engine) {
+        const detail = safeText(lastLoadError?.message || "Unbekannter Fehler beim Laden des lokalen Modells.", 360);
+        throw new Error("Keines der lokalen Qwen-Modelle konnte auf diesem Gerät gestartet werden. LiveOS hat 3B, 1,5B und 0,5B versucht. Letzter Fehler: " + detail);
       }
 
       try { await navigator.storage?.persist?.(); } catch { /* Cache bleibt auch ohne persist() nutzbar. */ }
