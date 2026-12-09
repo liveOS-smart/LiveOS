@@ -2172,10 +2172,12 @@
 
       let localAIClient = null;
       let localAIClientPromise = null;
+      let aiEngineState = { mode:'idle', label:'Lokale KI', detail:'' };
       function setAIEngineStatus(state = {}) {
         const mode = String(state.mode || 'idle');
         const label = String(state.label || 'Lokale KI');
         const detail = String(state.detail || label);
+        aiEngineState = { mode, label, detail };
         const statusPill = $('#aiEngineStatus');
         if (statusPill) {
           statusPill.dataset.mode = mode;
@@ -2191,6 +2193,9 @@
               ? detail
               : 'LiveOS verwendet dauerhaft nur lokale KI-Modelle. Es gibt keinen externen KI-Fallback. Bild- und PDF-Analysen sind deaktiviert.';
         }
+        const typingLabel = document.getElementById('chatTypingLabel');
+        if (typingLabel && mode === 'loading') typingLabel.textContent = label;
+        if (typeof updateChatScrollHint === 'function') updateChatScrollHint();
       }
       let bonusStatusCache = null;
       let bonusStatusPromise = null;
@@ -2201,8 +2206,11 @@
         }
         if (bonusStatusCache) return bonusStatusCache;
         if (!bonusStatusPromise) {
-          bonusStatusPromise = invokeBonus('status')
-            .then(status => {
+          bonusStatusPromise = withTimeout(
+            invokeBonus('status'),
+            6500,
+            'Die LiveOS-Freischaltung antwortet gerade nicht rechtzeitig. Die lokale Free-Version wird verwendet.'
+          ).then(status => {
               bonusStatusCache = status;
               return status;
             })
@@ -2216,8 +2224,11 @@
       async function getLocalAIClient() {
         if (localAIClient) return localAIClient;
         if (!localAIClientPromise) {
-          localAIClientPromise = import('./assets/liveos-local-ai.js')
-            .then(async ({ createLiveOSAI }) => {
+          localAIClientPromise = withTimeout(
+            import('./assets/liveos-local-ai.js'),
+            15000,
+            'Das lokale LiveOS-KI-Modul konnte nicht geladen werden. Lade die Seite neu.'
+          ).then(async ({ createLiveOSAI }) => {
               if (typeof createLiveOSAI !== 'function') throw new Error('Das lokale KI-Modul konnte nicht geladen werden.');
               let planTier = 'free';
               try {
@@ -3031,9 +3042,14 @@
         chatScrollHint.hidden = !(awayFromBottom || thinking);
         chatScrollHintSpinner.hidden = !thinking;
         chatScrollHintArrow.hidden = thinking;
-        chatScrollHintLabel.textContent = thinking ? 'LiveOS denkt nach …' : 'Zum Ende springen';
+        const loadingModel = thinking && aiEngineState.mode === 'loading';
+        const busyLabel = loadingModel ? aiEngineState.label : 'LiveOS denkt nach …';
+        chatScrollHintLabel.textContent = thinking ? busyLabel : 'Zum Ende springen';
+        chatScrollHint.title = loadingModel ? aiEngineState.detail : '';
+        const typingLabel = document.getElementById('chatTypingLabel');
+        if (typingLabel && thinking) typingLabel.textContent = busyLabel;
         chatScrollHint.setAttribute('aria-label', thinking
-          ? 'Zur aktuellen Antwort springen. LiveOS denkt nach.'
+          ? (loadingModel ? 'Lokale KI lädt: ' + busyLabel : 'Zur aktuellen Antwort springen. LiveOS denkt nach.')
           : 'Zum Ende der Unterhaltung springen');
       }
       function finishTypingReveal() {
@@ -3093,11 +3109,11 @@
         chatStream.classList.toggle('visible', hasMessages);
         topTitle.textContent = hasMessages ? chat.title : 'Neue Unterhaltung';
         if (!hasMessages) {
-          chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : '';
+          chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS lädt"><i></i><i></i><i></i></span><span id="chatTypingLabel">LiveOS denkt nach …</span></div>' : '';
           updateChatScrollHint();
           return;
         }
-        chatStream.innerHTML = chat.messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS denkt nach"><i></i><i></i><i></i></span>LiveOS denkt nach …</div>' : '');
+        chatStream.innerHTML = chat.messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS lädt"><i></i><i></i><i></i></span><span id="chatTypingLabel">LiveOS denkt nach …</span></div>' : '');
         requestAnimationFrame(() => {
           if (shouldFollowBottom) chatStream.scrollTop = chatStream.scrollHeight;
           updateChatScrollHint();
@@ -3144,12 +3160,22 @@
       async function persistChat(chat, showErrors = false) {
         if (!currentUser || !supabase || !chat) return false;
         persistLocalCache();
-        const { error } = await supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' });
-        if (error) {
-          if (showErrors) showToast(`Chat konnte nicht synchronisiert werden: ${error.message}`);
+        try {
+          const result = await withTimeout(
+            supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' }),
+            10000,
+            'Die Chat-Synchronisierung dauert zu lange. Die Unterhaltung bleibt zunächst lokal gespeichert.'
+          );
+          if (result.error) {
+            if (showErrors) showToast(`Chat konnte nicht synchronisiert werden: ${result.error.message}`);
+            return false;
+          }
+          return true;
+        } catch (error) {
+          console.warn('LiveOS chat sync timeout or error:', error);
+          if (showErrors) showToast(error.message || 'Die Chat-Synchronisierung ist gerade nicht erreichbar. Deine Unterhaltung bleibt lokal gespeichert.');
           return false;
         }
-        return true;
       }
       async function deleteGeminiInteraction(chat) {
         if (!chat?.geminiInteractionId) return true;
@@ -3450,8 +3476,9 @@
         renderAll();
         let assistantMessageToReveal = null;
         try {
-          const saved = await persistChat(chat, true);
-          if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
+          // Lokales Antworten darf nicht auf die Cloud-Synchronisierung warten.
+          // persistChat schreibt den lokalen Cache vor dem Netzwerkaufruf.
+          void persistChat(chat, false);
           if (attachments.some(item => item.kind !== 'text')) {
             throw new Error('Die lokale LiveOS-KI kann nur Text- und Code-Dateien verarbeiten. Bitte entferne Bild- oder PDF-Anhänge.');
           }
@@ -3478,7 +3505,7 @@
           chat.pending = false;
           chatBusy = false;
           attachBtn.disabled = false;
-          await persistChat(chat, false);
+          void persistChat(chat, false);
           if (assistantMessageToReveal) prepareTypingReveal(chat, assistantMessageToReveal);
           renderAll();
           if (assistantMessageToReveal) advanceTypingReveal();
