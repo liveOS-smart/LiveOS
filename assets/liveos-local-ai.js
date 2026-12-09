@@ -114,6 +114,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
     if (enginePromise) return await enginePromise;
 
     enginePromise = (async () => {
+      setStatus(onStatus, "loading", "Prüfe WebGPU …", "LiveOS prüft, ob Safari diesen Grafikprozessor für die lokale KI freigeben kann.");
       const adapter = await getAdapter();
       selectedModel = compatibleModelId(
         chooseModel(adapter, modelOverride, activePlanTier),
@@ -141,6 +142,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       const load = async (modelId, contextSize, modelLabel) => {
         let idleTimer = null;
         let hardTimer = null;
+        let loadFinished = false;
         let rejectWatchdog;
         const watchdog = new Promise((_, reject) => { rejectWatchdog = reject; });
         const failLoad = (message, code) => {
@@ -149,6 +151,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
           rejectWatchdog(error);
         };
         const resetIdleTimer = () => {
+          if (loadFinished) return;
           clearTimeout(idleTimer);
           idleTimer = setTimeout(() => {
             failLoad(
@@ -169,6 +172,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         const loadPromise = webllm.CreateMLCEngine(modelId, {
           appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
           initProgressCallback: report => {
+            if (loadFinished) return;
             resetIdleTimer();
             const detail = safeText(report?.text || "Lokales KI-Modell wird geladen.", 180);
             const progress = Number(report?.progress);
@@ -183,6 +187,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         try {
           return await Promise.race([loadPromise, watchdog]);
         } finally {
+          loadFinished = true;
           clearTimeout(idleTimer);
           clearTimeout(hardTimer);
         }
