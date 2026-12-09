@@ -28,7 +28,8 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, pri
 - `public.liveos_user_preferences`: persönliche Einstellungen.
 - `liveos-search`: eigener Suchindex mit geschützter Suche und synchronisierten RSS-/Atom-Quellen.
 - `liveos-bonus`: Authentifizierung, Code-Erstellung, einmalige Einlösung und Bonusstatus.
-- Die früheren Cloud-Funktionen sind keine regulären Antwortwege der aktuellen lokalen Chatoberfläche.
+- `liveos-openrouter`: nimmt keine KI-Anfragen mehr an und antwortet mit HTTP 410 (`LOCAL_ONLY_MODE`).
+- `liveos-chat`: weist neue KI-Anfragen ebenfalls mit HTTP 410 zurück. Nur das Löschen bereits vorhandener externer Gemini-Sitzungen bleibt aus Datenschutzgründen möglich.
 
 ## Datenschutz und Betrieb
 - Chatnachrichten werden weiterhin im privaten LiveOS-Konto synchronisiert. Die Kontosynchronisierung und der Suchindex benötigen Internetzugang.
