@@ -1751,6 +1751,31 @@
       backdrop-filter:none!important;
     }
 
+    /* The fade follows the scroll area so chat text is never covered by a tall header overlay. */
+    .topbar::before { content:none!important; display:none!important; }
+    .topbar { background:#fff!important; border-bottom:1px solid #edf0f4!important; box-shadow:none!important; }
+    .chat-stream {
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 46px, #000 100%)!important;
+      mask-image:linear-gradient(to bottom, transparent 0, #000 46px, #000 100%)!important;
+      -webkit-mask-repeat:no-repeat!important;
+      mask-repeat:no-repeat!important;
+    }
+    .chat-stream::before { content:none!important; display:none!important; }
+    .chat-scroll-hint {
+      background:#fff!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+      box-shadow:0 6px 20px rgba(27,43,65,.11)!important;
+    }
+    @media(max-width:650px) {
+      .code-artifact pre {
+        white-space:pre-wrap!important;
+        overflow-wrap:anywhere!important;
+        word-break:break-word!important;
+        overflow-x:hidden!important;
+      }
+    }
+
   </style>
 </head>
 <body class="auth-booting">
@@ -1936,7 +1961,7 @@
                 <div class="attach-menu" id="attachMenu" role="dialog" aria-label="Anhänge und Nachdenken" hidden>
                   <button class="attach-menu-file" id="attachMenuFile" type="button">
                     <span class="attach-menu-file-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5 12.5 19a5 5 0 0 1-7.1-7.1l8.1-8.1a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.2-7.2"/></svg></span>
-                    <span class="attach-menu-file-copy"><strong>Datei oder Bild</strong><small>Bilder, PDFs und Textdateien</small></span>
+                    <span class="attach-menu-file-copy"><strong>Text- oder Code-Datei</strong><small>Zum Beispiel TXT, MD, JSON, HTML, CSS oder JS</small></span>
                     <svg class="attach-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                   </button>
                   <div class="attach-menu-divider"></div>
@@ -1963,8 +1988,8 @@
               <button class="send-btn" id="sendBtn" type="submit" aria-label="Nachricht senden" title="Schreibe zuerst eine Nachricht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>
             </div>
           </form>
-          <input id="attachmentInput" type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml">
-          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. TESTMODUS: Textnachrichten werden ausschließlich lokal auf deinem Gerät verarbeitet. Externe KI-Modelle sowie Bild- und PDF-Analysen sind vorübergehend ausgeschaltet. Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.</span></div>
+          <input id="attachmentInput" type="file" hidden multiple accept=".txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.sql,.xml,.yaml,.yml,text/plain,application/json">
+          <div class="trust-notes"><span><strong>Wichtiger Hinweis:</strong> KI kann Fehler machen. Überprüfe wichtige Informationen und Entscheidungen bitte anhand verlässlicher Quellen.</span><span>Deine Unterhaltungen werden in deinem LiveOS-Konto gespeichert. Textantworten werden ausschließlich lokal auf deinem Gerät verarbeitet. LiveOS Search nutzt euren eigenen Quellenindex. Externe KI- und Suchanbieter sind deaktiviert.</span></div>
         </div>
       </section>
     </main>
@@ -2004,11 +2029,11 @@
       </div>
       <div class="setting-group">
         <div class="setting-label">Dateianhänge</div>
-        <div class="setting-help">Pro Nachricht bis zu 3 Dateien. Bilder und PDFs: maximal 3 MB je Datei und 6 MB insgesamt. Text- und Code-Dateien: maximal 250 KB.</div>
+        <div class="setting-help">Pro Nachricht bis zu 3 Text- oder Code-Dateien, jeweils maximal 250 KB. Bilder und PDFs werden von der lokalen LiveOS-KI nicht verarbeitet.</div>
       </div>
       <div class="setting-group">
         <div class="setting-label">KI-Verbindung</div>
-        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung kann nach deiner ausdrücklichen Zustimmung OpenRouter als Cloud-Fallback genutzt werden. Der eigene Suchindex bleibt bei LiveOS. Bilder und PDFs können nach deiner Zustimmung über einen externen KI-Dienst analysiert werden.</span></div>
+        <div class="setting-status" id="aiConnectionStatus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 10v6m0-9h.01"/></svg><span>LiveOS verwendet ausschließlich lokale Qwen-Modelle direkt auf deinem Gerät über WebGPU. Es gibt keinen externen KI-Fallback. Recherche läuft über den eigenen LiveOS-Suchindex; Bild- und PDF-Analysen sind deaktiviert.</span></div>
       </div>
       <div class="modal-actions">
         <button class="text-danger" id="clearChatsBtn" type="button">Alle Unterhaltungen löschen</button>
@@ -2066,8 +2091,8 @@
 
       const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
-      // TEMPORARY TEST MODE: true = only local AI; false = restore cloud fallback and attachment AI.
-      const LOCAL_ONLY_TEST_MODE = true;
+      // Permanent local-only mode: no external AI model is ever used.
+      const LOCAL_ONLY_MODE = true;
       const CHAT_TABLE = 'liveos_ai_conversations';
       const PREF_TABLE = 'liveos_user_preferences';
       const LEGACY_STORAGE_KEY = 'liveos-conversations-v1';
@@ -2094,33 +2119,33 @@
         let mode = String(state.mode || 'idle');
         let label = String(state.label || 'Lokale KI');
         let detail = String(state.detail || label);
-        if (LOCAL_ONLY_TEST_MODE && mode === 'cloud') {
+        if (mode === 'cloud') {
           mode = 'unavailable';
           label = 'Cloud gesperrt';
-          detail = 'Der lokale KI-Testmodus blockiert alle externen KI-Dienste.';
+          detail = 'LiveOS verarbeitet Nachrichten ausschließlich lokal. Externe KI-Dienste sind deaktiviert.';
         }
         const statusPill = $('#aiEngineStatus');
         if (statusPill) {
           statusPill.dataset.mode = mode;
-          statusPill.title = LOCAL_ONLY_TEST_MODE
-            ? 'Testmodus: Nur die lokale LiveOS-KI ist aktiv. Externe KI-Dienste sind ausgeschaltet.'
+          statusPill.title = LOCAL_ONLY_MODE
+            ? 'LiveOS verwendet dauerhaft nur die lokale KI. Externe KI-Dienste sind deaktiviert.'
             : detail;
           const statusLabel = $('#aiEngineStatusLabel');
-          if (statusLabel) statusLabel.textContent = LOCAL_ONLY_TEST_MODE && mode === 'idle'
-            ? 'Nur lokal · Test'
-            : LOCAL_ONLY_TEST_MODE && mode === 'local'
-              ? 'Lokale KI · Test'
+          if (statusLabel) statusLabel.textContent = LOCAL_ONLY_MODE && mode === 'idle'
+            ? 'Nur lokal'
+            : LOCAL_ONLY_MODE && mode === 'local'
+              ? 'Lokale KI'
               : label;
         }
         const connectionStatus = $('#aiConnectionStatus');
         const connectionCopy = connectionStatus?.querySelector('span');
         if (connectionCopy) {
-          connectionCopy.textContent = LOCAL_ONLY_TEST_MODE
+          connectionCopy.textContent = LOCAL_ONLY_MODE
             ? mode === 'local'
-              ? 'Testmodus aktiv: Alle Textantworten kommen ausschließlich von der lokalen Qwen-KI. Externe KI-Modelle und die Bild-/PDF-KI sind ausgeschaltet. Anmeldung, Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.'
+              ? 'Alle Textantworten werden ausschließlich von der lokalen Qwen-KI verarbeitet. Anmeldung, Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.'
               : mode === 'loading' || mode === 'search' || mode === 'unavailable'
                 ? detail
-                : 'Testmodus aktiv: LiveOS verwendet ausschließlich die lokale KI. Externe KI-Modelle und die externe Bild-/PDF-Verarbeitung sind vorübergehend ausgeschaltet.'
+                : 'LiveOS verwendet ausschließlich die lokale KI. Externe KI-Modelle sowie Bild- und PDF-Analysen sind deaktiviert.'
             : mode === 'local'
               ? 'Die lokale Qwen-KI verarbeitet Textnachrichten direkt auf diesem Gerät. Nur die Chat-Synchronisierung und eine angeforderte Suche verwenden die LiveOS-Verbindung.'
               : mode === 'cloud'
@@ -2140,7 +2165,7 @@
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
                 modelOverride: 'auto',
-                localOnly: LOCAL_ONLY_TEST_MODE
+                localOnly: LOCAL_ONLY_MODE
               });
               return localAIClient;
             })
@@ -3228,8 +3253,8 @@
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
           const needsVisionCloud = attachments.some(item => item.kind === 'image' || item.kind === 'document');
-          if (LOCAL_ONLY_TEST_MODE && needsVisionCloud) {
-            throw new Error('Im lokalen Testmodus sind Bild- und PDF-Analysen ausgeschaltet. Bitte entferne den Bild- oder PDF-Anhang oder warte, bis der Testmodus beendet ist.');
+          if (LOCAL_ONLY_MODE && needsVisionCloud) {
+            throw new Error('Die lokale LiveOS-KI kann keine Bilder oder PDFs auswerten. Bitte entferne den Anhang oder füge eine Text-/Code-Datei hinzu.');
           }
           if (needsVisionCloud) {
             const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an den externen KI-Dienst übertragen, damit sie analysiert werden können?');
@@ -3689,16 +3714,13 @@
         const maxFileBytes = 3 * 1024 * 1024;
         const maxTotalBytes = 6 * 1024 * 1024;
         const textExtensions = new Set(['txt','md','csv','json','html','htm','css','js','mjs','ts','tsx','jsx','py','sql','xml','yaml','yml']);
-        const imageTypes = new Set(['image/jpeg','image/png','image/webp','image/heic','image/heif','image/gif','image/bmp','image/tiff']);
         for (const file of files) {
           if (pendingAttachments.length >= 3) { showToast('Pro Nachricht sind höchstens 3 Anhänge erlaubt.'); break; }
           const extension = (file.name.split('.').pop() || '').toLowerCase();
           let kind = '';
           let mimeType = String(file.type || '').toLowerCase();
-          if (imageTypes.has(mimeType)) kind = 'image';
-          else if (mimeType === 'application/pdf' || extension === 'pdf') { kind = 'document'; mimeType = 'application/pdf'; }
-          else if (textExtensions.has(extension) || mimeType.startsWith('text/') || mimeType === 'application/json') { kind = 'text'; mimeType = 'text/plain'; }
-          else { showToast('Dieser Dateityp wird noch nicht unterstützt. Nutze Bilder, PDFs oder Text-/Code-Dateien.'); continue; }
+           if (textExtensions.has(extension) || mimeType.startsWith('text/') || mimeType === 'application/json') { kind = 'text'; mimeType = 'text/plain'; }
+           else { showToast('Die lokale LiveOS-KI kann aktuell nur Text- und Code-Dateien auswerten. Bilder und PDFs werden nicht hochgeladen.'); continue; }
           const perFileLimit = kind === 'text' ? 250 * 1024 : maxFileBytes;
           if (file.size > perFileLimit) { showToast(kind === 'text' ? 'Text- und Code-Dateien dürfen höchstens 250 KB groß sein.' : 'Bilder und PDFs dürfen jeweils höchstens 3 MB groß sein.'); continue; }
           const total = pendingAttachments.reduce((sum,item) => sum + (Number(item.size) || 0), 0);
