@@ -29,32 +29,39 @@ function setStatus(onStatus, mode, label, detail = "") {
 }
 
 const TIER_RANK = { free: 0, pro: 1, ultra: 2 };
-const MODEL_CATALOG = [
-  { id: SMALL_MODEL, minTier: "free", needsStrongHardware: false },
-  { id: LARGE_MODEL, minTier: "pro", needsStrongHardware: true },
-];
+
+function isTouchDevice() {
+  return (Number(navigator.maxTouchPoints) || 0) > 1 ||
+    /iPad|iPhone|Android/i.test(navigator.userAgent || "");
+}
 
 function chooseModel(adapter, override, planTier = "free") {
   const tier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
-  if (override === "small") return SMALL_MODEL;
-
   const info = adapter?.info || {};
   const identity = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ");
   const isAppleGpu = /apple/i.test(identity);
-  const isTouchDevice = (Number(navigator.maxTouchPoints) || 0) > 1 || /iPad|iPhone|Android/i.test(navigator.userAgent || "");
+  const touch = isTouchDevice();
   const memory = Number(navigator.deviceMemory) || 0;
   const cores = Number(navigator.hardwareConcurrency) || 0;
-  const strongDesktop = !isTouchDevice && (memory >= 12 || (isAppleGpu && cores >= 10));
-  const strongAppleTablet = isTouchDevice && isAppleGpu && cores >= 8;
-  const supportsLargeModel = strongDesktop || strongAppleTablet;
 
-  const available = MODEL_CATALOG.filter(model =>
-    TIER_RANK[tier] >= TIER_RANK[model.minTier] &&
-    (!model.needsStrongHardware || supportsLargeModel)
-  );
-  const best = available[available.length - 1] || MODEL_CATALOG[0];
-  if (override === "large" && tier !== "free" && supportsLargeModel) return LARGE_MODEL;
-  return best.id;
+  // Mobile Safari receives a genuinely small first model. A 3B model needs about 2.5 GB VRAM.
+  if (touch) {
+    if (tier === "free") return MICRO_MODEL;
+    if (tier === "pro") return MID_MODEL;
+    return isAppleGpu && cores >= 8 ? SMALL_MODEL : MID_MODEL;
+  }
+
+  const effectiveMemory = memory || 8;
+  const highDesktop = effectiveMemory >= 16 || (isAppleGpu && cores >= 12);
+  if (tier !== "free" && highDesktop) return LARGE_MODEL;
+  if (effectiveMemory >= 8) return SMALL_MODEL;
+  if (effectiveMemory >= 4) return MID_MODEL;
+  return MICRO_MODEL;
+}
+
+function compatibleModelId(modelId, adapter) {
+  const supportsShaderF16 = Boolean(adapter?.features?.has?.("shader-f16"));
+  return supportsShaderF16 ? modelId : modelId.replace("q4f16_1", "q4f32_1");
 }
 
 export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", planTier = "free" } = {}) {
@@ -62,19 +69,37 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
   let enginePromise = null;
   let activeModel = "";
   let selectedModel = "";
+  let unrecoverableLoadError = null;
   const activePlanTier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
+
+  function withTimeout(promise, milliseconds, message, code = "LIVEOS_TIMEOUT") {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(message);
+        error.code = code;
+        reject(error);
+      }, milliseconds);
+    });
+    return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
+  }
 
   async function getAdapter() {
     if (!globalThis.isSecureContext) {
       throw new Error("Die lokale KI benötigt eine sichere HTTPS-Verbindung. Öffne LiveOS über https://liveosai.github.io/LiveOS/.");
     }
     if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
-      throw new Error("WebGPU ist in diesem Browser nicht verfügbar. Aktualisiere Safari und iPadOS auf Version 26 oder höher oder nutze einen aktuellen Chrome-/Edge-Browser auf einem kompatiblen Gerät.");
+      throw new Error("WebGPU ist in diesem Browser nicht verfügbar. Aktualisiere Safari und iPadOS oder nutze einen aktuellen Browser auf einem kompatiblen Gerät.");
     }
     let adapter;
     try {
-      adapter = await navigator.gpu.requestAdapter({ powerPreference:"high-performance" });
+      adapter = await withTimeout(
+        navigator.gpu.requestAdapter({ powerPreference:"high-performance" }),
+        12000,
+        "Safari antwortet nicht auf die WebGPU-Anfrage. Lade LiveOS neu und schließe andere GPU-intensive Apps."
+      );
     } catch (error) {
+      if (error?.code === "LIVEOS_TIMEOUT") throw error;
       throw new Error("Safari konnte den Grafikprozessor für WebGPU nicht starten: " + safeText(error?.message || error, 220));
     }
     if (!adapter) {
@@ -85,49 +110,108 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
 
   async function initializeModel() {
     if (engine) return engine;
+    if (unrecoverableLoadError) throw unrecoverableLoadError;
     if (enginePromise) return await enginePromise;
 
     enginePromise = (async () => {
       const adapter = await getAdapter();
-      selectedModel = chooseModel(adapter, modelOverride, activePlanTier);
+      selectedModel = compatibleModelId(
+        chooseModel(adapter, modelOverride, activePlanTier),
+        adapter
+      );
 
       let consent = false;
       try { consent = localStorage.getItem(CONSENT_KEY) === "accepted"; } catch { /* Private Browsermodi können Storage sperren. */ }
       if (!consent) {
         const accepted = window.confirm(
-          "LiveOS möchte die lokale KI direkt auf diesem Gerät einrichten. Dafür wird einmalig ein großer Modell-Download benötigt. Die Modellgewichte werden im Browser zwischengespeichert. Die KI-Berechnung findet danach direkt im Browser statt; dein Chatverlauf wird weiterhin wie bisher in deinem LiveOS-Konto synchronisiert. Jetzt herunterladen?"
+          "LiveOS richtet die lokale KI direkt auf diesem Gerät ein. Beim ersten Start werden Modell-Dateien heruntergeladen und im Browser gespeichert. Auf Smartphones und Tablets beginnt LiveOS mit einem kleineren Modell. Die Berechnung findet danach direkt im Browser statt. Jetzt herunterladen?"
         );
         if (!accepted) throw new Error("Der lokale KI-Download wurde nicht gestartet.");
-        try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Das Modell kann auch ohne dauerhafte Einwilligungscache geladen werden. */ }
+        try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Der Download funktioniert auch ohne dauerhafte Einwilligungscache. */ }
       }
 
-      setStatus(onStatus, "loading", "KI lädt …", "LiveOS prüft WebGPU und lädt das passende lokale Modell. Der erste Download kann mehrere Gigabyte umfassen und etwas dauern.");
-      const webllm = await import(WEBLLM_URL);
-      const load = async (modelId, contextSize) => await webllm.CreateMLCEngine(modelId, {
-        appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
-        initProgressCallback: report => {
-          const message = safeText(report?.text || "Lokales KI-Modell wird geladen.", 180);
-          setStatus(onStatus, "loading", "KI lädt …", message);
-        },
-        logLevel: "WARN"
-      }, { context_window_size: contextSize });
+      setStatus(onStatus, "loading", "KI wird vorbereitet …", "LiveOS lädt die lokale KI-Bibliothek. Das dauert normalerweise nur kurz.");
+      const webllm = await withTimeout(
+        import(WEBLLM_URL),
+        45000,
+        "Die lokale KI-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung und lade LiveOS neu.",
+        "LIVEOS_IMPORT_TIMEOUT"
+      );
 
-      const candidates = selectedModel === LARGE_MODEL
+      const load = async (modelId, contextSize, modelLabel) => {
+        let idleTimer = null;
+        let hardTimer = null;
+        let rejectWatchdog;
+        const watchdog = new Promise((_, reject) => { rejectWatchdog = reject; });
+        const failLoad = (message, code) => {
+          const error = new Error(message);
+          error.code = code;
+          rejectWatchdog(error);
+        };
+        const resetIdleTimer = () => {
+          clearTimeout(idleTimer);
+          idleTimer = setTimeout(() => {
+            failLoad(
+              "Der Download oder Start von Qwen " + modelLabel + " hat seit vier Minuten keinen Fortschritt gemeldet. Bitte lade LiveOS neu. Der nächste Start versucht ein kleineres Modell.",
+              "LIVEOS_MODEL_LOAD_STALLED"
+            );
+          }, 240000);
+        };
+
+        resetIdleTimer();
+        hardTimer = setTimeout(() => {
+          failLoad(
+            "Der Start der lokalen KI dauert länger als 15 Minuten. Bitte prüfe WLAN und freien Gerätespeicher und lade LiveOS anschließend neu.",
+            "LIVEOS_MODEL_LOAD_TIMEOUT"
+          );
+        }, 900000);
+
+        const loadPromise = webllm.CreateMLCEngine(modelId, {
+          appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
+          initProgressCallback: report => {
+            resetIdleTimer();
+            const detail = safeText(report?.text || "Lokales KI-Modell wird geladen.", 180);
+            const progress = Number(report?.progress);
+            const label = Number.isFinite(progress) && progress >= 0 && progress <= 1
+              ? "KI lädt · " + Math.round(progress * 100) + "%"
+              : "KI lädt " + modelLabel + " …";
+            setStatus(onStatus, "loading", label, detail);
+          },
+          logLevel: "WARN"
+        }, { context_window_size: contextSize });
+
+        try {
+          return await Promise.race([loadPromise, watchdog]);
+        } finally {
+          clearTimeout(idleTimer);
+          clearTimeout(hardTimer);
+        }
+      };
+
+      const modelCandidates = selectedModel.includes("7B")
         ? [
             { id:LARGE_MODEL, label:"7B", contexts:[4096,2048] },
             { id:SMALL_MODEL, label:"3B", contexts:[3072,2048] },
             { id:MID_MODEL, label:"1,5B", contexts:[2048] },
             { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
           ]
-        : [
-            { id:SMALL_MODEL, label:"3B", contexts:[3072,2048] },
-            { id:MID_MODEL, label:"1,5B", contexts:[2048] },
-            { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
-          ];
+        : selectedModel.includes("3B")
+          ? [
+              { id:SMALL_MODEL, label:"3B", contexts:[3072,2048] },
+              { id:MID_MODEL, label:"1,5B", contexts:[2048] },
+              { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
+            ]
+          : selectedModel.includes("1.5B")
+            ? [
+                { id:MID_MODEL, label:"1,5B", contexts:[2048] },
+                { id:MICRO_MODEL, label:"0,5B", contexts:[2048] }
+              ]
+            : [{ id:MICRO_MODEL, label:"0,5B", contexts:[2048] }];
 
       let lastLoadError = null;
-      for (let index = 0; index < candidates.length; index++) {
-        const candidate = candidates[index];
+      for (let index = 0; index < modelCandidates.length; index++) {
+        const candidate = modelCandidates[index];
+        const candidateId = compatibleModelId(candidate.id, adapter);
         for (const contextSize of candidate.contexts) {
           try {
             if (index > 0 || contextSize !== candidate.contexts[0]) {
@@ -135,17 +219,21 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
                 onStatus,
                 "loading",
                 "Wechsle auf " + candidate.label + " …",
-                "Die vorherige Modellgröße benötigt zu viel Grafikspeicher. LiveOS versucht eine kleinere lokale Variante."
+                "Die vorherige Modellgröße konnte nicht gestartet werden. LiveOS versucht eine kleinere lokale Variante."
               );
             }
-            engine = await load(candidate.id, contextSize);
-            activeModel = candidate.id;
-            selectedModel = candidate.id;
+            engine = await load(candidateId, contextSize, candidate.label);
+            activeModel = candidateId;
+            selectedModel = candidateId;
             break;
           } catch (error) {
             lastLoadError = error;
             engine = null;
-            console.warn("LiveOS Modellvariante konnte nicht geladen werden:", candidate.id, contextSize, error);
+            console.warn("LiveOS Modellvariante konnte nicht geladen werden:", candidateId, contextSize, error);
+            if (error?.code === "LIVEOS_MODEL_LOAD_STALLED" || error?.code === "LIVEOS_MODEL_LOAD_TIMEOUT") {
+              unrecoverableLoadError = error;
+              throw error;
+            }
           }
         }
         if (engine) break;
@@ -153,7 +241,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
 
       if (!engine) {
         const detail = safeText(lastLoadError?.message || "Unbekannter Fehler beim Laden des lokalen Modells.", 360);
-        throw new Error("Keines der lokalen Qwen-Modelle konnte auf diesem Gerät gestartet werden. LiveOS hat 3B, 1,5B und 0,5B versucht. Letzter Fehler: " + detail);
+        throw new Error("Keines der lokalen Qwen-Modelle konnte auf diesem Gerät gestartet werden. LiveOS hat kleinere Varianten versucht. Letzter Fehler: " + detail);
       }
 
       try { await navigator.storage?.persist?.(); } catch { /* Cache bleibt auch ohne persist() nutzbar. */ }
@@ -173,9 +261,13 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
     let data = null;
     let error = null;
     try {
-      const result = await supabaseClient.functions.invoke("liveos-search", {
-        body: { action: "search", query: safeText(query, 200), limit: 8, language: "de", localOnly: true }
-      });
+      const result = await withTimeout(
+        supabaseClient.functions.invoke("liveos-search", {
+          body: { action: "search", query: safeText(query, 200), limit: 8, language: "de", localOnly: true }
+        }),
+        9000,
+        "LiveOS Search antwortet gerade nicht rechtzeitig."
+      );
       data = result.data;
       error = result.error;
     } catch (requestError) {
@@ -262,16 +354,22 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
 
     try {
       activeEngine = await initializeModel();
-      setStatus(onStatus, "local", "KI auf Gerät", "Deine Textanfrage wird lokal im Browser verarbeitet.");
-      const response = await activeEngine.chat.completions.create({
-        model: activeModel,
-        messages,
-        temperature: options?.thinkingMode === "high" ? 0.45 : 0.65,
-        top_p: 0.9,
-        max_tokens: options?.thinkingMode === "high" ? 1000 : 800
-      });
+      setStatus(onStatus, "loading", "LiveOS schreibt …", "Das lokale Modell verarbeitet deine Nachricht auf diesem Gerät.");
+      const response = await withTimeout(
+        activeEngine.chat.completions.create({
+          model: activeModel,
+          messages,
+          temperature: options?.thinkingMode === "high" ? 0.45 : 0.65,
+          top_p: 0.9,
+          max_tokens: options?.thinkingMode === "high" ? 1000 : 800
+        }),
+        240000,
+        "Das lokale Modell hat vier Minuten lang keine Antwort fertiggestellt. Lade LiveOS neu und versuche es erneut.",
+        "LIVEOS_GENERATION_TIMEOUT"
+      );
       const text = response?.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim()) throw new Error("Das lokale Modell hat keine Antwort zurückgegeben.");
+      setStatus(onStatus, "local", "KI auf Gerät", "Die Antwort wurde direkt im Browser berechnet.");
       return { text: text.trim(), model: activeModel, mode: "local", sources };
     } catch (error) {
       console.warn("LiveOS lokale KI konnte nicht antworten:", error);
@@ -284,8 +382,9 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
   async function getDeviceModel() {
     if (activeModel) return activeModel;
     if (selectedModel) return selectedModel;
+    if (unrecoverableLoadError) throw unrecoverableLoadError;
     const adapter = await getAdapter();
-    selectedModel = chooseModel(adapter, modelOverride, activePlanTier);
+    selectedModel = compatibleModelId(chooseModel(adapter, modelOverride, activePlanTier), adapter);
     return selectedModel;
   }
 
