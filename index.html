@@ -2123,16 +2123,45 @@
               : 'LiveOS verwendet dauerhaft nur lokale KI-Modelle. Es gibt keinen externen KI-Fallback. Bild- und PDF-Analysen sind deaktiviert.';
         }
       }
+      let bonusStatusCache = null;
+      let bonusStatusPromise = null;
+      async function getBonusStatus(forceRefresh = false) {
+        if (forceRefresh) {
+          bonusStatusCache = null;
+          bonusStatusPromise = null;
+        }
+        if (bonusStatusCache) return bonusStatusCache;
+        if (!bonusStatusPromise) {
+          bonusStatusPromise = invokeBonus('status')
+            .then(status => {
+              bonusStatusCache = status;
+              return status;
+            })
+            .catch(error => {
+              bonusStatusPromise = null;
+              throw error;
+            });
+        }
+        return await bonusStatusPromise;
+      }
       async function getLocalAIClient() {
         if (localAIClient) return localAIClient;
         if (!localAIClientPromise) {
           localAIClientPromise = import('./assets/liveos-local-ai.js')
-            .then(({ createLiveOSAI }) => {
+            .then(async ({ createLiveOSAI }) => {
               if (typeof createLiveOSAI !== 'function') throw new Error('Das lokale KI-Modul konnte nicht geladen werden.');
+              let planTier = 'free';
+              try {
+                const status = await getBonusStatus();
+                planTier = status?.tier || (status?.isAdmin ? 'ultra' : 'free');
+              } catch (error) {
+                console.warn('LiveOS-Freischaltung konnte nicht geladen werden. Die Free-Stufe wird verwendet:', error);
+              }
               localAIClient = createLiveOSAI({
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
                 modelOverride: 'auto',
+                planTier
               });
               return localAIClient;
             })
@@ -2364,39 +2393,103 @@
         if (bonusCountdownTimer) clearInterval(bonusCountdownTimer);
         bonusCountdownTimer = null;
       }
-      async function updateBonusDeviceModel() {
+      let generatedBonusCode = '';
+      function displayPlanLabel(tier) {
+        return ({ free:'Free', pro:'Pro', ultra:'Ultra' })[tier] || 'Free';
+      }
+      function displayDate(value) {
+        const date = value ? new Date(value) : null;
+        if (!date || Number.isNaN(date.getTime())) return '–';
+        return new Intl.DateTimeFormat('de-DE', { dateStyle:'short', timeStyle:'short' }).format(date);
+      }
+      function updateBonusPlanUI(status = {}) {
+        const tier = status.tier || (status.isAdmin ? 'ultra' : 'free');
+        const label = status.isAdmin ? 'Ultra · Administrator' : displayPlanLabel(tier);
+        $('#bonusPlanLabel').textContent = label;
+        $('#bonusPlanHelp').textContent = tier === 'ultra'
+          ? 'Ultra erhält Zugriff auf das beste Modell, das LiveOS für dieses Gerät anbietet. Ein stärkeres Ultra-Modell kann später ergänzt werden.'
+          : tier === 'pro'
+            ? 'Pro schaltet das größere lokale Modell frei, sofern die Hardware deines Geräts es unterstützt.'
+            : 'Die Free-Grundversion von LiveOS ist aktiv. Mit einem Pro- oder Ultra-Code kannst du eine höhere Stufe freischalten.';
+        return tier;
+      }
+      async function updateBonusDeviceModel(status = null) {
         const modelLabel = $('#bonusDeviceModel');
         if (!modelLabel) return;
         modelLabel.textContent = 'Prüfe die Hardware deines Geräts …';
         try {
           const ai = await getLocalAIClient();
           const model = await ai.getDeviceModel();
-          modelLabel.textContent = model.includes('7B')
-            ? 'Qwen 2.5 · 7B — leistungsstärkere lokale Version für geeignete Geräte.'
-            : 'Qwen 2.5 · 3B — kompakte lokale Version für Smartphones und Tablets.';
+          const tier = status?.tier || 'free';
+          const version = model.includes('7B') ? 'Qwen 2.5 · 7B' : 'Qwen 2.5 · 3B';
+          if (model.includes('7B')) {
+            modelLabel.textContent = version + ' — das größere lokale Modell ist für dieses Gerät ausgewählt.';
+          } else if (tier === 'pro' || tier === 'ultra' || status?.isAdmin) {
+            modelLabel.textContent = version + ' — deine Pro-/Ultra-Freigabe bleibt aktiv; dieses Gerät nutzt aus Hardwaregründen die kompakte Variante.';
+          } else {
+            modelLabel.textContent = version + ' — die kompakte lokale Grundversion.';
+          }
         } catch (error) {
-          modelLabel.textContent = 'Auf diesem Gerät konnte WebGPU nicht bereitgestellt werden. LiveOS kann deshalb hier nicht lokal antworten.';
+          modelLabel.textContent = 'WebGPU ist auf diesem Gerät oder in diesem Browser nicht verfügbar. LiveOS kann deshalb hier nicht lokal antworten.';
           console.warn('LiveOS Geräteprüfung fehlgeschlagen:', error);
+        }
+      }
+      async function loadBonusAdminCodes() {
+        const list = $('#bonusAdminList');
+        list.innerHTML = '<div class="bonus-empty">Zugangscodes werden geladen …</div>';
+        try {
+          const result = await invokeBonus('admin-list');
+          const codes = Array.isArray(result.codes) ? result.codes : [];
+          if (!codes.length) {
+            list.innerHTML = '<div class="bonus-empty">Du hast noch keine Zugangscodes erstellt.</div>';
+            return;
+          }
+          list.innerHTML = codes.map(code => {
+            const revoked = Boolean(code.revokedAt);
+            const redeemed = Boolean(code.redeemedAt);
+            const expired = !redeemed && Date.parse(code.expiresAt || '') <= Date.now();
+            const status = revoked ? 'Widerrufen' : redeemed ? 'Eingelöst' : expired ? 'Abgelaufen' : 'Noch nicht eingelöst';
+            const person = code.redeemedName || code.redeemedEmail || (redeemed ? 'Nutzerkonto zugeordnet' : 'Noch niemandem zugeordnet');
+            const dates = 'Erstellt: ' + displayDate(code.createdAt) + ' · gültig bis: ' + displayDate(code.expiresAt);
+            const tierLabel = code.tierLabel || displayPlanLabel(code.tier);
+            return '<div class="bonus-user-row"><div class="bonus-user-info"><div class="bonus-user-name">' +
+              escapeHTML(tierLabel) + ' · ' + escapeHTML(status) +
+              '</div><div class="bonus-user-email">' + escapeHTML(person) +
+              '</div><div class="bonus-user-date">' + escapeHTML(dates) +
+              '</div></div><button class="bonus-revoke-btn" type="button" data-revoke-bonus="' + escapeHTML(code.id) +
+              '"' + (revoked ? ' disabled' : '') + '>Widerrufen</button></div>';
+          }).join('');
+        } catch (error) {
+          list.innerHTML = '<div class="bonus-empty">Die Code-Liste konnte nicht geladen werden.</div>';
+          setBonusFeedback(error.message || 'Die Code-Liste konnte nicht geladen werden.', 'error');
         }
       }
       async function openBonusModal() {
         if (!currentUser) { showToast('Bitte melde dich zuerst bei LiveOS an.'); return; }
         bonusOverlay.classList.add('open');
-        setBonusFeedback('Codes sind einmalig einlösbar und 24 Stunden ab Erstellung gültig.');
+        generatedBonusCode = '';
+        $('#bonusGenerated').hidden = true;
         $('#bonusCodeInput').value = '';
-        $('#bonusStateText').textContent = 'Dein Zugang wird geladen …';
+        $('#bonusStateText').textContent = 'Deine LiveOS-Stufe wird geladen …';
         $('#bonusAdminTools').hidden = true;
+        setBonusFeedback('Codes sind einmalig verwendbar und 24 Stunden ab Erstellung einlösbar. Nach der Einlösung bleibt die Stufe aktiv, bis sie widerrufen wird.');
         try {
-          const status = await invokeBonus('status');
-          $('#bonusStateText').textContent = status.hasBonus
-            ? 'Bonuszugang aktiv. Dein Bonuscode ist deinem LiveOS-Konto zugeordnet.'
-            : 'Kostenloser Zugang aktiv. Du kannst hier einen persönlichen LiveOS-Code einlösen.';
+          const status = await getBonusStatus(true);
+          const tier = updateBonusPlanUI(status);
+          $('#bonusStateText').textContent = status.isAdmin
+            ? 'Administratorkonto · Ultra ist für dein Konto freigeschaltet.'
+            : tier === 'free'
+              ? 'Aktuelle Stufe: Free. Löse einen Pro- oder Ultra-Code ein, um ein Upgrade zu erhalten.'
+              : 'Aktuelle Stufe: ' + displayPlanLabel(tier) + '. Deine Freischaltung ist aktiv.';
           $('#bonusAdminTools').hidden = !status.isAdmin;
+          if (status.isAdmin) await loadBonusAdminCodes();
+          updateBonusDeviceModel(status);
         } catch (error) {
-          $('#bonusStateText').textContent = 'Dein Zugang konnte gerade nicht geladen werden.';
+          $('#bonusStateText').textContent = 'Deine LiveOS-Stufe konnte gerade nicht geladen werden.';
           setBonusFeedback(error.message || 'Die Bonusfunktion ist nicht erreichbar.', 'error');
+          updateBonusPlanUI({ tier:'free' });
+          updateBonusDeviceModel({ tier:'free' });
         }
-        updateBonusDeviceModel();
         $('#bonusCodeInput').focus();
       }
       async function redeemBonusCode() {
@@ -2407,10 +2500,15 @@
         button.disabled = true;
         button.textContent = 'Wird geprüft …';
         try {
-          const result = await invokeBonus('redeem', { code: code });
-          $('#bonusStateText').textContent = 'Dein Bonuscode wurde erfolgreich deinem LiveOS-Konto zugeordnet.';
-          setBonusFeedback(result.alreadyActive ? 'Dein Bonus war bereits aktiv.' : 'Code erfolgreich eingelöst. Dein Bonus ist jetzt aktiv.', 'success');
-          showToast('LiveOS-Bonus aktiviert.');
+          const result = await invokeBonus('redeem', { code });
+          bonusStatusCache = null;
+          bonusStatusPromise = null;
+          const status = await getBonusStatus(true);
+          const tier = updateBonusPlanUI(status);
+          $('#bonusStateText').textContent = 'Freigeschaltet: ' + displayPlanLabel(tier) + '.';
+          setBonusFeedback('Dein Code wurde eingelöst. LiveOS wird neu geladen, damit die neue Modellfreigabe aktiv wird.', 'success');
+          showToast('LiveOS-Stufe ' + displayPlanLabel(result.tier || tier) + ' freigeschaltet.', 'success');
+          window.setTimeout(() => window.location.reload(), 1300);
         } catch (error) {
           setBonusFeedback(error.message || 'Der Code konnte nicht eingelöst werden.', 'error');
         } finally {
@@ -2420,22 +2518,48 @@
       }
       async function generateBonusCode() {
         const button = $('#generateBonusCodeBtn');
+        const tier = $('#bonusCodeTier').value;
         button.disabled = true;
         button.textContent = 'Code wird erstellt …';
         try {
-          const result = await invokeBonus('admin-generate');
-          $('#bonusCodeInput').value = result.code || '';
-          const expiry = result.expiresAt
-            ? new Intl.DateTimeFormat('de-DE', { dateStyle:'short', timeStyle:'short' }).format(new Date(result.expiresAt))
-            : 'in 24 Stunden';
-          setBonusFeedback('Neuer Code erstellt. Einmalig einlösbar bis ' + expiry + '.', 'success');
-          $('#bonusCodeInput').focus();
-          $('#bonusCodeInput').select();
+          const result = await invokeBonus('admin-generate', { tier });
+          generatedBonusCode = result.code || '';
+          $('#bonusGeneratedCode').textContent = generatedBonusCode;
+          $('#bonusGeneratedMeta').textContent = (result.tierLabel || displayPlanLabel(tier)) + ' · einmalig einlösbar bis ' + displayDate(result.expiresAt) + '. Nach der Einlösung bleibt die Stufe aktiv, bis sie widerrufen wird.';
+          $('#bonusGenerated').hidden = false;
+          setBonusFeedback('Der ' + (result.tierLabel || displayPlanLabel(tier)) + '-Code wurde erstellt. Gib ihn nur an die gewünschte Person weiter.', 'success');
+          await loadBonusAdminCodes();
         } catch (error) {
           setBonusFeedback(error.message || 'Der Code konnte nicht erstellt werden.', 'error');
         } finally {
           button.disabled = false;
           button.textContent = 'Code erstellen';
+        }
+      }
+      async function copyGeneratedBonusCode() {
+        if (!generatedBonusCode) return;
+        try {
+          await navigator.clipboard.writeText(generatedBonusCode);
+        } catch {
+          const field = document.createElement('textarea');
+          field.value = generatedBonusCode;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          try { document.execCommand('copy'); } finally { field.remove(); }
+        }
+        setBonusFeedback('Code kopiert. Du kannst ihn jetzt an die ausgewählte Person weitergeben.', 'success');
+      }
+      async function revokeBonusCode(codeId) {
+        if (!codeId || !window.confirm('Diesen Code wirklich widerrufen? Eine damit freigeschaltete Stufe wird dadurch ebenfalls entzogen.')) return;
+        try {
+          const result = await invokeBonus('admin-revoke', { codeId });
+          if (!result.revoked) throw new Error('Der Code war bereits widerrufen oder wurde nicht gefunden.');
+          setBonusFeedback('Der Code wurde widerrufen. Die LiveOS-Stufe des Nutzers wird neu berechnet.', 'success');
+          await loadBonusAdminCodes();
+        } catch (error) {
+          setBonusFeedback(error.message || 'Der Code konnte nicht widerrufen werden.', 'error');
         }
       }
       function timeNow(timestamp = Date.now()) {
@@ -3176,6 +3300,10 @@
         activationUserId = userId;
         loadingUserId = userId;
         currentUser = user;
+        bonusStatusCache = null;
+        bonusStatusPromise = null;
+        localAIClient = null;
+        localAIClientPromise = null;
         showSplash();
         activationPromise = (async () => {
           // Die Oberfläche zuerst öffnen. Cloud-Daten dürfen den App-Start nicht blockieren.
@@ -3488,6 +3616,11 @@
       bonusOverlay.addEventListener('click', event => { if (event.target === bonusOverlay) closeBonusModal(); });
       $('#redeemBonusBtn').addEventListener('click', redeemBonusCode);
       $('#generateBonusCodeBtn').addEventListener('click', generateBonusCode);
+      $('#copyBonusCodeBtn').addEventListener('click', copyGeneratedBonusCode);
+      $('#bonusAdminList').addEventListener('click', event => {
+        const button = event.target.closest('[data-revoke-bonus]');
+        if (button) revokeBonusCode(button.dataset.revokeBonus);
+      });
       $('#bonusCodeInput').addEventListener('keydown', event => { if (event.key === 'Enter') redeemBonusCode(); });
       document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeSettings(); closeBonusModal(); closeSidebar(); } });
       $('#historySearch').addEventListener('input', event => renderHistory(event.target.value));
