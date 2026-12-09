@@ -2501,16 +2501,19 @@
           const ai = await getLocalAIClient();
           const model = await ai.getDeviceModel();
           const tier = status?.tier || 'free';
-          const version = model.includes('7B') ? 'Qwen 2.5 · 7B' : 'Qwen 2.5 · 3B';
-          if (model.includes('7B')) {
-            modelLabel.textContent = version + ' — das größere lokale Modell ist für dieses Gerät ausgewählt.';
+          const version = model.includes('7B') ? 'Qwen 2.5 · 7B'
+            : model.includes('3B') ? 'Qwen 2.5 · 3B'
+            : model.includes('1.5B') ? 'Qwen 2.5 · 1,5B'
+            : 'Qwen 2.5 · 0,5B';
+          if (model.includes('7B') || model.includes('3B')) {
+            modelLabel.textContent = version + ' — dieses lokale Modell ist für deine Stufe und die Hardware ausgewählt.';
           } else if (tier === 'pro' || tier === 'ultra' || status?.isAdmin) {
-            modelLabel.textContent = version + ' — deine Pro-/Ultra-Freigabe bleibt aktiv; dieses Gerät nutzt aus Hardwaregründen die kompakte Variante.';
+            modelLabel.textContent = version + ' — deine Pro-/Ultra-Freigabe bleibt aktiv; dieses Gerät nutzt eine kleinere, hardwaregerechte Variante.';
           } else {
-            modelLabel.textContent = version + ' — die kompakte lokale Grundversion.';
+            modelLabel.textContent = version + ' — die kompakte lokale Grundversion für Smartphones und Tablets.';
           }
         } catch (error) {
-          modelLabel.textContent = 'WebGPU ist auf diesem Gerät oder in diesem Browser nicht verfügbar. LiveOS kann deshalb hier nicht lokal antworten.';
+          modelLabel.textContent = error.message || 'Die lokale KI kann auf diesem Gerät nicht gestartet werden.';
           console.warn('LiveOS Geräteprüfung fehlgeschlagen:', error);
         }
       }
