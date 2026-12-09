@@ -2105,8 +2105,6 @@
 
       const SUPABASE_URL = 'https://hwopliqwicmzpeuvzvlk.supabase.co';
       const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_6K8t-SMi_1j7ZwMqzr3MNw_HB3K55eY';
-      // Permanent local-only mode: no external AI model is ever used.
-      const LOCAL_ONLY_MODE = true;
       const CHAT_TABLE = 'liveos_ai_conversations';
       const PREF_TABLE = 'liveos_user_preferences';
       const LEGACY_STORAGE_KEY = 'liveos-conversations-v1';
@@ -2130,43 +2128,23 @@
       let localAIClient = null;
       let localAIClientPromise = null;
       function setAIEngineStatus(state = {}) {
-        let mode = String(state.mode || 'idle');
-        let label = String(state.label || 'Lokale KI');
-        let detail = String(state.detail || label);
-        if (mode === 'cloud') {
-          mode = 'unavailable';
-          label = 'Cloud gesperrt';
-          detail = 'LiveOS verarbeitet Nachrichten ausschließlich lokal. Externe KI-Dienste sind deaktiviert.';
-        }
+        const mode = String(state.mode || 'idle');
+        const label = String(state.label || 'Lokale KI');
+        const detail = String(state.detail || label);
         const statusPill = $('#aiEngineStatus');
         if (statusPill) {
           statusPill.dataset.mode = mode;
-          statusPill.title = LOCAL_ONLY_MODE
-            ? 'LiveOS verwendet dauerhaft nur die lokale KI. Externe KI-Dienste sind deaktiviert.'
-            : detail;
+          statusPill.title = 'LiveOS verarbeitet Nachrichten ausschließlich mit lokaler KI.';
           const statusLabel = $('#aiEngineStatusLabel');
-          if (statusLabel) statusLabel.textContent = LOCAL_ONLY_MODE && mode === 'idle'
-            ? 'Nur lokal'
-            : LOCAL_ONLY_MODE && mode === 'local'
-              ? 'Lokale KI'
-              : label;
+          if (statusLabel) statusLabel.textContent = mode === 'idle' ? 'Nur lokal' : mode === 'local' ? 'Lokale KI' : label;
         }
-        const connectionStatus = $('#aiConnectionStatus');
-        const connectionCopy = connectionStatus?.querySelector('span');
+        const connectionCopy = $('#aiConnectionStatus')?.querySelector('span');
         if (connectionCopy) {
-          connectionCopy.textContent = LOCAL_ONLY_MODE
-            ? mode === 'local'
-              ? 'Alle Textantworten werden ausschließlich von der lokalen Qwen-KI verarbeitet. Anmeldung, Chat-Synchronisierung und der eigene LiveOS-Suchindex bleiben aktiv.'
-              : mode === 'loading' || mode === 'search' || mode === 'unavailable'
-                ? detail
-                : 'LiveOS verwendet ausschließlich die lokale KI. Externe KI-Modelle sowie Bild- und PDF-Analysen sind deaktiviert.'
-            : mode === 'local'
-              ? 'Die lokale Qwen-KI verarbeitet Textnachrichten direkt auf diesem Gerät. Nur die Chat-Synchronisierung und eine angeforderte Suche verwenden die LiveOS-Verbindung.'
-              : mode === 'cloud'
-                ? 'Diese Antwort wurde nach deiner Zustimmung über ein externes Cloudmodell verarbeitet.'
-                : mode === 'loading' || mode === 'unavailable'
-                  ? detail
-                  : 'LiveOS nutzt vorrangig ein lokales Qwen-Modell direkt im Browser über WebGPU. Bei fehlender Geräteunterstützung fragt LiveOS vor jeder Cloud-Übertragung nach deiner Zustimmung.';
+          connectionCopy.textContent = mode === 'local'
+            ? 'Textantworten werden ausschließlich vom lokalen Qwen-Modell auf diesem Gerät berechnet. LiveOS Search nutzt euren eigenen Quellenindex.'
+            : mode === 'loading' || mode === 'search' || mode === 'unavailable'
+              ? detail
+              : 'LiveOS verwendet dauerhaft nur lokale KI-Modelle. Es gibt keinen externen KI-Fallback. Bild- und PDF-Analysen sind deaktiviert.';
         }
       }
       async function getLocalAIClient() {
@@ -2179,7 +2157,6 @@
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
                 modelOverride: 'auto',
-                localOnly: LOCAL_ONLY_MODE
               });
               return localAIClient;
             })
@@ -3299,92 +3276,32 @@
         promptInput.value = '';
         updateComposer();
         renderAll();
-        let failureCode = '';
         let assistantMessageToReveal = null;
         try {
           const saved = await persistChat(chat, true);
           if (!saved) throw new Error('Deine Nachricht konnte nicht sicher in deinem Konto gespeichert werden. Prüfe deine Verbindung und versuche es erneut.');
-          const needsVisionCloud = attachments.some(item => item.kind === 'image' || item.kind === 'document');
-          if (LOCAL_ONLY_MODE && needsVisionCloud) {
-            throw new Error('Die lokale LiveOS-KI kann keine Bilder oder PDFs auswerten. Bitte entferne den Anhang oder füge eine Text-/Code-Datei hinzu.');
+          if (attachments.some(item => item.kind !== 'text')) {
+            throw new Error('Die lokale LiveOS-KI kann nur Text- und Code-Dateien verarbeiten. Bitte entferne Bild- oder PDF-Anhänge.');
           }
-          if (needsVisionCloud) {
-            const approved = window.confirm('Die lokale LiveOS-KI kann Bilder und PDFs derzeit nicht selbst auswerten. Möchtest du diese Anhänge zusammen mit deiner Nachricht an den externen KI-Dienst übertragen, damit sie analysiert werden können?');
-            if (!approved) throw new Error('Die Übertragung von Bild oder PDF wurde abgelehnt. Deine Anhänge bleiben in deinem LiveOS-Verlauf.');
-            setAIEngineStatus({ mode:'cloud', label:'Anhang-Analyse', detail:'Bild- oder PDF-Analyse läuft nach deiner Zustimmung über einen externen KI-Dienst.' });
-            const deviceTimeZone = (() => {
-              try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'; }
-              catch { return 'Europe/Berlin'; }
-            })();
-            const response = await supabase.functions.invoke('liveos-chat', {
-              body: {
-                conversationId:chat.id,
-                message:clean,
-                replyStyle:preferences.replyStyle,
-                thinkingMode:preferences.thinkingMode,
-                localNow:new Date().toISOString(),
-                timeZone:deviceTimeZone
-              }
-            });
-            const data = response.data;
-            const error = response.error;
-            if (error) {
-              let detail = error.message || 'Die KI-Anfrage ist fehlgeschlagen.';
-              try {
-                const context = error.context;
-                if (context && typeof context.json === 'function') {
-                  const body = await context.json();
-                  failureCode = typeof body?.code === 'string' ? body.code : failureCode;
-                  detail = body.error || body.message || detail;
-                  if (body.code === 'GEMINI_API_KEY_MISSING') detail = 'Die externe Bild- und PDF-Analyse ist derzeit nicht eingerichtet.';
-                }
-              } catch {}
-              throw new Error(detail);
-            }
-            if (!data || data.error) {
-              failureCode = typeof data?.code === 'string' ? data.code : failureCode;
-              if (data?.code === 'GEMINI_API_KEY_MISSING') throw new Error('Die externe Bild- und PDF-Analyse ist derzeit nicht eingerichtet.');
-              throw new Error(data?.error || 'LiveOS hat keine Antwort erhalten.');
-            }
-            if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Der externe KI-Dienst hat eine leere Antwort zurückgegeben.');
-            if (typeof data.title === 'string' && data.title.trim()) chat.title = data.title.trim().slice(0,60);
-            chat.geminiInteractionId = data.interactionId || chat.geminiInteractionId;
-            assistantMessageToReveal = addMessage('assistant', data.text.trim(), { citations:data.citations || [], searchQueries:data.searchQueries || [] });
-          } else {
-            const history = chat.messages.slice(0, -1)
-              .filter(message => message.role === 'user' || message.role === 'assistant')
-              .map(message => ({ role:message.role, content:message.text }));
-            const ai = await getLocalAIClient();
-            const result = await ai.ask(clean, history, {
-              replyStyle:preferences.replyStyle,
-              thinkingMode:preferences.thinkingMode,
-              attachments
-            });
-            const citations = (Array.isArray(result.sources) ? result.sources : [])
-              .map(source => ({ title:source.title, url:source.url }));
-            assistantMessageToReveal = addMessage('assistant', result.text, {
-              citations,
-              searchQueries:citations.length ? [clean] : []
-            });
-          }
+          const history = chat.messages.slice(0, -1)
+            .filter(message => message.role === 'user' || message.role === 'assistant')
+            .map(message => ({ role:message.role, content:message.text }));
+          const ai = await getLocalAIClient();
+          const result = await ai.ask(clean, history, {
+            replyStyle:preferences.replyStyle,
+            thinkingMode:preferences.thinkingMode,
+            attachments
+          });
+          const citations = (Array.isArray(result.sources) ? result.sources : [])
+            .map(source => ({ title:source.title, url:source.url }));
+          assistantMessageToReveal = addMessage('assistant', result.text, {
+            citations,
+            searchQueries:citations.length ? [clean] : []
+          });
         } catch (error) {
           const message = error.message || 'Unbekannter Fehler';
           chat.messages.push({ role:'system', text:'LiveOS konnte gerade nicht antworten: ' + message, time:timeNow() });
-          const isQuotaBlocked = [
-            'LIVEOS_QUOTA_EXCEEDED',
-            'GEMINI_UPSTREAM_QUOTA_OR_CAPACITY',
-            'GEMINI_SEARCH_QUOTA_OR_LIMIT'
-          ].includes(failureCode);
-          if (isQuotaBlocked) {
-            const blockedMessage = failureCode === 'LIVEOS_QUOTA_EXCEEDED'
-              ? 'Das LiveOS-Nutzungslimit ist erreicht. Senden bleibt gesperrt, bis dein LiveOS-Kontingent wieder verfügbar ist.'
-              : 'Das Kontingent des externen KI-Dienstes ist erreicht. Diese Funktion ist vorübergehend nicht verfügbar. Deine lokale KI bleibt davon unberührt.';
-            showComposerBlockedNotice(blockedMessage);
-          } else if (/limit|quota|rate.?limit|429|zu viele/i.test(message)) {
-            showComposerNotice(message);
-          } else {
-            showToast(message);
-          }
+          showToast(message);
         } finally {
           chat.pending = false;
           chatBusy = false;
