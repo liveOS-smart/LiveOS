@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#f4f6fa">
   <meta name="description" content="LiveOS ist deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte. Entwickle Ideen weiter und führe deine Unterhaltungen an einem Ort.">
   <meta name="robots" content="index,follow,max-image-preview:large">
-  <link rel="canonical" href="https://liveos-smart.github.io/LiveOS/">
+  <link rel="canonical" href="https://liveosai.github.io/LiveOS/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
   <meta property="og:site_name" content="LiveOS">
   <meta property="og:title" content="LiveOS – Deine persönliche Allzweck-KI">
   <meta property="og:description" content="Deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte.">
-  <meta property="og:url" content="https://liveos-smart.github.io/LiveOS/">
+  <meta property="og:url" content="https://liveosai.github.io/LiveOS/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="LiveOS – Deine persönliche Allzweck-KI">
   <meta name="twitter:description" content="Deine persönliche KI für Fragen, Texte, Programmierung und kreative Projekte.">
@@ -29,19 +29,19 @@
     "@graph": [
       {
         "@type": "WebSite",
-        "@id": "https://liveos-smart.github.io/LiveOS/#website",
-        "url": "https://liveos-smart.github.io/LiveOS/",
+        "@id": "https://liveosai.github.io/LiveOS/#website",
+        "url": "https://liveosai.github.io/LiveOS/",
         "name": "LiveOS",
         "description": "Deine persönliche Allzweck-KI für Fragen, Texte, Programmierung und kreative Projekte.",
         "inLanguage": "de-DE"
       },
       {
         "@type": "SoftwareApplication",
-        "@id": "https://liveos-smart.github.io/LiveOS/#application",
+        "@id": "https://liveosai.github.io/LiveOS/#application",
         "name": "LiveOS",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Web",
-        "url": "https://liveos-smart.github.io/LiveOS/",
+        "url": "https://liveosai.github.io/LiveOS/",
         "description": "Ein persönlicher KI-Assistent für Fragen, Texte, Programmierung und kreative Projekte."
       }
     ]
@@ -539,6 +539,15 @@
     .bonus-device-card { margin-top:12px; padding:14px 15px; border:1px solid rgba(255,255,255,.92); border-radius:15px; background:rgba(255,255,255,.48); }
     .bonus-device-model { margin-top:5px; color:#30435f; font-size:12px; font-weight:760; line-height:1.55; overflow-wrap:anywhere; }
     .bonus-admin[hidden] { display:none!important; }
+    .bonus-model-heading { margin-top:13px; }
+    .bonus-admin-controls { display:flex; align-items:center; gap:9px; margin-bottom:12px; }
+    .bonus-tier-select { width:auto; min-width:155px; height:36px; flex:1; padding:0 10px; font-size:11px; }
+    .bonus-admin-controls .bonus-admin-btn { min-height:36px; }
+    .bonus-revoke-btn:disabled { opacity:.42; cursor:default; }
+    @media(max-width:580px) {
+      .bonus-admin-controls { align-items:stretch; flex-direction:column; }
+      .bonus-tier-select,.bonus-admin-controls .bonus-admin-btn { width:100%; }
+    }
     .bonus-admin { margin-top:20px; padding-top:18px; border-top:1px solid rgba(38,51,73,.09); }
     .bonus-admin-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:11px; }
     .bonus-admin-title { margin:0; color:#34435b; font-size:12px; font-weight:790; }
@@ -1873,9 +1882,9 @@
           <div class="crumb">LiveOS <span style="padding:0 7px;color:#c0c7d2">/</span><strong id="topTitle">Neue Unterhaltung</strong></div>
         </div>
         <div class="top-right">
-          <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Code eintragen" title="Code eintragen">
+          <button class="bonus-nav-btn" id="openBonusBtn" type="button" aria-label="Bonus und Zugangscodes" title="Bonus und Zugangscodes">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="2"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 1 1 2.5-2.5C10 7.5 12 8 12 8"/><path d="M16.5 8A2.5 2.5 0 1 0 14 5.5C14 7.5 12 8 12 8"/></svg>
-            <span class="bonus-nav-label">Code eintragen</span>
+            <span class="bonus-nav-label">Bonus &amp; Codes</span>
           </button>
           <div class="ai-engine-status" id="aiEngineStatus" data-mode="idle" role="status" aria-live="polite" title="Das lokale Modell wird beim ersten Senden eingerichtet.">
             <span class="ai-engine-dot" aria-hidden="true"></span>
@@ -1996,33 +2005,51 @@
   <div class="overlay" id="bonusOverlay" role="dialog" aria-modal="true" aria-labelledby="bonusTitle">
     <section class="modal bonus-modal">
       <div class="modal-head">
-        <div><h2 class="modal-title" id="bonusTitle">Mitgliedschaft &amp; Code</h2><p class="modal-subtitle">Dein Zugang wird zunächst über persönliche LiveOS-Codes verwaltet. Eine automatische Abo-Zahlung ist noch nicht verbunden.</p></div>
+        <div><h2 class="modal-title" id="bonusTitle">LiveOS-Stufe &amp; Codes</h2><p class="modal-subtitle">Löse deinen persönlichen Zugangscode ein oder verwalte deine freigeschaltete Stufe.</p></div>
         <button class="close-btn" id="closeBonusBtn" type="button" aria-label="Bonusfenster schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="bonus-entry-card">
-        <div class="setting-label">Dein Bonus-Code</div>
+        <div class="setting-label">Dein Zugangscode</div>
         <div class="bonus-entry-row">
           <input class="setting-input" id="bonusCodeInput" type="text" maxlength="18" placeholder="LIVEOS-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
           <button class="done-btn" id="redeemBonusBtn" type="button">Einlösen</button>
         </div>
-        <div class="bonus-feedback" id="bonusFeedback" aria-live="polite">Codes sind einmalig einlösbar und 24 Stunden ab Erstellung gültig.</div>
+        <div class="bonus-feedback" id="bonusFeedback" aria-live="polite">Codes sind einmalig verwendbar. Die freigeschaltete Stufe bleibt aktiv, bis sie widerrufen wird.</div>
       </div>
       <div class="bonus-state" id="bonusState">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
-        <span id="bonusStateText">Dein Zugang wird geladen …</span>
+        <span id="bonusStateText">Deine LiveOS-Stufe wird geladen …</span>
       </div>
       <div class="bonus-device-card">
-        <div class="setting-label">Lokale KI-Version für dieses Gerät</div>
+        <div class="setting-label">Deine Freischaltung</div>
+        <div class="bonus-device-model" id="bonusPlanLabel">Free</div>
+        <div class="setting-help" id="bonusPlanHelp">Die Grundversion von LiveOS ist aktiv.</div>
+        <div class="setting-label bonus-model-heading">Lokales Modell auf diesem Gerät</div>
         <div class="bonus-device-model" id="bonusDeviceModel" aria-live="polite">Geräteunterstützung wird geprüft …</div>
-        <div class="setting-help">Die Auswahl richtet sich nach der Hardware deines Geräts. Das Modell wird direkt im Browser ausgeführt.</div>
       </div>
       <div class="bonus-admin" id="bonusAdminTools" hidden>
         <div class="bonus-admin-head">
-          <div><h3 class="bonus-admin-title">LiveOS-Codes verwalten</h3><p class="bonus-admin-copy">Erstelle einen einmalig einlösbaren Bonus-Code.</p></div>
+          <div><h3 class="bonus-admin-title">Zugangscodes erstellen</h3><p class="bonus-admin-copy">Wähle die Stufe und gib den einmalig verwendbaren Code an die gewünschte Person weiter.</p></div>
+        </div>
+        <div class="bonus-admin-controls">
+          <select class="setting-input bonus-tier-select" id="bonusCodeTier" aria-label="Freizuschaltende LiveOS-Stufe">
+            <option value="pro">Pro freischalten</option>
+            <option value="ultra">Ultra freischalten</option>
+          </select>
           <button class="bonus-admin-btn" id="generateBonusCodeBtn" type="button">Code erstellen</button>
         </div>
+        <div class="bonus-generated" id="bonusGenerated" hidden>
+          <div class="bonus-generated-row">
+            <strong class="bonus-generated-code" id="bonusGeneratedCode"></strong>
+            <button class="bonus-copy-btn" id="copyBonusCodeBtn" type="button">Code kopieren</button>
+          </div>
+          <div class="bonus-generated-meta" id="bonusGeneratedMeta"></div>
+        </div>
+        <div class="bonus-list-heading">Erstellte Zugangscodes</div>
+        <div class="bonus-active-list" id="bonusAdminList">
+          <div class="bonus-empty">Die Codes werden geladen …</div>
+        </div>
       </div>
-      
     </section>
   </div>
 
@@ -2293,7 +2320,7 @@
         if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
           return `${window.location.origin}${window.location.pathname}`;
         }
-        return 'https://liveos-smart.github.io/LiveOS/';
+        return 'https://liveosai.github.io/LiveOS/';
       }
       function showToast(message, kind = '') {
         toast.textContent = message;
