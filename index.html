@@ -2362,7 +2362,7 @@
         try {
           const status = await invokeBonus('status');
           $('#bonusStateText').textContent = status.hasBonus
-            ? 'Bonuszugang aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.'
+            ? 'Bonuszugang aktiv. Dein Bonuscode ist deinem LiveOS-Konto zugeordnet.'
             : 'Kostenloser Zugang aktiv. Du kannst hier einen persönlichen LiveOS-Code einlösen.';
           $('#bonusAdminTools').hidden = !status.isAdmin;
         } catch (error) {
@@ -2381,7 +2381,7 @@
         button.textContent = 'Wird geprüft …';
         try {
           const result = await invokeBonus('redeem', { code: code });
-          $('#bonusStateText').textContent = 'Dein Bonus ist aktiv. Das interne LiveOS-Nachrichtenlimit ist für dein Konto aufgehoben.';
+          $('#bonusStateText').textContent = 'Dein Bonuscode wurde erfolgreich deinem LiveOS-Konto zugeordnet.';
           setBonusFeedback(result.alreadyActive ? 'Dein Bonus war bereits aktiv.' : 'Code erfolgreich eingelöst. Dein Bonus ist jetzt aktiv.', 'success');
           showToast('LiveOS-Bonus aktiviert.');
         } catch (error) {
