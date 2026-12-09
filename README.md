@@ -20,7 +20,7 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, pri
 ## Zugang und Bonuscodes
 - Das Bonusfenster bietet Code-Eingabe und zeigt den aktuell aktiven Bonusstatus.
 - Administratoren können einmalig einlösbare Bonuscodes erstellen. Ein neu erstellter Code ist 24 Stunden einlösbar.
-- Ein eingelöster Bonus hebt derzeit das interne LiveOS-Nachrichtenlimit auf und bleibt aktiv, bis er widerrufen wird.
+- Ein eingelöster Code wird dem LiveOS-Konto zugeordnet und im Bonusstatus angezeigt. Konkrete Tarifvorteile und Laufzeiten sind noch nicht hinterlegt.
 - Ein echtes wiederkehrendes Abo mit Tarifstufen, Laufzeiten und Zahlungsabwicklung ist noch nicht angebunden. Das bestehende Bonussystem darf daher nicht als bezahltes Abo bezeichnet werden.
 
 ## Backend
