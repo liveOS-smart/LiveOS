@@ -26,9 +26,15 @@ function setStatus(onStatus, mode, label, detail = "") {
   try { onStatus?.({ mode, label, detail }); } catch { /* Statusanzeige darf die Antwort nicht blockieren. */ }
 }
 
-function chooseModel(adapter, override) {
+const TIER_RANK = { free: 0, pro: 1, ultra: 2 };
+const MODEL_CATALOG = [
+  { id: SMALL_MODEL, minTier: "free", needsStrongHardware: false },
+  { id: LARGE_MODEL, minTier: "pro", needsStrongHardware: true },
+];
+
+function chooseModel(adapter, override, planTier = "free") {
+  const tier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
   if (override === "small") return SMALL_MODEL;
-  if (override === "large") return LARGE_MODEL;
 
   const info = adapter?.info || {};
   const identity = [info.vendor, info.architecture, info.device, info.description].filter(Boolean).join(" ");
@@ -36,17 +42,25 @@ function chooseModel(adapter, override) {
   const isTouchDevice = (Number(navigator.maxTouchPoints) || 0) > 1 || /iPad|iPhone|Android/i.test(navigator.userAgent || "");
   const memory = Number(navigator.deviceMemory) || 0;
   const cores = Number(navigator.hardwareConcurrency) || 0;
+  const strongDesktop = !isTouchDevice && (memory >= 12 || (isAppleGpu && cores >= 10));
+  const strongAppleTablet = isTouchDevice && isAppleGpu && cores >= 8;
+  const supportsLargeModel = strongDesktop || strongAppleTablet;
 
-  // Auf Mobilgeräten bleibt es bewusst beim kleineren Modell. 7B nur bei klar erkennbar starker Hardware.
-  if (!isTouchDevice && (memory >= 12 || (isAppleGpu && cores >= 10))) return LARGE_MODEL;
-  return SMALL_MODEL;
+  const available = MODEL_CATALOG.filter(model =>
+    TIER_RANK[tier] >= TIER_RANK[model.minTier] &&
+    (!model.needsStrongHardware || supportsLargeModel)
+  );
+  const best = available[available.length - 1] || MODEL_CATALOG[0];
+  if (override === "large" && tier !== "free" && supportsLargeModel) return LARGE_MODEL;
+  return best.id;
 }
 
-export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto" } = {}) {
+export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", planTier = "free" } = {}) {
   let engine = null;
   let enginePromise = null;
   let activeModel = "";
   let selectedModel = "";
+  const activePlanTier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
 
   async function getAdapter() {
     if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
@@ -63,7 +77,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
 
     enginePromise = (async () => {
       const adapter = await getAdapter();
-      selectedModel = chooseModel(adapter, modelOverride);
+      selectedModel = chooseModel(adapter, modelOverride, activePlanTier);
 
       let consent = false;
       try { consent = localStorage.getItem(CONSENT_KEY) === "accepted"; } catch { /* Private Browsermodi können Storage sperren. */ }
@@ -226,7 +240,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
     if (activeModel) return activeModel;
     if (selectedModel) return selectedModel;
     const adapter = await getAdapter();
-    selectedModel = chooseModel(adapter, modelOverride);
+    selectedModel = chooseModel(adapter, modelOverride, activePlanTier);
     return selectedModel;
   }
 
