@@ -1594,6 +1594,100 @@
       .ai-engine-status-label { display:none; }
     }
 
+
+    /* Clean edge fades: no detached frosted-glass sheet over the conversation. */
+    .chat-stream {
+      -webkit-mask-image:none!important;
+      mask-image:none!important;
+    }
+    .chat-stream::before {
+      content:none!important;
+      display:none!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .topbar {
+      background:#fff!important;
+      border-bottom:0!important;
+      box-shadow:none!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .topbar::after {
+      content:"";
+      position:absolute;
+      z-index:0;
+      top:100%;
+      left:0;
+      right:0;
+      height:92px;
+      pointer-events:none;
+      background:linear-gradient(
+        to bottom,
+        rgba(255,255,255,.98) 0%,
+        rgba(255,255,255,.83) 34%,
+        rgba(255,255,255,.42) 70%,
+        rgba(255,255,255,0) 100%
+      );
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .composer-zone {
+      position:relative;
+      z-index:6;
+      isolation:isolate;
+      padding-top:14px;
+    }
+    .composer-zone::before {
+      content:""!important;
+      display:block!important;
+      position:absolute;
+      z-index:-1;
+      top:-138px;
+      right:-100vw;
+      bottom:-24px;
+      left:-100vw;
+      pointer-events:none;
+      background:linear-gradient(
+        to bottom,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,.18) 30%,
+        rgba(255,255,255,.62) 68%,
+        rgba(255,255,255,.98) 100%
+      );
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .composer {
+      border-color:#e5e7eb!important;
+      background:#fff!important;
+      box-shadow:0 7px 25px rgba(15,23,42,.055),0 1px 3px rgba(15,23,42,.035)!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .composer:focus-within {
+      border-color:#cfd5df!important;
+      background:#fff!important;
+      box-shadow:0 8px 27px rgba(15,23,42,.06),0 0 0 3px rgba(65,105,170,.045)!important;
+    }
+    .chat-scroll-hint {
+      border-color:#e5eaf1!important;
+      background:#fff!important;
+      box-shadow:0 7px 22px rgba(27,43,65,.10)!important;
+      -webkit-backdrop-filter:none!important;
+      backdrop-filter:none!important;
+    }
+    .code-artifact-action[aria-pressed="true"] {
+      border-color:#cbd5e1;
+      color:#263b5c;
+      background:#edf2f8;
+    }
+    .code-source-panel[hidden] { display:none!important; }
+    @media(max-width:580px) {
+      .topbar::after { height:82px; }
+      .composer-zone::before { top:-126px; }
+    }
+
 </style>
 </head>
 <body class="auth-booting">
@@ -2609,14 +2703,14 @@
           const isHtml = ['html','htm','xhtml'].includes(language) || /^\s*(<!doctype\s+html|<html[\s>])/i.test(code);
           codeArtifactStore.set(id, { language, code, isHtml });
           const label = escapeHTML(language === 'text' ? 'Code' : language);
-          const previewButton = isHtml ? '<button class="code-artifact-action primary" type="button" data-code-preview="' + id + '">Vorschau</button>' : '';
+          const codeTabButton = isHtml ? '<button class="code-artifact-action" type="button" data-code-tab="code" data-code-id="' + id + '" aria-pressed="true">Code</button>' : '';
+          const previewButton = isHtml ? '<button class="code-artifact-action" type="button" data-code-tab="preview" data-code-id="' + id + '" aria-pressed="false">Vorschau</button>' : '';
           output += '<section class="code-artifact" data-code-artifact="' + id + '">'
             + '<div class="code-artifact-head"><span class="code-artifact-language">' + label + '</span>'
-            + '<div class="code-artifact-actions">' + previewButton
-            + '<button class="code-artifact-action" type="button" data-code-copy="' + id + '">Kopieren</button>'
-            + '<button class="code-artifact-action" type="button" data-code-download="' + id + '">Download</button></div></div>'
-            + '<pre><code>' + escapeHTML(code) + '</code></pre>'
-            + (isHtml ? '<div class="code-preview" data-code-preview-panel="' + id + '" hidden><div class="code-preview-bar"><span>Isolierte Live-Vorschau · externe Verbindungen gesperrt</span><button class="code-artifact-action" type="button" data-code-preview-close="' + id + '">Schließen</button></div><iframe class="code-preview-frame" title="LiveOS Codevorschau" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>' : '')
+            + '<div class="code-artifact-actions">' + codeTabButton + previewButton
+            + '<button class="code-artifact-action primary" type="button" data-code-download="' + id + '">Download</button></div></div>'
+            + '<div class="code-source-panel" data-code-source-panel="' + id + '"><pre><code>' + escapeHTML(code) + '</code></pre></div>'
+            + (isHtml ? '<div class="code-preview" data-code-preview-panel="' + id + '" hidden><div class="code-preview-bar"><span>Live-Vorschau · sicher isoliert</span></div><iframe class="code-preview-frame" title="LiveOS HTML-Vorschau" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></div>' : '')
             + '</section>';
           last = fence.lastIndex;
         }
@@ -3560,40 +3654,52 @@
         }
         attachmentInput.value = '';
       }
-      chatStream.addEventListener('click', async event => {
-        const previewButton = event.target.closest('[data-code-preview]');
-        const closePreviewButton = event.target.closest('[data-code-preview-close]');
-        const copyCodeButton = event.target.closest('[data-code-copy]');
+      chatStream.addEventListener('click', event => {
+        const codeTabButton = event.target.closest('[data-code-tab]');
         const downloadCodeButton = event.target.closest('[data-code-download]');
-        const codeButton = previewButton || closePreviewButton || copyCodeButton || downloadCodeButton;
+        const codeButton = codeTabButton || downloadCodeButton;
         if (codeButton) {
-          const id = codeButton.dataset.codePreview || codeButton.dataset.codePreviewClose || codeButton.dataset.codeCopy || codeButton.dataset.codeDownload;
+          const id = codeTabButton?.dataset.codeId || downloadCodeButton?.dataset.codeDownload;
           const artifact = codeArtifactStore.get(id);
           const section = codeButton.closest('.code-artifact');
           if (!artifact || !section) return;
-          if (previewButton || closePreviewButton) {
-            const panel = section.querySelector('[data-code-preview-panel="' + id + '"]');
-            const frame = panel?.querySelector('iframe');
-            if (!panel || !frame) return;
-            if (previewButton) { panel.hidden = !panel.hidden; if (!panel.hidden && !frame.srcdoc) frame.srcdoc = buildSafePreviewDocument(artifact.code); previewButton.textContent = panel.hidden ? 'Vorschau' : 'Vorschau schließen'; }
-            else { panel.hidden = true; frame.srcdoc = ''; const opener = section.querySelector('[data-code-preview="' + id + '"]'); if (opener) opener.textContent = 'Vorschau'; }
+
+          if (codeTabButton) {
+            const showPreview = codeTabButton.dataset.codeTab === 'preview';
+            const sourcePanel = section.querySelector('[data-code-source-panel="' + id + '"]');
+            const previewPanel = section.querySelector('[data-code-preview-panel="' + id + '"]');
+            const frame = previewPanel?.querySelector('iframe');
+            if (!sourcePanel || !previewPanel || !frame) return;
+            sourcePanel.hidden = showPreview;
+            previewPanel.hidden = !showPreview;
+            if (showPreview && !frame.srcdoc) frame.srcdoc = buildSafePreviewDocument(artifact.code);
+            if (!showPreview) frame.srcdoc = '';
+            section.querySelectorAll('[data-code-tab]').forEach(button => {
+              const active = button.dataset.codeTab === (showPreview ? 'preview' : 'code');
+              button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
             return;
           }
-          if (copyCodeButton) {
-            try { await navigator.clipboard.writeText(artifact.code); showToast('Code kopiert.', 'success'); }
-            catch { showToast('Kopieren wurde vom Browser blockiert.'); }
-            return;
-          }
+
           if (downloadCodeButton) {
             const extensions = {html:'html',htm:'html',xhtml:'html',css:'css',js:'js',javascript:'js',ts:'ts',typescript:'ts',jsx:'jsx',tsx:'tsx',py:'py',python:'py',json:'json',sql:'sql',xml:'xml',yaml:'yml',yml:'yml',md:'md',markdown:'md',sh:'sh',bash:'sh',text:'txt',txt:'txt'};
-            const extension = extensions[artifact.language] || 'txt';
-            const blob = new Blob([artifact.code], { type:'text/plain;charset=utf-8' });
+            const extension = extensions[artifact.language] || (artifact.isHtml ? 'html' : 'txt');
+            const isHtmlFile = artifact.isHtml || ['html','htm','xhtml'].includes(artifact.language);
+            let downloadContent = artifact.code;
+            if (isHtmlFile && !/<html[\s>]/i.test(downloadContent)) {
+              downloadContent = '<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>LiveOS HTML-Projekt</title>\n</head>\n<body>\n' + downloadContent + '\n</body>\n</html>';
+            }
+            const mimeType = isHtmlFile ? 'text/html;charset=utf-8' : 'text/plain;charset=utf-8';
+            const blob = new Blob([downloadContent], { type:mimeType });
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement('a');
-            anchor.href = url; anchor.download = 'liveos-code.' + extension;
-            document.body.appendChild(anchor); anchor.click(); anchor.remove();
+            anchor.href = url;
+            anchor.download = isHtmlFile ? 'liveos-programm.html' : 'liveos-code.' + extension;
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
             setTimeout(() => URL.revokeObjectURL(url), 1200);
-            showToast('Datei wird heruntergeladen.', 'success');
+            showToast(isHtmlFile ? 'HTML-Programm wird heruntergeladen.' : 'Code-Datei wird heruntergeladen.', 'success');
             return;
           }
         }
