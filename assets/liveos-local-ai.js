@@ -42,10 +42,11 @@ function chooseModel(adapter, override) {
   return SMALL_MODEL;
 }
 
-export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", localOnly = false } = {}) {
+export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto" } = {}) {
   let engine = null;
   let enginePromise = null;
   let activeModel = "";
+  let selectedModel = "";
 
   async function getAdapter() {
     if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
@@ -62,7 +63,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
 
     enginePromise = (async () => {
       const adapter = await getAdapter();
-      const selectedModel = chooseModel(adapter, modelOverride);
+      selectedModel = chooseModel(adapter, modelOverride);
 
       let consent = false;
       try { consent = localStorage.getItem(CONSENT_KEY) === "accepted"; } catch { /* Private Browsermodi können Storage sperren. */ }
@@ -91,6 +92,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       } catch (largeModelError) {
         if (selectedModel !== LARGE_MODEL) throw largeModelError;
         setStatus(onStatus, "loading", "Wechsle zu 3B …", "Das größere Modell passt nicht zuverlässig auf dieses Gerät. LiveOS versucht die kompakte Variante.");
+        selectedModel = SMALL_MODEL;
         engine = await load(SMALL_MODEL);
         activeModel = SMALL_MODEL;
       }
@@ -194,44 +196,6 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
     return messages;
   }
 
-  async function cloudFallback(messages, reason) {
-    setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", reason || "Das lokale Modell kann auf diesem Gerät gerade nicht antworten.");
-    const allowed = window.confirm(
-      "Die lokale KI kann auf diesem Gerät gerade nicht antworten. Möchtest du stattdessen die Nachricht und den begrenzten Gesprächskontext an das kostenlose OpenRouter-Cloudmodell senden? Das ist eine externe Verarbeitung und nicht mehr vollständig lokal."
-    );
-    if (!allowed) throw new Error("Die Cloud-Übertragung wurde abgelehnt. Deine Nachricht bleibt in deinem LiveOS-Verlauf.");
-    setStatus(onStatus, "cloud", "Cloud-Fallback", "Die Antwort wird nach deiner Zustimmung über OpenRouter erstellt.");
-    if (!supabaseClient?.functions?.invoke) {
-      setStatus(onStatus, "unavailable", "Cloud nicht verfügbar", "Die sichere LiveOS-Cloudverbindung ist nicht verfügbar.");
-      throw new Error("Die Cloud-Verbindung ist nicht verfügbar.");
-    }
-    const payload = messages
-      .filter(item => item.role === "user" || item.role === "assistant")
-      .slice(-9)
-      .map(item => ({ role: item.role, content: safeText(item.content, 7000) }));
-    try {
-      const { data, error } = await supabaseClient.functions.invoke("liveos-openrouter", { body: { messages: payload } });
-      if (error) {
-        let detail = error.message || "Das Cloud-Ersatzmodell ist gerade nicht erreichbar.";
-        try {
-          if (error.context && typeof error.context.json === "function") {
-            const body = await error.context.json();
-            detail = body?.error || detail;
-          }
-        } catch { /* Die ursprüngliche Fehlermeldung bleibt erhalten. */ }
-        throw new Error(detail);
-      }
-      if (!data || data.error || typeof data.text !== "string" || !data.text.trim()) {
-        throw new Error(data?.error || "Das Cloud-Ersatzmodell hat keine gültige Antwort zurückgegeben.");
-      }
-      setStatus(onStatus, "cloud", "Cloud-Fallback", "Diese Antwort wurde nach deiner Zustimmung über OpenRouter verarbeitet.");
-      return { text: data.text.trim(), model: data.model || "OpenRouter", mode: "cloud" };
-    } catch (error) {
-      setStatus(onStatus, "unavailable", "Cloud nicht verfügbar", error?.message || "Das Cloud-Ersatzmodell ist nicht eingerichtet.");
-      throw error;
-    }
-  }
-
   async function ask(prompt, history = [], options = {}) {
     const sources = await retrieveSources(prompt);
     const messages = buildMessages(prompt, history, options, sources);
@@ -252,19 +216,24 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       return { text: text.trim(), model: activeModel, mode: "local", sources };
     } catch (error) {
       console.warn("LiveOS lokale KI konnte nicht antworten:", error);
-      if (localOnly) {
-        const detail = error?.message || "Unbekannter Fehler beim lokalen Modell.";
-        setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", "Testmodus: Es wird kein externes KI-Modell als Ersatz verwendet. " + detail);
-        throw new Error("Die lokale KI konnte auf diesem Gerät nicht antworten. Im Testmodus sind alle externen KI-Modelle ausgeschaltet. " + detail);
-      }
-      const fallback = await cloudFallback(messages, error?.message || "Die lokale KI ist nicht verfügbar.");
-      return { ...fallback, sources };
+      const detail = error?.message || "Unbekannter Fehler beim lokalen Modell.";
+      setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", "Es wird ausschließlich die lokale KI verwendet. " + detail);
+      throw new Error("Die lokale KI konnte auf diesem Gerät nicht antworten. Es wird kein externes KI-Modell als Ersatz verwendet. " + detail);
     }
+  }
+
+  async function getDeviceModel() {
+    if (activeModel) return activeModel;
+    if (selectedModel) return selectedModel;
+    const adapter = await getAdapter();
+    selectedModel = chooseModel(adapter, modelOverride);
+    return selectedModel;
   }
 
   return {
     ask,
     getModel: () => activeModel,
+    getDeviceModel,
     getMode: () => engine ? "local" : "idle"
   };
 }
