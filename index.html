@@ -1703,7 +1703,119 @@
       .composer-zone::before { top:-136px; height:136px; }
     }
 
-  </style>
+  
+    /* Final responsive adjustment: shorter fades on tablet, sticky white fades on phones. */
+    @media (min-width:581px) {
+      .main-content::before {
+        height:102px!important;
+        background:linear-gradient(
+          to bottom,
+          #fff 0%,
+          rgba(255,255,255,.90) 23%,
+          rgba(255,255,255,.52) 57%,
+          rgba(255,255,255,0) 100%
+        )!important;
+      }
+      .composer-zone::before {
+        top:-126px!important;
+        height:126px!important;
+        background:linear-gradient(
+          to bottom,
+          rgba(255,255,255,0) 0%,
+          rgba(255,255,255,.36) 43%,
+          rgba(255,255,255,.78) 76%,
+          #fff 100%
+        )!important;
+      }
+    }
+    @media (max-width:580px), (pointer:coarse) and (max-width:700px) {
+      /* Disable the screen-level fades on phones; keep the gradient inside the scroller. */
+      .main-content::before,
+      .composer-zone::before {
+        content:none!important;
+        display:none!important;
+        background:none!important;
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+      }
+      .topbar,
+      .topbar::after,
+      .composer,
+      .composer:focus-within,
+      .composer-zone,
+      .composer-zone::after {
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+      }
+      .topbar {
+        background:#fff!important;
+        box-shadow:none!important;
+      }
+      .topbar::after {
+        content:none!important;
+        display:none!important;
+      }
+      .chat-stream {
+        position:relative!important;
+        -webkit-mask-image:none!important;
+        mask-image:none!important;
+        overflow-x:hidden!important;
+        overflow-y:auto!important;
+      }
+      .chat-stream::before {
+        content:""!important;
+        position:sticky!important;
+        top:0!important;
+        z-index:12!important;
+        display:block!important;
+        width:100%!important;
+        height:86px!important;
+        margin:0 0 -86px!important;
+        pointer-events:none!important;
+        background:linear-gradient(
+          to bottom,
+          #fff 0%,
+          rgba(255,255,255,.94) 17%,
+          rgba(255,255,255,.68) 43%,
+          rgba(255,255,255,.24) 74%,
+          rgba(255,255,255,0) 100%
+        )!important;
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+      }
+      .chat-stream::after {
+        content:""!important;
+        position:sticky!important;
+        bottom:0!important;
+        z-index:12!important;
+        display:block!important;
+        width:100%!important;
+        height:104px!important;
+        margin:-104px 0 0!important;
+        pointer-events:none!important;
+        background:linear-gradient(
+          to top,
+          #fff 0%,
+          rgba(255,255,255,.94) 19%,
+          rgba(255,255,255,.68) 47%,
+          rgba(255,255,255,.24) 76%,
+          rgba(255,255,255,0) 100%
+        )!important;
+        -webkit-backdrop-filter:none!important;
+        backdrop-filter:none!important;
+      }
+      .composer-zone {
+        background:#fff!important;
+      }
+      .composer,
+      .composer:focus-within {
+        border-color:#e5e7eb!important;
+        background:#fff!important;
+        box-shadow:0 7px 25px rgba(15,23,42,.055),0 1px 3px rgba(15,23,42,.035)!important;
+      }
+    }
+
+</style>
 </head>
 <body class="auth-booting">
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
