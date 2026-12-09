@@ -1595,18 +1595,10 @@
     }
 
 
-    /* Clean edge fades: no detached frosted-glass sheet over the conversation. */
-    .chat-stream {
-      -webkit-mask-image:none!important;
-      mask-image:none!important;
-    }
-    .chat-stream::before {
-      content:none!important;
-      display:none!important;
-      -webkit-backdrop-filter:none!important;
-      backdrop-filter:none!important;
-    }
+    /* Edge fade: text gradually disappears as it enters the top and bottom edges. */
     .topbar {
+      position:relative;
+      z-index:10;
       background:#fff!important;
       border-bottom:0!important;
       box-shadow:none!important;
@@ -1614,47 +1606,53 @@
       backdrop-filter:none!important;
     }
     .topbar::after {
-      content:"";
-      position:absolute;
-      z-index:0;
-      top:100%;
-      left:0;
-      right:0;
-      height:92px;
-      pointer-events:none;
-      background:linear-gradient(
+      content:none!important;
+      display:none!important;
+    }
+    .chat-stream {
+      -webkit-mask-image:linear-gradient(
         to bottom,
-        rgba(255,255,255,.98) 0%,
-        rgba(255,255,255,.83) 34%,
-        rgba(255,255,255,.42) 70%,
-        rgba(255,255,255,0) 100%
-      );
+        transparent 0,
+        rgba(0,0,0,.12) 18px,
+        rgba(0,0,0,.46) 52px,
+        #000 104px,
+        #000 calc(100% - 158px),
+        rgba(0,0,0,.76) calc(100% - 108px),
+        rgba(0,0,0,.30) calc(100% - 52px),
+        transparent 100%
+      )!important;
+      mask-image:linear-gradient(
+        to bottom,
+        transparent 0,
+        rgba(0,0,0,.12) 18px,
+        rgba(0,0,0,.46) 52px,
+        #000 104px,
+        #000 calc(100% - 158px),
+        rgba(0,0,0,.76) calc(100% - 108px),
+        rgba(0,0,0,.30) calc(100% - 52px),
+        transparent 100%
+      )!important;
+      -webkit-mask-repeat:no-repeat!important;
+      mask-repeat:no-repeat!important;
+      -webkit-mask-size:100% 100%!important;
+      mask-size:100% 100%!important;
+    }
+    .chat-stream::before {
+      content:none!important;
+      display:none!important;
       -webkit-backdrop-filter:none!important;
       backdrop-filter:none!important;
     }
     .composer-zone {
       position:relative;
       z-index:6;
-      isolation:isolate;
+      isolation:auto;
       padding-top:14px;
     }
     .composer-zone::before {
-      content:""!important;
-      display:block!important;
-      position:absolute;
-      z-index:-1;
-      top:-138px;
-      right:-100vw;
-      bottom:-24px;
-      left:-100vw;
-      pointer-events:none;
-      background:linear-gradient(
-        to bottom,
-        rgba(255,255,255,0) 0%,
-        rgba(255,255,255,.18) 30%,
-        rgba(255,255,255,.62) 68%,
-        rgba(255,255,255,.98) 100%
-      );
+      content:none!important;
+      display:none!important;
+      background:none!important;
       -webkit-backdrop-filter:none!important;
       backdrop-filter:none!important;
     }
@@ -1684,11 +1682,33 @@
     }
     .code-source-panel[hidden] { display:none!important; }
     @media(max-width:580px) {
-      .topbar::after { height:82px; }
-      .composer-zone::before { top:-126px; }
+      .chat-stream {
+        -webkit-mask-image:linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0,0,0,.12) 14px,
+          rgba(0,0,0,.46) 44px,
+          #000 88px,
+          #000 calc(100% - 148px),
+          rgba(0,0,0,.76) calc(100% - 100px),
+          rgba(0,0,0,.30) calc(100% - 48px),
+          transparent 100%
+        )!important;
+        mask-image:linear-gradient(
+          to bottom,
+          transparent 0,
+          rgba(0,0,0,.12) 14px,
+          rgba(0,0,0,.46) 44px,
+          #000 88px,
+          #000 calc(100% - 148px),
+          rgba(0,0,0,.76) calc(100% - 100px),
+          rgba(0,0,0,.30) calc(100% - 48px),
+          transparent 100%
+        )!important;
+      }
     }
 
-</style>
+  </style>
 </head>
 <body class="auth-booting">
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
