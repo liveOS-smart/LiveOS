@@ -54,14 +54,16 @@
     window.addEventListener('error', event => {
       if (window.liveosStartupSettled) return;
       const resource = event.target && (event.target.src || event.target.href);
-      const detail = event.message || (resource ? 'Ressource nicht geladen: ' + resource : 'Unbekannter JavaScript-Fehler');
+      const location = event.filename ? ' (' + event.filename.split('/').pop() + ':' + (event.lineno || 0) + ':' + (event.colno || 0) + ')' : '';
+      const detail = (event.message || (resource ? 'Ressource nicht geladen: ' + resource : 'Unbekannter JavaScript-Fehler')) + location;
       window.liveosStartupError = String(detail).slice(0, 260);
       window.liveosStartupStage = 'JavaScript-/Ressourcenfehler';
     }, true);
     window.addEventListener('unhandledrejection', event => {
       if (window.liveosStartupSettled) return;
       const reason = event.reason;
-      window.liveosStartupError = String(reason && (reason.message || reason) || 'Unbehandelter asynchroner Fehler').slice(0, 260);
+      const detail = reason && (reason.message || reason) || 'Unbehandelter asynchroner Fehler';
+      window.liveosStartupError = String(detail).split('\\n')[0].slice(0, 260);
       window.liveosStartupStage = 'Asynchroner Startfehler';
     });
   </script>
@@ -4512,6 +4514,7 @@
           : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
       });
 
+      window.liveosStartupStage = 'App-Oberfläche wird vorbereitet';
       updateComposer();
       updateThinkingMenu();
       initialize();
