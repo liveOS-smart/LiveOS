@@ -2998,15 +2998,20 @@
           button.textContent = 'Bestätigungs-E-Mail erneut senden';
         }
       }
-      function showConfirmationResendButton(email) {
+      function showConfirmationResendButton(email, startCooldown = false) {
         const normalizedEmail = String(email || '').trim().toLowerCase();
         if (!normalizedEmail) return;
         window.clearTimeout(confirmationResendTimer);
         confirmationResendEmail = normalizedEmail;
         let storedUntil = 0;
         try { storedUntil = Number(sessionStorage.getItem(confirmationResendStorageKey(normalizedEmail))) || 0; } catch {}
-        confirmationResendUntil = storedUntil > Date.now() ? storedUntil : Date.now() + 30000;
-        try { sessionStorage.setItem(confirmationResendStorageKey(normalizedEmail), String(confirmationResendUntil)); } catch {}
+        confirmationResendUntil = storedUntil > Date.now()
+          ? storedUntil
+          : startCooldown ? Date.now() + 30000 : 0;
+        try {
+          if (confirmationResendUntil > Date.now()) sessionStorage.setItem(confirmationResendStorageKey(normalizedEmail), String(confirmationResendUntil));
+          else sessionStorage.removeItem(confirmationResendStorageKey(normalizedEmail));
+        } catch {}
         const button = $('#resendConfirmationBtn');
         button.hidden = false;
         refreshConfirmationResendButton();
@@ -3149,7 +3154,7 @@
               setAuthMode('signin');
               $('#authEmail').value = email;
               setAuthMessage('Fast geschafft! Öffne die Bestätigungs-E-Mail von Supabase und klicke auf den Link. Danach kannst du dich hier anmelden.', 'success');
-              showConfirmationResendButton(email);
+              showConfirmationResendButton(email, true);
             }
           } else if (authMode === 'signin') {
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
