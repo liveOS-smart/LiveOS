@@ -6,13 +6,13 @@ Responsive KI-Chat-App mit E-Mail-Registrierung, Passwort-Wiederherstellung, pri
 - Live-App: https://liveosai.github.io/LiveOS/
 - Repository: https://github.com/liveosai/LiveOS
 - Supabase-Projekt: `hwopliqwicmzpeuvzvlk` (eu-central-1)
-- Lokale Modelle: `Qwen2.5-3B-Instruct-q4f16_1-MLC` und `Qwen2.5-7B-Instruct-q4f16_1-MLC`
+- Lokale Modelle: Qwen2.5 Instruct in 0.5B-, 1.5B-, 3B- und 7B-MLC-Varianten; die Auswahl richtet sich nach Gerät, freigeschalteter Stufe und WebGPU-Fähigkeiten
 - Laufzeit: WebLLM über WebGPU; Modellgewichte werden beim ersten Start geladen und im Browsercache gespeichert.
 
 ## LiveOS-Stufen und Zugangscodes
 LiveOS verwendet ein kostenloses, codebasiertes Freischaltungssystem. Es gibt keine Bezahlfunktion, keine Preise, keine Zahlungsdaten und keine wiederkehrenden Abbuchungen.
 
-- **Free:** Grundzugang mit Qwen 2.5 · 3B.
+- **Free:** automatische Hardware-Auswahl; auf Touch-Geräten wird zunächst die kompakte Qwen-2.5-Variante mit 0,5B Parametern gewählt.
 - **Pro:** Freischaltung des größeren Qwen 2.5 · 7B, sofern das Gerät die lokale Ausführung unterstützt.
 - **Ultra:** Zugriff auf das beste Modell, das LiveOS für das jeweilige Gerät anbietet. Aktuell ist Qwen 2.5 · 7B das größte integrierte Modell; Ultra ist für stärkere künftige Modelle vorbereitet.
 - Der Administrator kann auf der Bonusseite einen Pro- oder Ultra-Code erstellen und ihn gezielt an eine Person weitergeben.
@@ -46,6 +46,14 @@ LiveOS verwendet ein kostenloses, codebasiertes Freischaltungssystem. Es gibt ke
 - Fehler werden dem betroffenen Nutzer in LiveOS angezeigt. Private Chats, Zugangsdaten, Tokens und interne Schlüssel werden nicht öffentlich geteilt.
 - Lokale KI bedeutet nicht, dass die gesamte App garantiert kostenfrei oder offline betrieben werden kann: Hosting, Datenbank, Speicher, Datenverkehr und der erstmalige Modell-Download benötigen weiterhin Infrastruktur.
 - Die lokale Modellwahl im Browser ist eine Produktfreischaltung, kein Schutz dagegen, dass technisch versierte Nutzer öffentliche Modellgewichte unabhängig davon laden.
+
+## Rechtliches, Datenschutz und Lizenzen
+- Öffentliche Transparenzseite: https://liveosai.github.io/LiveOS/rechtliches.html
+- Die Seite dokumentiert die tatsächlichen Datenflüsse: Supabase für Authentifizierung, private Chats, Einstellungen und Search; lokale WebGPU-Inferenz ohne externen KI-Fallback.
+- LiveOS verwendet keine Werbe- oder Analyse-Tracker. Erforderliche Browser-Speicher (localStorage, sessionStorage und Cache API) werden in der öffentlichen Speicherinformation beschrieben.
+- Betreibername, ladungsfähige Anschrift und Datenschutzkontakt müssen vor dem geschäftsmäßigen Regelbetrieb ergänzt und rechtlich geprüft werden.
+- Drittanbieter-Hinweise und Lizenzquellen: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+- Individuelle Stacktraces, Prompts, Tokens und private Serverprotokolle werden nicht öffentlich geteilt; die Transparenzseite erklärt häufige Fehlermeldungen allgemein.
 
 ## Originales App-Icon
 Das unveränderte LiveOS-Gehirn-SVG liegt in `assets/liveos-icon.svg`.
