@@ -2,6 +2,12 @@
 
 Die Training Engine trainiert den gemeinsamen OS3-SkillNet-Intent-Router lokal im Browser. Der Chat und die Trainingsseite verwenden denselben Supabase-Checkpoint.
 
+## Rechtliche Hinweise
+
+- Öffentliche Datenschutzhinweise, Speicher-/Cookie-Informationen und Anbieterangaben: https://liveosai.github.io/LiveOS/rechtliches.html
+- Diese Trainingsseite verwendet eigene Projektbeiträge und externe Plattform-/Bibliotheksdienste. Deren Rechte und Lizenzbedingungen bleiben unberührt.
+- Die Rechtekette des verwendeten LiveOS-Gehirn-Schaltkreis-Logos ist anhand der Originalquelle und eventueller Vereinbarungen zu dokumentieren; die Git-Historie allein weist keine ausschließlichen Rechte nach.
+
 ## Was das Training wirklich lernt
 
 - Ein neuronaler Intent-Klassifikator mit 512 Eingabefeatures → 64 Hidden-Neuronen → 19 Klassen.
