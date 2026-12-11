@@ -1865,6 +1865,69 @@
       .model-setup-feature { padding:10px; font-size:10px; }
     }
 
+  
+    /* Final LiveOS polish: one consistent, flat navy blue. */
+    .new-chat,
+    .new-chat:hover,
+    .new-chat:active,
+    .profile-avatar,
+    .message.user .message-bubble,
+    .send-btn,
+    .send-btn:hover,
+    .send-btn:active,
+    .auth-primary,
+    .auth-primary:hover:not(:disabled),
+    .ua-auth-hero,
+    .ua-auth-tab.active,
+    .ua-auth-submit,
+    .ua-auth-submit:hover:not(:disabled),
+    .network-offline-icon,
+    .network-offline-button,
+    .code-artifact-action.primary,
+    .model-setup-progress-fill,
+    .model-setup-start {
+      background:#263b5c!important;
+      background-image:none!important;
+      box-shadow:0 6px 16px rgba(38,59,92,.13)!important;
+      filter:none!important;
+    }
+    .ua-auth-hero::after,
+    .ua-auth-glow { content:none!important; display:none!important; }
+    .chat-stream::after {
+      content:none!important;
+      display:none!important;
+      background:none!important;
+    }
+    .typing-indicator {
+      position:relative!important;
+      z-index:25!important;
+      opacity:1!important;
+      filter:none!important;
+    }
+    .ua-resend-confirmation {
+      display:block;
+      width:100%;
+      min-height:43px;
+      padding:10px 14px;
+      border:1px solid #d5deeb;
+      border-radius:13px;
+      color:#263b5c;
+      background:#fff;
+      font-size:11px;
+      font-weight:760;
+      cursor:pointer;
+      transition:background-color .16s ease,border-color .16s ease,opacity .16s ease;
+    }
+    .ua-resend-confirmation:hover:not(:disabled) {
+      border-color:#aebdd2;
+      background:#f7f9fc;
+    }
+    .ua-resend-confirmation:disabled {
+      opacity:.58;
+      cursor:wait;
+    }
+    .ua-resend-confirmation[hidden] { display:none!important; }
+
   </style>
 </head>
 <body class="auth-booting">
@@ -1989,6 +2052,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></svg>
               <span id="authSubmitLabel">Anmelden</span>
             </button>
+            <button class="ua-resend-confirmation" id="resendConfirmationBtn" type="button" hidden disabled>Bestätigungs-E-Mail erneut senden</button>
           </form>
           <div class="ua-auth-links">
             <button class="auth-link" id="forgotPasswordBtn" type="button">Passwort vergessen?</button>
@@ -2666,6 +2730,7 @@
         toastTimer = setTimeout(() => { toast.classList.remove('show'); toast.classList.remove('success'); }, 3600);
       }
       function clearAuthFields() {
+        hideConfirmationResendButton();
         $('#authName').value = '';
         $('#authEmail').value = '';
         $('#authPassword').value = '';
@@ -2897,7 +2962,89 @@
         box.textContent = '';
         box.className = 'auth-message';
       }
+      let confirmationResendEmail = '';
+      let confirmationResendUntil = 0;
+      let confirmationResendTimer = null;
+      let confirmationResendBusy = false;
+      function confirmationResendStorageKey(email) {
+        return 'liveos-confirmation-resend-until:' + encodeURIComponent(String(email || '').toLowerCase());
+      }
+      function refreshConfirmationResendButton() {
+        const button = $('#resendConfirmationBtn');
+        if (!button || button.hidden) return;
+        window.clearTimeout(confirmationResendTimer);
+        const seconds = Math.max(0, Math.ceil((confirmationResendUntil - Date.now()) / 1000));
+        button.disabled = confirmationResendBusy || seconds > 0;
+        button.textContent = confirmationResendBusy
+          ? 'E-Mail wird gesendet …'
+          : seconds > 0
+            ? 'Erneut senden in ' + seconds + ' s'
+            : 'Bestätigungs-E-Mail erneut senden';
+        if (seconds > 0) confirmationResendTimer = window.setTimeout(refreshConfirmationResendButton, 1000);
+        else {
+          try { sessionStorage.removeItem(confirmationResendStorageKey(confirmationResendEmail)); } catch {}
+        }
+      }
+      function hideConfirmationResendButton() {
+        window.clearTimeout(confirmationResendTimer);
+        confirmationResendTimer = null;
+        confirmationResendEmail = '';
+        confirmationResendUntil = 0;
+        confirmationResendBusy = false;
+        const button = $('#resendConfirmationBtn');
+        if (button) {
+          button.hidden = true;
+          button.disabled = true;
+          button.textContent = 'Bestätigungs-E-Mail erneut senden';
+        }
+      }
+      function showConfirmationResendButton(email) {
+        const normalizedEmail = String(email || '').trim().toLowerCase();
+        if (!normalizedEmail) return;
+        window.clearTimeout(confirmationResendTimer);
+        confirmationResendEmail = normalizedEmail;
+        let storedUntil = 0;
+        try { storedUntil = Number(sessionStorage.getItem(confirmationResendStorageKey(normalizedEmail))) || 0; } catch {}
+        confirmationResendUntil = storedUntil > Date.now() ? storedUntil : Date.now() + 30000;
+        try { sessionStorage.setItem(confirmationResendStorageKey(normalizedEmail), String(confirmationResendUntil)); } catch {}
+        const button = $('#resendConfirmationBtn');
+        button.hidden = false;
+        refreshConfirmationResendButton();
+      }
+      async function resendConfirmationEmail() {
+        const button = $('#resendConfirmationBtn');
+        const email = $('#authEmail').value.trim().toLowerCase();
+        if (!button || button.hidden || confirmationResendBusy || !supabase) return;
+        if (!email || email !== confirmationResendEmail) {
+          hideConfirmationResendButton();
+          setAuthMessage('Bitte gib die E-Mail-Adresse ein, für die du die Bestätigung angefordert hast.', 'error');
+          return;
+        }
+        if (Date.now() < confirmationResendUntil) {
+          refreshConfirmationResendButton();
+          return;
+        }
+        confirmationResendBusy = true;
+        confirmationResendUntil = Date.now() + 30000;
+        try { sessionStorage.setItem(confirmationResendStorageKey(email), String(confirmationResendUntil)); } catch {}
+        refreshConfirmationResendButton();
+        try {
+          const { error } = await supabase.auth.resend({
+            type: 'signup',
+            email,
+            options: { emailRedirectTo: getRedirectUrl() }
+          });
+          if (error) throw error;
+          setAuthMessage('Eine neue Bestätigungs-E-Mail wurde gesendet. Du kannst nach 30 Sekunden erneut eine anfordern.', 'success');
+        } catch (error) {
+          setAuthMessage(translateAuthError(error), 'error');
+        } finally {
+          confirmationResendBusy = false;
+          refreshConfirmationResendButton();
+        }
+      }
       function setAuthMode(mode) {
+        hideConfirmationResendButton();
         authMode = mode;
         clearAuthMessage();
         const isSignIn = mode === 'signin';
@@ -3002,6 +3149,7 @@
               setAuthMode('signin');
               $('#authEmail').value = email;
               setAuthMessage('Fast geschafft! Öffne die Bestätigungs-E-Mail von Supabase und klicke auf den Link. Danach kannst du dich hier anmelden.', 'success');
+              showConfirmationResendButton(email);
             }
           } else if (authMode === 'signin') {
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -3019,6 +3167,9 @@
           }
         } catch (error) {
           setAuthMessage(translateAuthError(error), 'error');
+          if (authMode === 'signin' && String(error?.message || '').toLowerCase().includes('email not confirmed')) {
+            showConfirmationResendButton(email);
+          }
         } finally {
           authBusy = false;
           $('#authSubmit').disabled = false;
@@ -3445,7 +3596,9 @@
             'Zeitüberschreitung beim Laden des Cloud-Verlaufs.'
           );
         } catch (error) {
-          chats = loadCachedChats(userId);
+          if (currentUser?.id !== userId) return;
+          chats = loadCachedChats(userId).sort((a,b) => b.updatedAt - a.updatedAt);
+          activeChatId = null;
           renderAll();
           console.warn('LiveOS cloud chat loading timed out:', error.message);
           showToast('Der Cloud-Verlauf ist gerade nicht erreichbar. LiveOS bleibt geöffnet; lokale Unterhaltungen werden verwendet.');
@@ -3453,29 +3606,68 @@
         }
         const { data, error } = result;
         if (error) {
-          chats = loadCachedChats(userId);
+          if (currentUser?.id !== userId) return;
+          chats = loadCachedChats(userId).sort((a,b) => b.updatedAt - a.updatedAt);
+          activeChatId = null;
           renderAll();
           showToast(`Cloud-Verlauf konnte nicht geladen werden: ${error.message}`);
           return;
         }
-        let cloudChats = (data || []).map(normalizeChat);
-        let legacyChats = loadLegacyChats();
-        const cached = loadCachedChats(userId);
-        const allLocal = [...cached, ...legacyChats];
-        if (allLocal.length) {
-          const cloudIds = new Set(cloudChats.map(chat => chat.id));
-          const onlyLocal = allLocal.filter(chat => !cloudIds.has(chat.id));
-          if (onlyLocal.length && window.confirm(`Es wurden ${onlyLocal.length} lokale Unterhaltung(en) auf diesem Gerät gefunden. Möchtest du sie in dein LiveOS-Konto übernehmen?`)) {
-            for (const chat of onlyLocal.slice(0,100)) {
-              if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(chat.id)) chat.id = makeId();
-              await supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' });
+        if (currentUser?.id !== userId) return;
+
+        const mergedChats = new Map((data || []).map(row => {
+          const chat = normalizeChat(row);
+          return [chat.id, chat];
+        }));
+        const cachedChats = loadCachedChats(userId);
+
+        // A user-scoped local copy is safe to merge automatically. Keep the
+        // newest version and try to sync missing/newer local conversations.
+        for (const localChat of cachedChats) {
+          const remoteChat = mergedChats.get(localChat.id);
+          if (!remoteChat || localChat.updatedAt > remoteChat.updatedAt) {
+            mergedChats.set(localChat.id, localChat);
+            try {
+              const sync = await supabase.from(CHAT_TABLE).upsert(rowFromChat(localChat), { onConflict:'id' });
+              if (sync.error) console.warn('LiveOS cached chat remains local:', sync.error.message);
+            } catch (syncError) {
+              console.warn('LiveOS cached chat sync failed:', syncError);
             }
-            const refreshed = await supabase.from(CHAT_TABLE).select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at').eq('user_id', userId).order('updated_at',{ascending:false}).limit(100);
-            if (!refreshed.error) cloudChats = (refreshed.data || []).map(normalizeChat);
           }
         }
-        try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch {}
-        chats = cloudChats.sort((a,b) => b.updatedAt - a.updatedAt);
+
+        // The unscoped legacy cache is imported only after confirmation and is
+        // left untouched when declined, so a failed import cannot erase chats.
+        const legacyChats = loadLegacyChats();
+        const legacyToImport = legacyChats.filter(chat => !mergedChats.has(chat.id));
+        if (legacyToImport.length && window.confirm(`Es wurden ${legacyToImport.length} ältere lokale Unterhaltung(en) gefunden. Möchtest du sie in dein LiveOS-Konto übernehmen?`)) {
+          let importComplete = legacyToImport.length <= 100;
+          for (const legacyChat of legacyToImport.slice(0,100)) {
+            if (currentUser?.id !== userId) return;
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(legacyChat.id)) legacyChat.id = makeId();
+            try {
+              const sync = await supabase.from(CHAT_TABLE).upsert(rowFromChat(legacyChat), { onConflict:'id' });
+              if (sync.error) {
+                importComplete = false;
+                console.warn('LiveOS legacy chat import failed:', sync.error.message);
+                break;
+              }
+              mergedChats.set(legacyChat.id, legacyChat);
+            } catch (syncError) {
+              importComplete = false;
+              console.warn('LiveOS legacy chat import failed:', syncError);
+              break;
+            }
+          }
+          if (importComplete) {
+            try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch {}
+          }
+        } else if (!legacyToImport.length && legacyChats.length) {
+          try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch {}
+        }
+
+        if (currentUser?.id !== userId) return;
+        chats = [...mergedChats.values()].sort((a,b) => b.updatedAt - a.updatedAt).slice(0,100);
         activeChatId = null;
         persistLocalCache();
         renderAll();
@@ -3907,7 +4099,18 @@
             return;
           }
           supabase.auth.onAuthStateChange((event, session) => {
-            if (event === 'INITIAL_SESSION') return;
+            if (event === 'INITIAL_SESSION') {
+              if (session?.user) {
+                window.setTimeout(() => {
+                  handleSession(session).catch(error => {
+                    console.error('LiveOS initial session restore failed:', error);
+                    if (currentUser) showApp();
+                    else showAuthGate();
+                  });
+                }, 0);
+              }
+              return;
+            }
             if (event === 'PASSWORD_RECOVERY') {
               currentUser = session?.user || currentUser;
               showAuthGate();
@@ -3933,6 +4136,11 @@
             if (result.data.session?.user) await activateUser(result.data.session.user);
             else { showAuthGate(); setAuthMode('signin'); }
           } catch (error) {
+            if (currentUser?.id && document.body.classList.contains('app-authenticated')) {
+              console.warn('LiveOS getSession returned late after the initial session was restored:', error);
+              showApp();
+              return;
+            }
             showAuthGate();
             setAuthMode('signin');
             setAuthMessage('LiveOS konnte den Anmeldestatus nicht laden: ' + translateAuthError(error), 'error');
@@ -4211,7 +4419,13 @@
         if (copyButton) copyMessage(Number(copyButton.dataset.copyMessage));
       });
       authForm.addEventListener('submit', submitAuth);
-      $$('.auth-tab').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+      $('#resendConfirmationBtn').addEventListener('click', resendConfirmationEmail);
+      $('#authEmail').addEventListener('input', () => {
+        if (confirmationResendEmail && $('#authEmail').value.trim().toLowerCase() !== confirmationResendEmail) {
+          hideConfirmationResendButton();
+        }
+      });
+      $('.auth-tab').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
       $('#forgotPasswordBtn').addEventListener('click', () => setAuthMode('forgot'));
       $('#backToSignInBtn').addEventListener('click', () => setAuthMode('signin'));
       $('#authPassword').addEventListener('keydown', event => { if (event.key === 'Enter' && authMode !== 'signup' && authMode !== 'recovery') authForm.requestSubmit(); });
