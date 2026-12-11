@@ -2654,9 +2654,8 @@
         return Array.isArray(parsed) ? parsed.map(normalizeChat).filter(chat => chat.messages.length) : [];
       }
       function getRedirectUrl() {
-        if (window.location.protocol === 'https:' || window.location.protocol === 'http:') {
-          return `${window.location.origin}${window.location.pathname}`;
-        }
+        // Auth-E-Mails müssen immer zur veröffentlichten LiveOS-App zurückführen.
+        // Niemals localhost oder eine Vorschau-/Entwicklungsadresse an Supabase übergeben.
         return 'https://liveosai.github.io/LiveOS/';
       }
       function showToast(message, kind = '') {
