@@ -145,19 +145,31 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
     if (!("gpu" in navigator) || !navigator.gpu?.requestAdapter) {
       throw new Error("WebGPU ist in diesem Browser nicht verfügbar. Aktualisiere Safari und iPadOS oder nutze einen aktuellen Browser auf einem kompatiblen Gerät.");
     }
-    let adapter;
-    try {
-      adapter = await withTimeout(
-        navigator.gpu.requestAdapter({ powerPreference:"high-performance" }),
-        12000,
-        "Safari antwortet nicht auf die WebGPU-Anfrage. Lade LiveOS neu und schließe andere GPU-intensive Apps."
-      );
-    } catch (error) {
-      if (error?.code === "LIVEOS_TIMEOUT") throw error;
-      throw new Error("Safari konnte den Grafikprozessor für WebGPU nicht starten: " + safeText(error?.message || error, 220));
+    let adapter = null;
+    let lastAdapterError = null;
+    // Some mobile Safari versions do not return an adapter for the high-performance
+    // hint, even though their default WebGPU adapter can still be used.
+    const adapterOptions = [
+      { powerPreference:"high-performance" },
+      {}
+    ];
+    for (const options of adapterOptions) {
+      try {
+        adapter = await withTimeout(
+          navigator.gpu.requestAdapter(options),
+          9000,
+          "Safari antwortet nicht auf die WebGPU-Anfrage."
+        );
+        if (adapter) break;
+      } catch (error) {
+        lastAdapterError = error;
+      }
     }
     if (!adapter) {
-      throw new Error("Der Browser hat keinen kompatiblen WebGPU-Grafikprozessor bereitgestellt. Prüfe ein Systemupdate und schließe andere GPU-intensive Apps.");
+      const detail = lastAdapterError && lastAdapterError.code === "LIVEOS_TIMEOUT"
+        ? "Safari hat auf beide Grafikprozessor-Anfragen nicht rechtzeitig geantwortet."
+        : "Safari oder iPadOS hat keinen kompatiblen WebGPU-Grafikprozessor freigegeben.";
+      throw new Error(detail + " Prüfe, ob dein Gerät auf dem neuesten Systemstand ist. LiveOS verwendet weiterhin ausschließlich lokale KI und keinen externen Ersatz.");
     }
     return adapter;
   }
