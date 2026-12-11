@@ -4500,7 +4500,7 @@
           hideConfirmationResendButton();
         }
       });
-      $('.auth-tab').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
+      Array.from(document.querySelectorAll('.auth-tab')).forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authMode)));
       $('#forgotPasswordBtn').addEventListener('click', () => setAuthMode('forgot'));
       $('#backToSignInBtn').addEventListener('click', () => setAuthMode('signin'));
       $('#authPassword').addEventListener('keydown', event => { if (event.key === 'Enter' && authMode !== 'signup' && authMode !== 'recovery') authForm.requestSubmit(); });
