@@ -1971,6 +1971,46 @@
     }
   </style>
   <meta name="copyright" content="© 2026 LiveOS-Projekt. Drittanbieterrechte bleiben unberührt.">
+
+<style id="gpu-compatibility-styles">
+  .gpu-compatibility-screen {
+    position:fixed; inset:0; z-index:10060; display:grid; place-items:center;
+    padding:24px; overflow-y:auto; background:linear-gradient(145deg,#f4f7fb 0%,#e9eef6 100%);
+  }
+  .gpu-compatibility-screen[hidden] { display:none!important; }
+  .gpu-compatibility-card {
+    width:min(580px,100%); padding:clamp(24px,5vw,42px); border:1px solid #e4e9f1;
+    border-radius:28px; background:#fff; color:#0f172a;
+    box-shadow:0 28px 90px rgba(15,23,42,.16);
+  }
+  .gpu-compatibility-icon {
+    width:58px; height:58px; display:grid; place-items:center; margin-bottom:22px;
+    border-radius:18px; color:#b42318; background:#fff0ef;
+  }
+  .gpu-compatibility-icon svg { width:29px; height:29px; }
+  .gpu-compatibility-eyebrow { color:#b42318; font-size:10px; font-weight:850; letter-spacing:.14em; }
+  .gpu-compatibility-title { margin:9px 0 12px; font-size:clamp(25px,5vw,34px); line-height:1.12; letter-spacing:-.045em; }
+  .gpu-compatibility-copy { margin:0; color:#657184; font-size:14px; line-height:1.7; }
+  .gpu-compatibility-diagnostic {
+    display:flex; flex-direction:column; gap:7px; margin:23px 0 18px; padding:16px 17px;
+    border:1px solid #f1d4d1; border-radius:16px; background:#fff8f7;
+  }
+  .gpu-compatibility-diagnostic strong { color:#9f2118; font-size:12px; }
+  .gpu-compatibility-diagnostic span { color:#6f4a47; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+  .gpu-compatibility-help { margin:0; padding-left:19px; color:#657184; font-size:12px; line-height:1.75; }
+  .gpu-compatibility-help li+li { margin-top:5px; }
+  .gpu-compatibility-retry {
+    width:100%; min-height:48px; margin-top:24px; border:0; border-radius:14px;
+    background:#0f172a; color:#fff; font:700 13px inherit; cursor:pointer;
+  }
+  .gpu-compatibility-foot { margin:13px 0 0; color:#8792a3; font-size:10px; line-height:1.6; text-align:center; }
+  body.gpu-unavailable { overflow:hidden!important; }
+  @media(max-width:520px) {
+    .gpu-compatibility-screen { padding:14px; align-items:center; }
+    .gpu-compatibility-card { border-radius:23px; }
+  }
+</style>
+
 </head>
 <body class="auth-booting">
   <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -2346,6 +2386,28 @@
       <button class="network-offline-button" id="startupRecoveryRetry" type="button">LiveOS neu starten</button>
     </section>
   </div>
+
+  <div class="gpu-compatibility-screen" id="gpuCompatibilityScreen" role="alertdialog" aria-modal="true" aria-labelledby="gpuCompatibilityTitle" aria-describedby="gpuCompatibilityCopy" hidden>
+    <section class="gpu-compatibility-card">
+      <div class="gpu-compatibility-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6m0-6-6 6M9 2v2m6-2v2M9 20v2m6-2v2M2 9h2m-2 6h2m16-6h2m-2 6h2"/></svg>
+      </div>
+      <div class="gpu-compatibility-eyebrow">LIVEOS · GERÄTEKOMPATIBILITÄT</div>
+      <h1 class="gpu-compatibility-title" id="gpuCompatibilityTitle">Dieses Gerät wird nicht unterstützt.</h1>
+      <p class="gpu-compatibility-copy" id="gpuCompatibilityCopy">LiveOS benötigt einen kompatiblen WebGPU-Grafikprozessor, damit die lokale KI direkt auf diesem Gerät ausgeführt werden kann. Auf diesem Gerät konnte LiveOS keinen funktionsfähigen GPU-Zugriff feststellen.</p>
+      <div class="gpu-compatibility-diagnostic">
+        <strong>GPU-Kompatibilitätsprüfung fehlgeschlagen</strong>
+        <span id="gpuCompatibilityDetail">LiveOS konnte keinen nutzbaren WebGPU-Grafikprozessor nachweisen.</span>
+      </div>
+      <ul class="gpu-compatibility-help">
+        <li>Aktualisiere dein Betriebssystem und deinen Browser auf eine Version mit WebGPU-Unterstützung.</li>
+        <li>Öffne LiveOS anschließend erneut und starte die Geräteprüfung noch einmal.</li>
+      </ul>
+      <button class="gpu-compatibility-retry" id="gpuCompatibilityRetry" type="button">Gerät erneut prüfen</button>
+      <p class="gpu-compatibility-foot">LiveOS verwendet ausschließlich lokale KI. Es wird kein externes KI-Modell als Ersatz gestartet.</p>
+    </section>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -2368,6 +2430,74 @@
           timer = window.setTimeout(() => reject(new Error(message)), milliseconds);
         });
         return Promise.race([Promise.resolve(promise), timeout]).finally(() => window.clearTimeout(timer));
+      }
+
+      async function checkLiveOSGpuSupport() {
+        if (!window.isSecureContext) {
+          return { supported:false, detail:'LiveOS benötigt eine sichere HTTPS-Verbindung. Öffne die offizielle LiveOS-Adresse über https://.' };
+        }
+        if (!navigator.gpu || typeof navigator.gpu.requestAdapter !== 'function') {
+          return { supported:false, detail:'Dieser Browser stellt die WebGPU-Schnittstelle nicht bereit. Die lokale LiveOS-KI benötigt WebGPU.' };
+        }
+
+        let adapter = null;
+        let adapterError = null;
+        for (const options of [{ powerPreference:'high-performance' }, {}]) {
+          try {
+            adapter = await withTimeout(
+              navigator.gpu.requestAdapter(options),
+              3200,
+              'Der Browser hat auf die GPU-Anfrage nicht rechtzeitig geantwortet.'
+            );
+            if (adapter) break;
+          } catch (error) {
+            adapterError = error;
+          }
+        }
+        if (!adapter) {
+          return {
+            supported:false,
+            detail:adapterError?.message || 'Der Browser hat keinen kompatiblen WebGPU-Grafikprozessor freigegeben. Prüfe Browser-Version, Betriebssystem und GPU-Treiber.'
+          };
+        }
+
+        let device = null;
+        try {
+          device = await withTimeout(
+            adapter.requestDevice(),
+            3200,
+            'Der WebGPU-Adapter wurde gefunden, konnte aber kein GPU-Gerät starten.'
+          );
+          if (!device || typeof device.createShaderModule !== 'function') {
+            throw new Error('Der Browser hat keinen funktionsfähigen WebGPU-Compute-Zugriff bereitgestellt.');
+          }
+          const shader = device.createShaderModule({ code:'@compute @workgroup_size(1) fn main() {}' });
+          if (typeof device.createComputePipelineAsync === 'function') {
+            await withTimeout(
+              device.createComputePipelineAsync({
+                layout:'auto',
+                compute:{ module:shader, entryPoint:'main' }
+              }),
+              3200,
+              'Der GPU-Compute-Test wurde nicht rechtzeitig abgeschlossen.'
+            );
+          } else if (typeof device.createComputePipeline === 'function') {
+            device.createComputePipeline({
+              layout:'auto',
+              compute:{ module:shader, entryPoint:'main' }
+            });
+          } else {
+            throw new Error('Dieses Gerät stellt keine WebGPU-Compute-Pipelines bereit.');
+          }
+          return { supported:true, detail:'WebGPU-Adapter, GPU-Gerät und Compute-Pipeline sind verfügbar.' };
+        } catch (error) {
+          return {
+            supported:false,
+            detail:error?.message || 'Der GPU-Test ist fehlgeschlagen. Der Grafikprozessor konnte nicht vollständig initialisiert werden.'
+          };
+        } finally {
+          try { device?.destroy?.(); } catch {}
+        }
       }
       let supabase = window.supabase?.createClient
         ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -4576,10 +4706,32 @@
           : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
       });
 
-      window.liveosStartupStage = 'App-Oberfläche wird vorbereitet';
-      updateComposer();
-      updateThinkingMenu();
-      initialize();
+
+      $('#gpuCompatibilityRetry').addEventListener('click', () => window.location.reload());
+
+      async function bootLiveOSAfterGpuCheck() {
+        window.liveosStartupStage = 'GPU-Kompatibilität wird geprüft';
+        const gpuCheck = await checkLiveOSGpuSupport();
+        window.liveosGpuCompatibility = gpuCheck;
+        if (!gpuCheck.supported) {
+          window.liveosStartupStage = 'GPU wird nicht unterstützt';
+          window.liveosStartupSettled = true;
+          document.body.classList.add('gpu-unavailable');
+          const detail = $('#gpuCompatibilityDetail');
+          if (detail) detail.textContent = gpuCheck.detail;
+          const screen = $('#gpuCompatibilityScreen');
+          if (screen) screen.hidden = false;
+          const splash = $('#appSplash');
+          if (splash) splash.classList.add('is-hidden');
+          return;
+        }
+
+        window.liveosStartupStage = 'App-Oberfläche wird vorbereitet';
+        updateComposer();
+        updateThinkingMenu();
+        initialize();
+      }
+      void bootLiveOSAfterGpuCheck();
     })();
   </script>
 
