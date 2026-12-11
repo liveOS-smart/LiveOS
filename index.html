@@ -1947,6 +1947,28 @@
     }
     .ua-resend-confirmation[hidden] { display:none!important; }
 
+
+    /* LiveOS secondary accent: restore the original blue only for bonus / access-code actions. */
+    #openBonusBtn { color:#4c85dc!important; }
+    #openBonusBtn:hover { color:#3474ce!important; }
+    #redeemBonusBtn,
+    .bonus-admin-btn {
+      color:#fff!important;
+      background:#4c85dc!important;
+      box-shadow:0 5px 14px rgba(76,133,220,.2)!important;
+    }
+    #redeemBonusBtn:hover:not(:disabled),
+    .bonus-admin-btn:hover:not(:disabled) {
+      background:#3474ce!important;
+    }
+    .bonus-copy-btn {
+      color:#4c85dc!important;
+      border-color:rgba(76,133,220,.24)!important;
+    }
+    .bonus-copy-btn:hover {
+      color:#3474ce!important;
+      background:rgba(76,133,220,.07)!important;
+    }
   </style>
 </head>
 <body class="auth-booting">
@@ -3220,12 +3242,33 @@
         if (accountEmail) accountEmail.textContent = currentUser?.email || '–';
       }
       function renderHistory(query = ($('#historySearch')?.value || '')) {
+        if (!historyList) return;
         const normalized = String(query ?? '').trim().toLocaleLowerCase('de-DE');
-        const safeChats = Array.isArray(chats) ? chats.filter(chat => chat && typeof chat.title === 'string') : [];
-        const filtered = [...safeChats].sort((a,b) => b.updatedAt - a.updatedAt).filter(chat => chat.title.toLocaleLowerCase('de-DE').includes(normalized));
+        const safeChats = Array.isArray(chats)
+          ? chats.filter(chat => chat && typeof chat === 'object').map(chat => {
+              const createdAt = Number(chat.createdAt);
+              const updatedAt = Number(chat.updatedAt);
+              return {
+                ...chat,
+                id: String(chat.id || ''),
+                title: typeof chat.title === 'string' && chat.title.trim()
+                  ? chat.title.slice(0, 120)
+                  : 'Neue Unterhaltung',
+                updatedAt: Number.isFinite(updatedAt) && updatedAt > 0
+                  ? updatedAt
+                  : Number.isFinite(createdAt) && createdAt > 0 ? createdAt : Date.now()
+              };
+            }).filter(chat => chat.id)
+          : [];
+        const filtered = safeChats
+          .sort((a,b) => b.updatedAt - a.updatedAt)
+          .filter(chat => chat.title.toLocaleLowerCase('de-DE').includes(normalized));
         const order = ['Heute','Gestern','Letzte 7 Tage','Älter'];
         const grouped = new Map(order.map(key => [key, []]));
-        filtered.forEach(chat => grouped.get(groupLabel(chat.updatedAt)).push(chat));
+        filtered.forEach(chat => {
+          const label = groupLabel(chat.updatedAt);
+          (grouped.get(label) || grouped.get('Älter')).push(chat);
+        });
         const html = order.filter(key => grouped.get(key).length).map(key => `
           <section class="history-group"><div class="history-heading">${key}</div>
             ${grouped.get(key).map(chat => `
@@ -3568,7 +3611,9 @@
         }
         if (failures.length && !renderWarningShown) {
           renderWarningShown = true;
-          showToast('LiveOS konnte den Bereich „' + failures[0].label + '“ nicht vollständig darstellen. Die gespeicherten Chats bleiben erhalten.');
+          const detail = String(failures[0].message || 'Unbekannter Darstellungsfehler').replace(/\\s+/g, ' ').slice(0, 150);
+          console.error('LiveOS first render warning details:', failures[0]);
+          showToast('LiveOS konnte den Bereich „' + failures[0].label + '“ nicht vollständig darstellen: ' + detail + '. Die gespeicherten Chats bleiben erhalten.');
         }
         return failures.length === 0;
       }
@@ -3660,7 +3705,7 @@
             supabase.from(CHAT_TABLE)
               .select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at')
               .eq('user_id', userId).order('updated_at', { ascending:false }).limit(100),
-            7000,
+            15000,
             'Zeitüberschreitung beim Laden des Cloud-Verlaufs.'
           );
         } catch (error) {
@@ -3669,7 +3714,7 @@
           activeChatId = null;
           renderAll();
           console.warn('LiveOS cloud chat loading timed out:', error.message);
-          showToast('Der Cloud-Verlauf ist gerade nicht erreichbar. LiveOS bleibt geöffnet; lokale Unterhaltungen werden verwendet.');
+          showToast('Der Cloud-Verlauf konnte vorübergehend nicht geladen werden. Deine lokal gespeicherten Unterhaltungen bleiben sichtbar; LiveOS versucht es beim nächsten Öffnen erneut.');
           return;
         }
         const { data, error } = result;
@@ -3678,7 +3723,7 @@
           chats = loadCachedChats(userId).sort((a,b) => b.updatedAt - a.updatedAt);
           activeChatId = null;
           renderAll();
-          showToast(`Cloud-Verlauf konnte nicht geladen werden: ${error.message}`);
+          showToast('Der Cloud-Verlauf konnte gerade nicht geladen werden. Deine lokal gespeicherten Unterhaltungen bleiben erhalten.');
           return;
         }
         if (currentUser?.id !== userId) return;
