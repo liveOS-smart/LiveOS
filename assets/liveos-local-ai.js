@@ -63,10 +63,12 @@ function chooseModel(adapter, override, planTier = "free") {
     return isAppleGpu && cores >= 8 ? SMALL_MODEL : MID_MODEL;
   }
 
-  const effectiveMemory = memory || 8;
-  const highDesktop = effectiveMemory >= 16 || (isAppleGpu && cores >= 12);
+  // Safari doesn't expose navigator.deviceMemory reliably. Treat an unknown
+  // memory budget conservatively instead of assuming an 8 GB desktop GPU.
+  const effectiveMemory = memory || 4;
+  const highDesktop = memory >= 16 || (isAppleGpu && cores >= 12);
   if (tier !== "free" && highDesktop) return LARGE_MODEL;
-  if (effectiveMemory >= 8) return SMALL_MODEL;
+  if (memory >= 8 || (isAppleGpu && cores >= 12)) return SMALL_MODEL;
   if (effectiveMemory >= 4) return MID_MODEL;
   return MICRO_MODEL;
 }
@@ -76,6 +78,14 @@ function compatibleModelId(modelId, adapter) {
   return supportsShaderF16 ? modelId : modelId.replace("q4f16_1", "q4f32_1");
 }
 
+function getSmallerModelId(modelId) {
+  const value = String(modelId || "");
+  if (/7B/i.test(value)) return SMALL_MODEL;
+  if (/3B/i.test(value)) return MID_MODEL;
+  if (/1\.5B/i.test(value)) return MICRO_MODEL;
+  return "";
+}
+
 export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, modelOverride = "auto", planTier = "free" } = {}) {
   let engine = null;
   let enginePromise = null;
@@ -83,6 +93,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
   let activeLoadCancel = null;
   let activeModel = "";
   let selectedModel = "";
+  let recoveryModelId = "";
   let unrecoverableLoadError = null;
   let disposed = false;
   const activePlanTier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
@@ -161,10 +172,9 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
       setStatus(onStatus, "loading", "Prüfe WebGPU …", "LiveOS prüft, ob Safari diesen Grafikprozessor für die lokale KI freigeben kann.");
       const adapter = await getAdapter();
       assertNotDisposed();
-      selectedModel = compatibleModelId(
-        chooseModel(adapter, modelOverride, activePlanTier),
-        adapter
-      );
+      const preferredModelId = recoveryModelId || chooseModel(adapter, modelOverride, activePlanTier);
+      recoveryModelId = "";
+      selectedModel = compatibleModelId(preferredModelId, adapter);
       const requestedModelId = selectedModel;
 
       let consent = false;
@@ -476,23 +486,42 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
     const sources = await retrieveSources(prompt);
     assertNotDisposed();
     const messages = buildMessages(prompt, history, options, sources);
-    let activeEngine;
 
     try {
-      activeEngine = await initializeModel();
-      setStatus(onStatus, "loading", "LiveOS schreibt …", "Das lokale Modell verarbeitet deine Nachricht auf diesem Gerät.");
-      const response = await withTimeout(
-        activeEngine.chat.completions.create({
-          model: activeModel,
-          messages,
-          temperature: options?.thinkingMode === "high" ? 0.45 : 0.65,
-          top_p: 0.9,
-          max_tokens: options?.thinkingMode === "high" ? 1000 : 800
-        }),
-        240000,
-        "Das lokale Modell hat vier Minuten lang keine Antwort fertiggestellt. Lade LiveOS neu und versuche es erneut.",
-        "LIVEOS_GENERATION_TIMEOUT"
-      );
+      let response = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const activeEngine = await initializeModel();
+          setStatus(onStatus, "loading", "LiveOS schreibt …", "Das lokale Modell verarbeitet deine Nachricht auf diesem Gerät.");
+          response = await withTimeout(
+            activeEngine.chat.completions.create({
+              model: activeModel,
+              messages,
+              temperature: options?.thinkingMode === "high" ? 0.45 : 0.65,
+              top_p: 0.9,
+              max_tokens: options?.thinkingMode === "high" ? 800 : 600
+            }),
+            240000,
+            "Das lokale Modell hat vier Minuten lang keine Antwort fertiggestellt. LiveOS versucht einen Neustart.",
+            "LIVEOS_GENERATION_TIMEOUT"
+          );
+          break;
+        } catch (generationError) {
+          if (attempt > 0 || !isEngineRuntimeFailure(generationError)) throw generationError;
+          const failedModel = activeModel || selectedModel;
+          const fallbackModel = getSmallerModelId(failedModel);
+          resetEngine();
+          if (!fallbackModel) throw generationError;
+          recoveryModelId = fallbackModel;
+          setStatus(
+            onStatus,
+            "loading",
+            "LiveOS startet eine kleinere KI …",
+            "Die vorherige Modellgröße wurde während der Antwort beendet. LiveOS wechselt automatisch auf eine sparsamere lokale Variante."
+          );
+          console.warn("LiveOS startet nach einem lokalen Laufzeitfehler eine kleinere Modellvariante:", failedModel, "→", fallbackModel);
+        }
+      }
       const text = response?.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim()) throw new Error("Das lokale Modell hat keine Antwort zurückgegeben.");
       setStatus(onStatus, "local", "KI auf Gerät", "Die Antwort wurde direkt im Browser berechnet.");
