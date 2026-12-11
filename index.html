@@ -47,7 +47,7 @@
     ]
   }
   </script>
-  <script>window.liveosStartupSettled = false;</script>
+  <script>window.liveosStartupSettled = false; window.liveosStartupStage = 'Seite wird geladen';</script>
   <script>
     // Lade Supabase asynchron, damit ein langsamer CDN-Aufruf nicht die ganze App blockiert.
     window.liveosSupabaseReady = new Promise(resolve => {
@@ -3099,6 +3099,7 @@
         }, remaining);
       }
       function showAuthGate() {
+        window.liveosStartupStage = 'Anmeldung wird angezeigt';
         window.liveosStartupSettled = true;
         document.body.classList.remove('app-authenticated');
         document.body.classList.add('auth-booting');
@@ -3107,6 +3108,7 @@
         hideSplash();
       }
       function showApp() {
+        window.liveosStartupStage = 'LiveOS ist gestartet';
         window.liveosStartupSettled = true;
         document.body.classList.remove('auth-booting');
         document.body.classList.add('app-authenticated');
@@ -3865,6 +3867,7 @@
         const userId = user.id;
         activationUserId = userId;
         loadingUserId = userId;
+        window.liveosStartupStage = 'Konto wird geöffnet';
         currentUser = user;
         bonusStatusCache = null;
         bonusStatusPromise = null;
@@ -4130,6 +4133,7 @@
       function initialize() {
         if (initializePromise) return initializePromise;
         initializePromise = (async () => {
+          window.liveosStartupStage = 'LiveOS-Verbindung wird geladen';
           showSplash();
           if (!supabase && window.liveosSupabaseReady) {
             const libraryReady = await withTimeout(
@@ -4177,6 +4181,7 @@
             }, 0);
           });
           try {
+            window.liveosStartupStage = 'Anmeldestatus wird geprüft';
             const result = await withTimeout(
               supabase.auth.getSession(),
               8000,
@@ -4504,11 +4509,14 @@
       if (startupRecovery && startupRetry) {
         window.setTimeout(() => {
           const splash = document.getElementById('appSplash');
-          if (!window.liveosStartupSettled && navigator.onLine && splash && !splash.classList.contains('is-hidden')) {
+          if (!window.liveosStartupSettled && splash && !splash.classList.contains('is-hidden')) {
             splash.classList.add('is-hidden');
+            const stage = String(window.liveosStartupStage || 'Seite wird geladen').slice(0, 100);
+            const copy = startupRecovery.querySelector('.network-offline-copy');
+            if (copy) copy.textContent = 'Der Start ist beim Schritt „' + stage + '“ hängen geblieben. Deine gespeicherten Unterhaltungen bleiben erhalten. Prüfe deine Verbindung und starte LiveOS neu.';
             startupRecovery.hidden = false;
           }
-        }, 22000);
+        }, 18000);
         startupRetry.addEventListener('click', () => window.location.reload());
       }
       if (!screen || !retry) return;
