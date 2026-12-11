@@ -3660,7 +3660,8 @@
       }
       async function persistChat(chat, showErrors = false) {
         if (!currentUser || !supabase || !chat) return false;
-        persistLocalCache();
+        // Keep any pre-consent legacy cache until it has been safely merged to the cloud.
+        persistLocalCache({ preserveExisting: !preferences.localHistoryConsent });
         try {
           const result = await withTimeout(
             supabase.from(CHAT_TABLE).upsert(rowFromChat(chat), { onConflict:'id' }),
@@ -3877,7 +3878,8 @@
         if (chatBusy || typingRevealState) { realtimeRefreshQueued = true; return; }
         chats = (data || []).map(normalizeChat).sort((a,b) => b.updatedAt - a.updatedAt);
         activeChatId = activeId && chats.some(chat => chat.id === activeId) ? activeId : null;
-        persistLocalCache();
+        // Realtime refresh does not perform the full local-cache migration.
+        persistLocalCache({ preserveExisting: !preferences.localHistoryConsent });
         renderAll();
       }
 
