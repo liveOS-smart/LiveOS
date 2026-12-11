@@ -72,6 +72,7 @@ input:focus,select:focus{border-color:#587ba6;box-shadow:0 0 0 3px #315c8e16}
 @media(max-width:760px){.grid{grid-template-columns:1fr}.top{padding:15px;border-radius:21px}.brand h1{font-size:18px}.top-actions .pill{display:none}.card{padding:17px}}
 @media(max-width:420px){body{padding-left:10px;padding-right:10px}.logo{width:42px;height:42px;flex-basis:42px}.logo img{width:34px;height:34px}.brand p{font-size:10px}.card{border-radius:19px}}
 </style>
+  <meta name="copyright" content="© 2026 LiveOS-Projekt. Drittanbieterrechte bleiben unberührt.">
 </head>
 <body>
 <div class="wrap">
@@ -629,7 +630,16 @@ window.addEventListener("beforeunload",function(){
 });
 setInterval(function(){
   if(state.modelState&&state.user&&Date.now()-state.lastCloudSave>120000)saveCloud(false);
-  if(state.running&&state.duration>0&&state.activeElapsed+(state.startedAt?Date.now()-state.startedAt:0)>=state.duration*1000)finishTraining();
+  if(state.running&&state.duration>0&&state.activeElapsed+(state.startedAt?Date.now()-state.startedAt:0)>=state.dur
+<footer class="site-legal-footer" aria-label="Rechtliche Informationen" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 15px;padding:22px 18px 26px;color:#718198;font-size:10px;line-height:1.6;text-align:center;">
+  <span>© 2026 LiveOS-Projekt</span>
+  <a href="../rechtliches.html#impressum" style="color:#4c85dc;font-weight:700;">Impressum</a>
+  <a href="../rechtliches.html#datenschutz" style="color:#4c85dc;font-weight:700;">Datenschutz</a>
+  <a href="../rechtliches.html#speicher" style="color:#4c85dc;font-weight:700;">Cookies & Speicher</a>
+  <a href="../rechtliches.html#lizenzen" style="color:#4c85dc;font-weight:700;">Lizenzen</a>
+</footer>
+
+ation*1000)finishTraining();
   if(state.running)renderMetrics();
 },5000);
 init();
