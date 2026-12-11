@@ -630,7 +630,12 @@ window.addEventListener("beforeunload",function(){
 });
 setInterval(function(){
   if(state.modelState&&state.user&&Date.now()-state.lastCloudSave>120000)saveCloud(false);
-  if(state.running&&state.duration>0&&state.activeElapsed+(state.startedAt?Date.now()-state.startedAt:0)>=state.du
+  if(state.running&&state.duration>0&&state.activeElapsed+(state.startedAt?Date.now()-state.startedAt:0)>=state.duration*1000)finishTraining();
+  if(state.running)renderMetrics();
+},5000);
+init();
+})();
+</script>
 
 <footer class="site-legal-footer" aria-label="Rechtliche Informationen" style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px 15px;padding:22px 18px 26px;color:#718198;font-size:10px;line-height:1.6;text-align:center;">
   <span>© 2026 LiveOS-Projekt</span>
@@ -639,11 +644,6 @@ setInterval(function(){
   <a href="../rechtliches.html#speicher" style="color:#4c85dc;font-weight:700;">Cookies &amp; Speicher</a>
   <a href="../rechtliches.html#lizenzen" style="color:#4c85dc;font-weight:700;">Lizenzen</a>
 </footer>
-ration*1000)finishTraining();
-  if(state.running)renderMetrics();
-},5000);
-init();
-})();
-</script>
+
 </body>
 </html>
