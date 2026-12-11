@@ -3447,6 +3447,14 @@
         window.clearTimeout(typingRevealTimer);
         typingRevealTimer = null;
         typingRevealState = null;
+        if (realtimeRefreshQueued) {
+          window.setTimeout(() => {
+            if (realtimeRefreshQueued && !chatBusy && !typingRevealState) {
+              realtimeRefreshQueued = false;
+              void refreshCloudChatsFromRealtime();
+            }
+          }, 0);
+        }
       }
       function prepareTypingReveal(chat, message) {
         finishTypingReveal();
