@@ -97,18 +97,19 @@
 
 <section class="legal-section" id="speicher">
 <h2>3. Cookies, lokale Speicherung und PWA</h2>
-<p><strong>LiveOS bindet derzeit keine Werbe-, Marketing- oder Analyse-Tracker ein.</strong> Es gibt deshalb aktuell keine optionalen Tracking-Cookie-Kategorien, für die ein Werbe-/Analyse-Einwilligungsbanner eine echte Wahl anbieten müsste. LiveOS setzt seine wesentlichen Funktionen stattdessen mit notwendigem Browser-Speicher um.</p>
+<p><strong>LiveOS setzt im eigenen Anwendungscode derzeit keine HTTP-Cookies und bindet keine Werbe-, Marketing- oder Analyse-Tracker ein.</strong> Deshalb gibt es keine optionalen Tracking-Cookie-Kategorien und keinen künstlichen „Alle Cookies akzeptieren“-Dialog für Dienste, die LiveOS gar nicht verwendet. Stattdessen nutzt die App zweckgebundenen Browser-Speicher. Externe Hosting-, CDN- und Modellanbieter können bei Dateiabrufen eigene technische Datenverarbeitungen durchführen; ihre Datenschutzhinweise sind oben verlinkt.</p>
 <table class="data-list">
 <thead><tr><th>Speicher</th><th>Wofür LiveOS ihn verwendet</th></tr></thead>
 <tbody>
-<tr><td><strong>localStorage</strong></td><td>Kontositzung des Auth-SDK, lokale Einstellungen, optionaler benutzerspezifischer Chatcache sowie die Bestätigung des ersten lokalen Modelldownloads.</td></tr>
+<tr><td><strong>localStorage</strong></td><td>Kontositzung des Auth-SDK, lokale Einstellungen, Bestätigung des ersten lokalen Modelldownloads und – nur nach aktivem Einschalten der Option in Einstellungen – eine zusätzliche benutzerspezifische Chat-Kopie.</td></tr>
 <tr><td><strong>sessionStorage</strong></td><td>Kurzlebige Information zum Zeitfenster für das erneute Anfordern einer Bestätigungs-E-Mail.</td></tr>
 <tr><td><strong>Cache API / Browser-Cache</strong></td><td>App-Shell und Ressourcen des installierbaren Webangebots sowie heruntergeladene lokale Modell-Dateien, damit die KI nicht bei jeder Nachricht erneut heruntergeladen werden muss.</td></tr>
 <tr><td><strong>Service Worker</strong></td><td>Zwischenspeicherung der Web-App-Dateien und Aktualisierung der App-Version.</td></tr>
 </tbody>
 </table>
-<p>Diese Speicherungen dienen der Anmeldung, der vom Nutzer gewünschten Chat-/Einstellungsfunktion, der Installation als Web-App und der lokalen KI-Ausführung. Ob eine konkrete Speicherung im Einzelfall unter die Ausnahme für unbedingt erforderliche Endeinrichtungszugriffe fällt, richtet sich nach ihrem tatsächlichen Zweck und der Konfiguration.</p>
-<p>Die lokalen Chats können über die Verlauf-/Speichereinstellungen und die Browser-Speicherverwaltung beeinflusst werden. Das Löschen von Website-Daten kann auch die Anmeldung, den lokalen Chatcache und heruntergeladene KI-Modelle entfernen. Der Cloud-Verlauf muss davon getrennt in LiveOS gelöscht werden.</p>
+<p>Die zusätzliche lokale Chat-Kopie ist standardmäßig ausgeschaltet. Sie wird erst gespeichert, wenn du in LiveOS unter Einstellungen „Zusätzliche lokale Chat-Kopie erlauben“ einschaltest und die Änderung speicherst. Ohne diese Freigabe bleiben deine Chats weiterhin in deinem LiveOS-Konto gespeichert; es wird lediglich keine zusätzliche Chat-Kopie im Browser geführt. Beim Ausschalten wird die lokale Kopie entfernt. Eine ältere lokale Kopie kann vorübergehend erhalten bleiben, bis noch nicht synchronisierte Nachrichten sicher in die Cloud übernommen werden konnten.</p>
+<p>Die Modell-Dateien werden erst nach dem gesonderten Bestätigungsschritt für den lokalen KI-Download zwischengespeichert. Service-Worker- und App-Shell-Caches dienen der Bereitstellung der installierbaren Web-App. Ob eine konkrete Speicherung im Einzelfall unter die Ausnahme für unbedingt erforderliche Endeinrichtungszugriffe fällt, richtet sich nach ihrem tatsächlichen Zweck und der Konfiguration.</p>
+<p>Das Löschen von Website-Daten kann die Anmeldung, lokale Einstellungen, den App-Cache und heruntergeladene KI-Modelle entfernen. Der Cloud-Verlauf bleibt davon getrennt und muss bei Bedarf in LiveOS gelöscht werden.</p>
 <p class="small">Rechtsgrundlage für den Zugriff auf Endeinrichtungen: <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html" target="_blank" rel="noopener noreferrer">§ 25 TDDDG</a>. Falls künftig optionale Analyse-, Marketing- oder Komfort-Tracker hinzukommen, müssen sie vor dem Einsatz separat beschrieben und – soweit erforderlich – erst nach wirksamer Einwilligung aktiviert werden.</p>
 </section>
 
