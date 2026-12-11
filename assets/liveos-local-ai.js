@@ -4,6 +4,7 @@ const MID_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const MICRO_MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 const LARGE_MODEL = "Qwen2.5-7B-Instruct-q4f16_1-MLC";
 const CONSENT_KEY = "liveos-local-model-consent-v1";
+const MODEL_READY_KEY = "liveos-local-model-ready-v1";
 const SEARCH_INTENT = /\b(aktuell|aktuelle|aktuellen|heute|gestern|morgen|neueste|neuesten|jetzt|momentan|preis|preise|öffnung|öffnungszeiten|stand|news|nachrichten|wetter|such|suche|recherch|quelle|quellen|internet|website|webseite|gesetz|regelung|präsident|minister|chef|vorstand|kurs|wechselkurs|verfügbarkeit|spielplan|ergebnis|version)\b/i;
 
 const SYSTEM_INSTRUCTION = [
@@ -22,6 +23,17 @@ const SYSTEM_INSTRUCTION = [
 
 function safeText(value, maxLength = 5000) {
   return String(value ?? "").replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, " ").slice(0, maxLength);
+}
+
+// WebLLM serializes worker-side failures as strings, not Error instances.
+function errorMessage(error, fallback = "Unbekannter Fehler") {
+  if (typeof error === "string" && error.trim()) return safeText(error.trim(), 360);
+  if (typeof error === "number" || typeof error === "boolean") return String(error);
+  if (error && typeof error === "object") {
+    const detail = error.message || error.reason || error.name || error.toString?.();
+    if (detail && detail !== "[object Object]") return safeText(detail, 360);
+  }
+  return fallback;
 }
 
 function setStatus(onStatus, mode, label, detail = "") {
@@ -64,7 +76,7 @@ function compatibleModelId(modelId, adapter) {
   return supportsShaderF16 ? modelId : modelId.replace("q4f16_1", "q4f32_1");
 }
 
-export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", planTier = "free" } = {}) {
+export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, modelOverride = "auto", planTier = "free" } = {}) {
   let engine = null;
   let enginePromise = null;
   let activeWorker = null;
@@ -121,15 +133,28 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         chooseModel(adapter, modelOverride, activePlanTier),
         adapter
       );
+      const requestedModelId = selectedModel;
 
       let consent = false;
-      try { consent = localStorage.getItem(CONSENT_KEY) === "accepted"; } catch { /* Private Browsermodi können Storage sperren. */ }
-      if (!consent) {
-        const accepted = window.confirm(
-          "LiveOS richtet die lokale KI direkt auf diesem Gerät ein. Beim ersten Start werden Modell-Dateien heruntergeladen und im Browser gespeichert. Auf Smartphones und Tablets beginnt LiveOS mit einem kleineren Modell. Die Berechnung findet danach direkt im Browser statt. Jetzt herunterladen?"
-        );
-        if (!accepted) throw new Error("Der lokale KI-Download wurde nicht gestartet.");
-        try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Der Download funktioniert auch ohne dauerhafte Einwilligungscache. */ }
+      let modelReady = false;
+      try {
+        consent = localStorage.getItem(CONSENT_KEY) === "accepted";
+        modelReady = localStorage.getItem(MODEL_READY_KEY) === requestedModelId;
+      } catch { /* Private Browsermodi können Storage sperren. */ }
+
+      if (!modelReady) {
+        let accepted = true;
+        if (typeof onFirstDownload === "function") {
+          accepted = await onFirstDownload({ modelId:requestedModelId, consentGranted:consent });
+        } else if (!consent) {
+          accepted = window.confirm(
+            "LiveOS richtet die lokale KI direkt auf diesem Gerät ein. Beim ersten Start werden Modell-Dateien heruntergeladen und im Browser gespeichert. Halte LiveOS geöffnet und verbinde dein Gerät mit WLAN. Jetzt herunterladen?"
+          );
+        }
+        if (!accepted) throw new Error("Der lokale KI-Download wurde abgebrochen. Du kannst ihn mit deiner nächsten Nachricht erneut starten.");
+        if (!consent) {
+          try { localStorage.setItem(CONSENT_KEY, "accepted"); } catch { /* Der Download funktioniert auch ohne dauerhaften Einwilligungscache. */ }
+        }
       }
 
       setStatus(onStatus, "loading", "KI wird vorbereitet …", "LiveOS lädt die lokale KI-Bibliothek. Das dauert normalerweise nur kurz.");
@@ -271,11 +296,12 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       }
 
       if (!engine) {
-        const detail = safeText(lastLoadError?.message || "Unbekannter Fehler beim Laden des lokalen Modells.", 360);
+        const detail = errorMessage(lastLoadError, "Unbekannter Fehler beim Laden des lokalen Modells.");
         throw new Error("Keines der lokalen Qwen-Modelle konnte auf diesem Gerät gestartet werden. LiveOS hat kleinere Varianten versucht. Letzter Fehler: " + detail);
       }
 
       try { await navigator.storage?.persist?.(); } catch { /* Cache bleibt auch ohne persist() nutzbar. */ }
+      try { localStorage.setItem(MODEL_READY_KEY, requestedModelId); } catch { /* Modell kann auch ohne Bereitschaftsmarker erneut aus dem Cache geladen werden. */ }
       setStatus(onStatus, "local", "KI auf Gerät", "Antworten werden direkt im Browser berechnet: " + activeModel);
       return engine;
     })().catch(error => {
@@ -404,7 +430,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
       return { text: text.trim(), model: activeModel, mode: "local", sources };
     } catch (error) {
       console.warn("LiveOS lokale KI konnte nicht antworten:", error);
-      const detail = error?.message || "Unbekannter Fehler beim lokalen Modell.";
+      const detail = errorMessage(error, "Unbekannter Fehler beim lokalen Modell.");
       setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", "Es wird ausschließlich die lokale KI verwendet. " + detail);
       throw new Error("Die lokale KI konnte auf diesem Gerät nicht antworten. Es wird kein externes KI-Modell als Ersatz verwendet. " + detail);
     }
