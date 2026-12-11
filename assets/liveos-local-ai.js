@@ -343,6 +343,8 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
               );
             }
             engine = await load(candidateId, contextSize, candidate.label);
+            assertNotDisposed();
+            if (!activeWorker) throw new Error("Der lokale KI-Prozess wurde direkt nach dem Modellstart beendet.");
             activeModel = candidateId;
             selectedModel = candidateId;
             break;
