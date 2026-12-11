@@ -1,12 +1,13 @@
 
-const CACHE_NAME = "liveos-shell-v24";
+const CACHE_NAME = "liveos-shell-v25";
 const SHELL_FILES = [
   "./index.html",
   "./search.html",
   "./manifest.webmanifest",
   "./assets/liveos-icon.svg",
   "./assets/liveos-icon-192.png",
-  "./assets/liveos-local-ai.js"
+  "./assets/liveos-local-ai.js",
+  "./assets/liveos-ai-worker.js"
 ];
 
 self.addEventListener("install", event => {
