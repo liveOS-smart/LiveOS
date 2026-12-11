@@ -2270,7 +2270,18 @@
 
       let localAIClient = null;
       let localAIClientPromise = null;
+      let localAIClientGeneration = 0;
       let aiEngineState = { mode:'idle', label:'Lokale KI', detail:'' };
+
+      function disposeLocalAIClient() {
+        localAIClientGeneration += 1;
+        const client = localAIClient;
+        localAIClient = null;
+        localAIClientPromise = null;
+        try { client?.dispose?.(); } catch (error) {
+          console.warn('LiveOS lokaler KI-Prozess konnte nicht sauber beendet werden:', error);
+        }
+      }
       let modelSetupActive = false;
       let modelSetupWakeLock = null;
       const modelSetupScreen = $('#modelSetupScreen');
@@ -2432,6 +2443,7 @@
       async function getLocalAIClient() {
         if (localAIClient) return localAIClient;
         if (!localAIClientPromise) {
+          const generation = localAIClientGeneration;
           localAIClientPromise = withTimeout(
             import('./assets/liveos-local-ai.js'),
             15000,
@@ -2445,18 +2457,25 @@
               } catch (error) {
                 console.warn('LiveOS-Freischaltung konnte nicht geladen werden. Die Free-Stufe wird verwendet:', error);
               }
-              localAIClient = createLiveOSAI({
+              const client = createLiveOSAI({
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
                 onFirstDownload: showLocalModelSetup,
                 modelOverride: 'auto',
                 planTier
               });
-              return localAIClient;
+              if (generation !== localAIClientGeneration) {
+                client.dispose?.();
+                throw new Error('Die lokale KI-Initialisierung gehört zu einer vorherigen Sitzung und wurde beendet.');
+              }
+              localAIClient = client;
+              return client;
             })
             .catch(error => {
-              localAIClientPromise = null;
-              setAIEngineStatus({ mode:'unavailable', label:'KI nicht verfügbar', detail:'Das lokale KI-Modul konnte nicht geladen werden.' });
+              if (generation === localAIClientGeneration) {
+                localAIClientPromise = null;
+                setAIEngineStatus({ mode:'unavailable', label:'KI nicht verfügbar', detail:'Das lokale KI-Modul konnte nicht geladen werden.' });
+              }
               throw error;
             });
         }
@@ -3608,8 +3627,7 @@
         currentUser = user;
         bonusStatusCache = null;
         bonusStatusPromise = null;
-        localAIClient = null;
-        localAIClientPromise = null;
+        disposeLocalAIClient();
         showSplash();
         activationPromise = (async () => {
           // Die sichtbare App zuerst öffnen. Realtime und Cloud-Daten dürfen
@@ -3840,6 +3858,7 @@
         closeSettings();
         const { error } = await supabase.auth.signOut();
         if (error) { showToast(`Abmelden nicht möglich: ${error.message}`); return; }
+        disposeLocalAIClient();
         clearAuthFields();
         showToast('Erfolgreich abgemeldet.', 'success');
       }
