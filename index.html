@@ -3188,14 +3188,19 @@
       }
       function renderProfile() {
         const name = profileDisplayName();
-        $('#profileName').textContent = name;
-        $('#profileAvatar').textContent = [...name][0]?.toLocaleUpperCase('de-DE') || 'L';
-        $('#profileEmail').textContent = currentUser?.email || 'Angemeldet';
-        $('#accountEmailSetting').textContent = currentUser?.email || '–';
+        const profileName = $('#profileName');
+        const profileAvatar = $('#profileAvatar');
+        const profileEmail = $('#profileEmail');
+        const accountEmail = $('#accountEmailSetting');
+        if (profileName) profileName.textContent = name;
+        if (profileAvatar) profileAvatar.textContent = [...name][0]?.toLocaleUpperCase('de-DE') || 'L';
+        if (profileEmail) profileEmail.textContent = currentUser?.email || 'Angemeldet';
+        if (accountEmail) accountEmail.textContent = currentUser?.email || '–';
       }
-      function renderHistory(query = $('#historySearch').value) {
-        const normalized = query.trim().toLocaleLowerCase('de-DE');
-        const filtered = [...chats].sort((a,b) => b.updatedAt - a.updatedAt).filter(chat => chat.title.toLocaleLowerCase('de-DE').includes(normalized));
+      function renderHistory(query = ($('#historySearch')?.value || '')) {
+        const normalized = String(query ?? '').trim().toLocaleLowerCase('de-DE');
+        const safeChats = Array.isArray(chats) ? chats.filter(chat => chat && typeof chat.title === 'string') : [];
+        const filtered = [...safeChats].sort((a,b) => b.updatedAt - a.updatedAt).filter(chat => chat.title.toLocaleLowerCase('de-DE').includes(normalized));
         const order = ['Heute','Gestern','Letzte 7 Tage','Älter'];
         const grouped = new Map(order.map(key => [key, []]));
         filtered.forEach(chat => grouped.get(groupLabel(chat.updatedAt)).push(chat));
@@ -3478,6 +3483,10 @@
           finishTypingReveal();
           if (bubble) bubble.innerHTML = renderRichText(state.message.text);
           updateChatScrollHint();
+          if (realtimeRefreshQueued) {
+            realtimeRefreshQueued = false;
+            void refreshCloudChatsFromRealtime();
+          }
           return;
         }
         typingRevealTimer = window.setTimeout(advanceTypingReveal, state.interval);
@@ -3490,24 +3499,48 @@
         renderedChatId = nextChatId;
         codeArtifactStore.clear();
         codeArtifactSerial = 0;
-        const hasMessages = Boolean(chat && chat.messages.length);
+        const messages = Array.isArray(chat?.messages) ? chat.messages : [];
+        const hasMessages = messages.length > 0;
         welcome.style.display = hasMessages ? 'none' : 'flex';
         chatStream.classList.toggle('visible', hasMessages);
-        topTitle.textContent = hasMessages ? chat.title : 'Neue Unterhaltung';
+        topTitle.textContent = hasMessages ? String(chat.title || 'Unterhaltung') : 'Neue Unterhaltung';
         if (!hasMessages) {
           chatStream.innerHTML = chat?.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS lädt"><i></i><i></i><i></i></span><span id="chatTypingLabel">LiveOS denkt nach …</span></div>' : '';
           updateChatScrollHint();
           return;
         }
-        chatStream.innerHTML = chat.messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS lädt"><i></i><i></i><i></i></span><span id="chatTypingLabel">LiveOS denkt nach …</span></div>' : '');
+        chatStream.innerHTML = messages.map(renderMessage).join('') + (chat.pending ? '<div class="typing-indicator"><span class="typing-dots" role="img" aria-label="LiveOS lädt"><i></i><i></i><i></i></span><span id="chatTypingLabel">LiveOS denkt nach …</span></div>' : '');
         requestAnimationFrame(() => {
           if (shouldFollowBottom) chatStream.scrollTop = chatStream.scrollHeight;
           updateChatScrollHint();
         });
       }
+      let renderWarningShown = false;
       function renderAll() {
-        renderHistory(); renderChat(); renderWelcome(); renderProfile();
-        document.body.classList.toggle('compact-chat', preferences.compact);
+        const failures = [];
+        const sections = [
+          ['Unterhaltungsliste', renderHistory],
+          ['Chatfenster', renderChat],
+          ['Startansicht', renderWelcome],
+          ['Kontobereich', renderProfile]
+        ];
+        for (const [label, render] of sections) {
+          try { render(); }
+          catch (error) {
+            failures.push({ label, message:error?.message || String(error), stack:error?.stack || '' });
+            console.error('LiveOS render section failed:', label, error);
+          }
+        }
+        try { document.body.classList.toggle('compact-chat', Boolean(preferences?.compact)); }
+        catch (error) {
+          failures.push({ label:'Ansichtseinstellungen', message:error?.message || String(error), stack:error?.stack || '' });
+          console.error('LiveOS render settings failed:', error);
+        }
+        if (failures.length && !renderWarningShown) {
+          renderWarningShown = true;
+          showToast('LiveOS konnte den Bereich „' + failures[0].label + '“ nicht vollständig darstellen. Die gespeicherten Chats bleiben erhalten.');
+        }
+        return failures.length === 0;
       }
       function getActiveChat() { return chats.find(chat => chat.id === activeChatId) || null; }
       function historyIcon(title) {
@@ -3744,7 +3777,7 @@
       async function refreshCloudChatsFromRealtime() {
         const userId = currentUser?.id;
         if (!userId || !supabase) return;
-        if (chatBusy) { realtimeRefreshQueued = true; return; }
+        if (chatBusy || typingRevealState) { realtimeRefreshQueued = true; return; }
         const activeId = activeChatId;
         const { data, error } = await supabase.from(CHAT_TABLE)
           .select('id,user_id,title,messages,gemini_interaction_id,created_at,updated_at')
@@ -3753,6 +3786,7 @@
           if (error) console.warn('LiveOS realtime chat refresh failed:', error.message);
           return;
         }
+        if (chatBusy || typingRevealState) { realtimeRefreshQueued = true; return; }
         chats = (data || []).map(normalizeChat).sort((a,b) => b.updatedAt - a.updatedAt);
         activeChatId = activeId && chats.some(chat => chat.id === activeId) ? activeId : null;
         persistLocalCache();
@@ -3786,7 +3820,10 @@
             return;
           }
         }
-        if (chatBusy && activeChatId === remote.id) { realtimeRefreshQueued = true; return; }
+        if ((chatBusy || typingRevealState?.chatId === remote.id) && activeChatId === remote.id) {
+          realtimeRefreshQueued = true;
+          return;
+        }
         scheduleRealtimeChatRefresh();
       }
 
