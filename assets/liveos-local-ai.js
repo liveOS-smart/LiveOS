@@ -67,6 +67,7 @@ function compatibleModelId(modelId, adapter) {
 export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto", planTier = "free" } = {}) {
   let engine = null;
   let enginePromise = null;
+  let activeWorker = null;
   let activeModel = "";
   let selectedModel = "";
   let unrecoverableLoadError = null;
@@ -139,6 +140,10 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         "LIVEOS_IMPORT_TIMEOUT"
       );
 
+      if (typeof Worker === "undefined") {
+        throw new Error("Dieser Browser unterstützt keine lokalen KI-Web-Worker. Aktualisiere Safari oder nutze einen aktuellen Browser.");
+      }
+
       const load = async (modelId, contextSize, modelLabel) => {
         let idleTimer = null;
         let hardTimer = null;
@@ -169,7 +174,21 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
           );
         }, 900000);
 
-        const loadPromise = webllm.CreateMLCEngine(modelId, {
+        const worker = new Worker(
+          new URL("./liveos-ai-worker.js", import.meta.url),
+          { type:"module", name:"LiveOS lokale KI" }
+        );
+        worker.addEventListener("error", event => {
+          failLoad(
+            "Der separate KI-Prozess ist fehlgeschlagen: " + safeText(event.message || "Unbekannter Worker-Fehler", 180),
+            "LIVEOS_WORKER_ERROR"
+          );
+        });
+        worker.addEventListener("messageerror", () => {
+          failLoad("Safari konnte die Antwort des lokalen KI-Prozesses nicht lesen. Lade LiveOS neu.", "LIVEOS_WORKER_MESSAGE_ERROR");
+        });
+
+        const loadPromise = webllm.CreateWebWorkerMLCEngine(worker, modelId, {
           appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
           initProgressCallback: report => {
             if (loadFinished) return;
@@ -185,7 +204,12 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
         }, { context_window_size: contextSize });
 
         try {
-          return await Promise.race([loadPromise, watchdog]);
+          const loadedEngine = await Promise.race([loadPromise, watchdog]);
+          activeWorker = worker;
+          return loadedEngine;
+        } catch (error) {
+          worker.terminate();
+          throw error;
         } finally {
           loadFinished = true;
           clearTimeout(idleTimer);
