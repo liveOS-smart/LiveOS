@@ -3611,7 +3611,7 @@
         }
         if (failures.length && !renderWarningShown) {
           renderWarningShown = true;
-          const detail = String(failures[0].message || 'Unbekannter Darstellungsfehler').replace(/\\s+/g, ' ').slice(0, 150);
+          const detail = String(failures[0].message || 'Unbekannter Darstellungsfehler').replace(/\s+/g, ' ').slice(0, 150);
           console.error('LiveOS first render warning details:', failures[0]);
           showToast('LiveOS konnte den Bereich „' + failures[0].label + '“ nicht vollständig darstellen: ' + detail + '. Die gespeicherten Chats bleiben erhalten.');
         }
