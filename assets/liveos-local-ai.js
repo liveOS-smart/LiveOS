@@ -80,10 +80,40 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
   let engine = null;
   let enginePromise = null;
   let activeWorker = null;
+  let activeLoadCancel = null;
   let activeModel = "";
   let selectedModel = "";
   let unrecoverableLoadError = null;
+  let disposed = false;
   const activePlanTier = Object.prototype.hasOwnProperty.call(TIER_RANK, planTier) ? planTier : "free";
+
+  function assertNotDisposed() {
+    if (disposed) throw new Error("Die lokale LiveOS-KI-Instanz wurde beendet. Bitte melde dich erneut an.");
+  }
+
+  function resetEngine({ permanent = false, reason = "Der lokale KI-Prozess wird neu gestartet." } = {}) {
+    if (permanent) disposed = true;
+    const worker = activeWorker;
+    activeWorker = null;
+    engine = null;
+    activeModel = "";
+    enginePromise = null;
+
+    const cancelLoad = activeLoadCancel;
+    activeLoadCancel = null;
+    if (cancelLoad) {
+      try { cancelLoad(reason); } catch { /* Ein bereits beendeter Ladevorgang muss nicht erneut abgebrochen werden. */ }
+    }
+    if (worker) {
+      try { worker.terminate(); } catch { /* Der Worker kann bereits beendet sein. */ }
+    }
+  }
+
+  function isEngineRuntimeFailure(error) {
+    const detail = errorMessage(error, "").toLowerCase();
+    return /object has already been disposed|module has already been disposed|already been disposed|device lost|device was lost|lost device|webgpu.*lost|gpu.*lost/.test(detail) ||
+      ["LIVEOS_GENERATION_TIMEOUT", "LIVEOS_WORKER_ERROR", "LIVEOS_WORKER_MESSAGE_ERROR"].includes(error?.code);
+  }
 
   function withTimeout(promise, milliseconds, message, code = "LIVEOS_TIMEOUT") {
     let timer;
@@ -122,6 +152,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
   }
 
   async function initializeModel() {
+    assertNotDisposed();
     if (engine) return engine;
     if (unrecoverableLoadError) throw unrecoverableLoadError;
     if (enginePromise) return await enginePromise;
@@ -129,6 +160,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
     enginePromise = (async () => {
       setStatus(onStatus, "loading", "Prüfe WebGPU …", "LiveOS prüft, ob Safari diesen Grafikprozessor für die lokale KI freigeben kann.");
       const adapter = await getAdapter();
+      assertNotDisposed();
       selectedModel = compatibleModelId(
         chooseModel(adapter, modelOverride, activePlanTier),
         adapter
@@ -146,6 +178,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
         let accepted = true;
         if (typeof onFirstDownload === "function") {
           accepted = await onFirstDownload({ modelId:requestedModelId, consentGranted:consent });
+          assertNotDisposed();
         } else if (!consent) {
           accepted = window.confirm(
             "LiveOS richtet die lokale KI direkt auf diesem Gerät ein. Beim ersten Start werden Modell-Dateien heruntergeladen und im Browser gespeichert. Halte LiveOS geöffnet und verbinde dein Gerät mit WLAN. Jetzt herunterladen?"
@@ -164,12 +197,14 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
         "Die lokale KI-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung und lade LiveOS neu.",
         "LIVEOS_IMPORT_TIMEOUT"
       );
+      assertNotDisposed();
 
       if (typeof Worker === "undefined") {
         throw new Error("Dieser Browser unterstützt keine lokalen KI-Web-Worker. Aktualisiere Safari oder nutze einen aktuellen Browser.");
       }
 
       const load = async (modelId, contextSize, modelLabel) => {
+        assertNotDisposed();
         let idleTimer = null;
         let hardTimer = null;
         let loadFinished = false;
@@ -203,14 +238,38 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
           new URL("./liveos-ai-worker.js", import.meta.url),
           { type:"module", name:"LiveOS lokale KI" }
         );
+        activeWorker = worker;
+        const cancelLoad = reason => failLoad(
+          reason || "Der lokale KI-Prozess wurde beendet.",
+          "LIVEOS_ENGINE_DISPOSED"
+        );
+        activeLoadCancel = cancelLoad;
+
+        const handleWorkerFailure = (message, code) => {
+          if (!loadFinished) {
+            failLoad(message, code);
+            return;
+          }
+          if (activeWorker !== worker) return;
+          resetEngine();
+          setStatus(
+            onStatus,
+            "unavailable",
+            "Lokale KI wird neu gestartet",
+            "Der lokale KI-Prozess wurde beendet. Beim nächsten Sendeversuch startet LiveOS ihn erneut."
+          );
+        };
         worker.addEventListener("error", event => {
-          failLoad(
+          handleWorkerFailure(
             "Der separate KI-Prozess ist fehlgeschlagen: " + safeText(event.message || "Unbekannter Worker-Fehler", 180),
             "LIVEOS_WORKER_ERROR"
           );
         });
         worker.addEventListener("messageerror", () => {
-          failLoad("Safari konnte die Antwort des lokalen KI-Prozesses nicht lesen. Lade LiveOS neu.", "LIVEOS_WORKER_MESSAGE_ERROR");
+          handleWorkerFailure(
+            "Safari konnte die Antwort des lokalen KI-Prozesses nicht lesen.",
+            "LIVEOS_WORKER_MESSAGE_ERROR"
+          );
         });
 
         const loadPromise = Promise.resolve().then(() =>
@@ -232,13 +291,18 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
 
         try {
           const loadedEngine = await Promise.race([loadPromise, watchdog]);
-          activeWorker = worker;
+          assertNotDisposed();
+          if (activeWorker !== worker) {
+            throw new Error("Der lokale KI-Prozess wurde während des Starts beendet.");
+          }
           return loadedEngine;
         } catch (error) {
-          worker.terminate();
+          if (activeWorker === worker) activeWorker = null;
+          try { worker.terminate(); } catch { /* Der Worker kann bereits beendet sein. */ }
           throw error;
         } finally {
           loadFinished = true;
+          if (activeLoadCancel === cancelLoad) activeLoadCancel = null;
           clearTimeout(idleTimer);
           clearTimeout(hardTimer);
         }
@@ -286,6 +350,7 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
             lastLoadError = error;
             engine = null;
             console.warn("LiveOS Modellvariante konnte nicht geladen werden:", candidateId, contextSize, error);
+            if (disposed || error?.code === "LIVEOS_ENGINE_DISPOSED") throw error;
             if (error?.code === "LIVEOS_MODEL_LOAD_STALLED" || error?.code === "LIVEOS_MODEL_LOAD_TIMEOUT") {
               unrecoverableLoadError = error;
               throw error;
@@ -405,7 +470,9 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
   }
 
   async function ask(prompt, history = [], options = {}) {
+    assertNotDisposed();
     const sources = await retrieveSources(prompt);
+    assertNotDisposed();
     const messages = buildMessages(prompt, history, options, sources);
     let activeEngine;
 
@@ -430,6 +497,10 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
       return { text: text.trim(), model: activeModel, mode: "local", sources };
     } catch (error) {
       console.warn("LiveOS lokale KI konnte nicht antworten:", error);
+      if (isEngineRuntimeFailure(error)) {
+        resetEngine();
+        console.info("LiveOS hat den fehlerhaften lokalen KI-Prozess beendet. Ein neuer Start erfolgt beim nächsten Sendeversuch.");
+      }
       const detail = errorMessage(error, "Unbekannter Fehler beim lokalen Modell.");
       setStatus(onStatus, "unavailable", "Lokale KI nicht verfügbar", "Es wird ausschließlich die lokale KI verwendet. " + detail);
       throw new Error("Die lokale KI konnte auf diesem Gerät nicht antworten. Es wird kein externes KI-Modell als Ersatz verwendet. " + detail);
@@ -437,16 +508,26 @@ export function createLiveOSAI({ supabaseClient, onStatus, onFirstDownload, mode
   }
 
   async function getDeviceModel() {
+    assertNotDisposed();
     if (activeModel) return activeModel;
     if (selectedModel) return selectedModel;
     if (unrecoverableLoadError) throw unrecoverableLoadError;
     const adapter = await getAdapter();
+    assertNotDisposed();
     selectedModel = compatibleModelId(chooseModel(adapter, modelOverride, activePlanTier), adapter);
     return selectedModel;
   }
 
+  function dispose() {
+    resetEngine({
+      permanent: true,
+      reason: "LiveOS wurde verlassen. Der lokale KI-Prozess wird beendet."
+    });
+  }
+
   return {
     ask,
+    dispose,
     getModel: () => activeModel,
     getDeviceModel,
     getMode: () => engine ? "local" : "idle"
