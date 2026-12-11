@@ -1806,6 +1806,65 @@
       to { opacity:1; transform:translateY(0); }
     }
 
+  
+    .model-setup-overlay {
+      position:fixed; inset:0; z-index:9999; display:grid; place-items:center;
+      padding:22px; background:rgba(17,29,48,.48); overflow-y:auto;
+    }
+    .model-setup-overlay[hidden] { display:none!important; }
+    .model-setup-card {
+      width:min(540px,100%); max-height:calc(100dvh - 44px); overflow-y:auto;
+      background:#fff; border:1px solid #e8edf4; border-radius:25px;
+      box-shadow:0 24px 80px rgba(8,24,48,.22); padding:28px;
+      color:#18263c;
+    }
+    .model-setup-heading { display:flex; align-items:flex-start; gap:15px; }
+    .model-setup-mark {
+      flex:0 0 48px; width:48px; height:48px; display:grid; place-items:center;
+      border-radius:15px; background:#edf5ff; color:#2469bd;
+    }
+    .model-setup-mark svg { width:25px; height:25px; }
+    .model-setup-eyebrow { color:#5682b8; font-size:10px; font-weight:800; letter-spacing:.13em; }
+    .model-setup-title { margin:5px 0 7px; font-size:21px; line-height:1.22; letter-spacing:-.035em; }
+    .model-setup-intro { margin:0; color:#68778b; font-size:13px; line-height:1.55; }
+    .model-setup-features { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:21px 0; }
+    .model-setup-feature {
+      display:flex; align-items:flex-start; gap:9px; padding:12px;
+      background:#f6f8fb; border:1px solid #edf1f6; border-radius:13px;
+      color:#394b63; font-size:11px; line-height:1.45; font-weight:650;
+    }
+    .model-setup-feature svg { flex:0 0 17px; width:17px; height:17px; color:#3878c7; margin-top:1px; }
+    .model-setup-tip {
+      display:flex; flex-direction:column; gap:4px; padding:13px 15px;
+      background:#f0f6ff; border:1px solid #dfeaf8; border-radius:14px;
+    }
+    .model-setup-tip strong { color:#244d7c; font-size:12px; }
+    .model-setup-tip span { color:#647991; font-size:11px; line-height:1.5; }
+    .model-setup-progress-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 8px; }
+    .model-setup-progress-head span { color:#4e5e73; font-size:12px; font-weight:700; }
+    .model-setup-progress-head strong { color:#286fbd; font-size:12px; font-variant-numeric:tabular-nums; }
+    .model-setup-progress { height:9px; overflow:hidden; background:#e9eef5; border-radius:999px; }
+    .model-setup-progress-fill { height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#397bd0,#59a5e9); transition:width .25s ease; }
+    .model-setup-progress-fill.is-indeterminate { width:34%; animation:model-setup-indeterminate 1.25s ease-in-out infinite alternate; }
+    @keyframes model-setup-indeterminate { from { transform:translateX(0); } to { transform:translateX(190%); } }
+    .model-setup-detail { min-height:32px; margin:8px 0 0; color:#7a8798; font-size:10px; line-height:1.45; }
+    .model-setup-actions { display:flex; gap:10px; margin-top:15px; }
+    .model-setup-actions button {
+      min-height:45px; border:0; border-radius:13px; padding:0 17px;
+      font:700 12px inherit; cursor:pointer;
+    }
+    .model-setup-cancel { flex:0 0 auto; color:#64748b; background:#f1f4f8; }
+    .model-setup-start { flex:1; color:#fff; background:#246fbd; }
+    .model-setup-actions button:disabled { opacity:.58; cursor:default; }
+    .model-setup-footnote { margin:12px 0 0; color:#909bad; font-size:9px; line-height:1.5; text-align:center; }
+    @media (max-width:520px) {
+      .model-setup-overlay { padding:12px; align-items:end; }
+      .model-setup-card { max-height:calc(100dvh - 24px); padding:22px 18px; border-radius:22px; }
+      .model-setup-title { font-size:19px; }
+      .model-setup-features { gap:8px; margin:17px 0; }
+      .model-setup-feature { padding:10px; font-size:10px; }
+    }
+
   </style>
 </head>
 <body class="auth-booting">
@@ -1822,6 +1881,45 @@
       <div class="app-splash-name">LiveOS</div>
       <div class="app-splash-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
+  </div>
+
+
+  <div class="model-setup-overlay" id="modelSetupScreen" hidden>
+    <section class="model-setup-card" role="dialog" aria-modal="true" aria-labelledby="modelSetupTitle" aria-describedby="modelSetupIntro">
+      <div class="model-setup-heading">
+        <div class="model-setup-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 7v5c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V7L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-4.8"/></svg>
+        </div>
+        <div>
+          <div class="model-setup-eyebrow">LIVEOS FREE · ERSTEINRICHTUNG</div>
+          <h2 class="model-setup-title" id="modelSetupTitle">Deine lokale KI wird eingerichtet</h2>
+          <p class="model-setup-intro" id="modelSetupIntro">Beim ersten Start lädt LiveOS ein KI-Modell direkt auf dieses Gerät. Danach werden Antworten lokal im Browser berechnet.</p>
+        </div>
+      </div>
+      <div class="model-setup-features">
+        <div class="model-setup-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><span>Fragen beantworten und Wissen verständlich erklären</span></div>
+        <div class="model-setup-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></svg><span>Texte, Ideen und Programmiercode entwickeln</span></div>
+        <div class="model-setup-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lokale Antworten ohne externes KI-Ersatzmodell</span></div>
+        <div class="model-setup-feature"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5M8 10.8h5.6M10.8 8v5.6"/></svg><span>LiveOS-Suche über den eigenen Quellenindex</span></div>
+      </div>
+      <div class="model-setup-tip">
+        <strong>Bitte lass dein Gerät eingeschaltet.</strong>
+        <span>Halte LiveOS geöffnet, verbinde dich mit WLAN und wechsle während des ersten Downloads möglichst nicht aus Safari heraus. LiveOS versucht, den Bildschirm wach zu halten, sofern dein Browser das unterstützt.</span>
+      </div>
+      <div class="model-setup-progress-head">
+        <span id="modelSetupStatus">Vorbereitung</span>
+        <strong id="modelSetupPercent">Wartet</strong>
+      </div>
+      <div class="model-setup-progress" id="modelSetupProgress" role="progressbar" aria-label="Download der lokalen KI" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="model-setup-progress-fill" id="modelSetupProgressFill"></div>
+      </div>
+      <p class="model-setup-detail" id="modelSetupDetail">Das Free-Modell wird passend zur Leistung deines Geräts ausgewählt. Der genaue Fortschritt erscheint, sobald der Download startet.</p>
+      <div class="model-setup-actions">
+        <button class="model-setup-cancel" id="modelSetupCancel" type="button">Später</button>
+        <button class="model-setup-start" id="modelSetupStart" type="button">Kostenloses Modell herunterladen</button>
+      </div>
+      <p class="model-setup-footnote">Die Modellgröße richtet sich nach deinem Gerät. Die lokale Free-KI benötigt keine kostenpflichtige externe KI-API.</p>
+    </section>
   </div>
 
   <div class="auth-gate" id="authGate" aria-label="Bei LiveOS anmelden">
@@ -2173,11 +2271,121 @@
       let localAIClient = null;
       let localAIClientPromise = null;
       let aiEngineState = { mode:'idle', label:'Lokale KI', detail:'' };
+      let modelSetupActive = false;
+      let modelSetupWakeLock = null;
+      const modelSetupScreen = $('#modelSetupScreen');
+      const modelSetupStart = $('#modelSetupStart');
+      const modelSetupCancel = $('#modelSetupCancel');
+      const modelSetupStatus = $('#modelSetupStatus');
+      const modelSetupPercent = $('#modelSetupPercent');
+      const modelSetupProgress = $('#modelSetupProgress');
+      const modelSetupProgressFill = $('#modelSetupProgressFill');
+      const modelSetupDetail = $('#modelSetupDetail');
+
+      async function requestModelSetupWakeLock() {
+        if (!navigator.wakeLock?.request || document.visibilityState !== 'visible') return;
+        try {
+          modelSetupWakeLock = await navigator.wakeLock.request('screen');
+          modelSetupWakeLock.addEventListener('release', () => { modelSetupWakeLock = null; }, { once:true });
+        } catch (error) {
+          console.info('LiveOS konnte den Bildschirm nicht wach halten:', error?.message || error);
+        }
+      }
+      function releaseModelSetupWakeLock() {
+        modelSetupActive = false;
+        const lock = modelSetupWakeLock;
+        modelSetupWakeLock = null;
+        try { void lock?.release?.(); } catch { /* Wake Lock ist optional. */ }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (modelSetupActive && document.visibilityState === 'visible' && !modelSetupWakeLock) {
+          void requestModelSetupWakeLock();
+        }
+      });
+
+      function closeModelSetup() {
+        if (modelSetupScreen) modelSetupScreen.hidden = true;
+        releaseModelSetupWakeLock();
+      }
+      function updateModelSetupProgress(state = {}) {
+        if (!modelSetupScreen || modelSetupScreen.hidden) return;
+        const label = String(state.label || 'KI wird vorbereitet …');
+        const detail = String(state.detail || 'LiveOS richtet das lokale Modell ein.');
+        if (modelSetupStatus) modelSetupStatus.textContent = label;
+        if (modelSetupDetail) modelSetupDetail.textContent = detail;
+        const match = (label + ' ' + detail).match(/(?:·\\s*)?(\\d{1,3})\\s*%/);
+        if (match) {
+          const percent = Math.max(0, Math.min(100, Number(match[1])));
+          if (modelSetupPercent) modelSetupPercent.textContent = percent + '%';
+          if (modelSetupProgress) modelSetupProgress.setAttribute('aria-valuenow', String(percent));
+          if (modelSetupProgressFill) {
+            modelSetupProgressFill.classList.remove('is-indeterminate');
+            modelSetupProgressFill.style.width = percent + '%';
+          }
+        } else {
+          if (modelSetupPercent) modelSetupPercent.textContent = modelSetupActive ? 'Lädt …' : 'Bereit';
+          if (modelSetupProgress) modelSetupProgress.setAttribute('aria-valuenow', '0');
+          if (modelSetupProgressFill) {
+            modelSetupProgressFill.style.width = '';
+            modelSetupProgressFill.classList.add('is-indeterminate');
+          }
+        }
+      }
+      function showLocalModelSetup({ consentGranted = false } = {}) {
+        if (!modelSetupScreen || !modelSetupStart || !modelSetupCancel) {
+          return Promise.resolve(consentGranted || window.confirm('Das lokale Free-Modell jetzt herunterladen?'));
+        }
+        modelSetupScreen.hidden = false;
+        modelSetupActive = false;
+        if (modelSetupStatus) modelSetupStatus.textContent = 'Vorbereitung';
+        if (modelSetupPercent) modelSetupPercent.textContent = 'Wartet';
+        if (modelSetupProgress) modelSetupProgress.setAttribute('aria-valuenow', '0');
+        if (modelSetupProgressFill) {
+          modelSetupProgressFill.style.width = '0';
+          modelSetupProgressFill.classList.remove('is-indeterminate');
+        }
+        if (modelSetupDetail) {
+          modelSetupDetail.textContent = consentGranted
+            ? 'Die Einrichtung wurde noch nicht abgeschlossen. LiveOS versucht es erneut und verwendet das bereits gewählte Free-Modell.'
+            : 'Das Free-Modell wird passend zur Leistung deines Geräts ausgewählt. Der genaue Fortschritt erscheint, sobald der Download startet.';
+        }
+        modelSetupStart.textContent = consentGranted ? 'Erneut versuchen' : 'Kostenloses Modell herunterladen';
+        modelSetupStart.disabled = false;
+        modelSetupCancel.disabled = false;
+
+        return new Promise(resolve => {
+          let settled = false;
+          const finish = value => {
+            if (settled) return;
+            settled = true;
+            modelSetupStart.onclick = null;
+            modelSetupCancel.onclick = null;
+            resolve(value);
+          };
+          modelSetupStart.onclick = () => {
+            modelSetupActive = true;
+            modelSetupStart.disabled = true;
+            modelSetupCancel.disabled = true;
+            modelSetupStart.textContent = 'Download wird gestartet …';
+            if (modelSetupStatus) modelSetupStatus.textContent = 'KI wird vorbereitet …';
+            if (modelSetupDetail) modelSetupDetail.textContent = 'Bitte lass LiveOS geöffnet. Der Download und die Einrichtung können beim ersten Start etwas dauern.';
+            void requestModelSetupWakeLock();
+            finish(true);
+          };
+          modelSetupCancel.onclick = () => {
+            finish(false);
+            closeModelSetup();
+          };
+        });
+      }
+
       function setAIEngineStatus(state = {}) {
         const mode = String(state.mode || 'idle');
         const label = String(state.label || 'Lokale KI');
         const detail = String(state.detail || label);
         aiEngineState = { mode, label, detail };
+        if (mode === 'loading') updateModelSetupProgress({ mode, label, detail });
+        if (mode === 'local' || mode === 'unavailable') closeModelSetup();
         const statusPill = $('#aiEngineStatus');
         if (statusPill) {
           statusPill.dataset.mode = mode;
@@ -2240,6 +2448,7 @@
               localAIClient = createLiveOSAI({
                 supabaseClient: supabase,
                 onStatus: setAIEngineStatus,
+                onFirstDownload: showLocalModelSetup,
                 modelOverride: 'auto',
                 planTier
               });
