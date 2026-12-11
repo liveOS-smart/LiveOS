@@ -51,7 +51,7 @@ LiveOS verwendet ein kostenloses, codebasiertes Freischaltungssystem. Es gibt ke
 - Öffentliche Transparenzseite: https://liveosai.github.io/LiveOS/rechtliches.html
 - Die Seite dokumentiert die tatsächlichen Datenflüsse: Supabase für Authentifizierung, private Chats, Einstellungen und Search; lokale WebGPU-Inferenz ohne externen KI-Fallback.
 - Achtung Modelllizenz: Qwen2.5-3B-Instruct wird aktuell als MLC-Quantisierung verwendet; die Basismodell-Lizenz ist Qwen Research und erlaubt nur nicht-kommerzielle Nutzung. Kommerzielle Nutzung erfordert eine gesonderte Alibaba-Cloud-Lizenz. Vor geschäftlichem Einsatz die Modellwahl und Lizenz rechtlich prüfen.
-- LiveOS verwendet keine Werbe- oder Analyse-Tracker. Erforderliche Browser-Speicher (localStorage, sessionStorage und Cache API) werden in der öffentlichen Speicherinformation beschrieben.
+- LiveOS bindet keine eigenen Werbe- oder Analyse-Tracker ein. Die zusätzliche lokale Chat-Kopie ist standardmäßig aus und wird erst nach aktivem Einschalten in den Einstellungen gespeichert; Konto- und Cloud-Chats bleiben davon unabhängig. Die übrigen Browser-Speicher (Auth-Sitzung, Einstellungen, PWA-/Modellcache) werden in der öffentlichen Speicherinformation beschrieben.
 - Betreibername, ladungsfähige Anschrift und Datenschutzkontakt müssen vor dem geschäftsmäßigen Regelbetrieb ergänzt und rechtlich geprüft werden.
 - Drittanbieter-Hinweise und Lizenzquellen: [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
 - Individuelle Stacktraces, Prompts, Tokens und private Serverprotokolle werden nicht öffentlich geteilt; die Transparenzseite erklärt häufige Fehlermeldungen allgemein.
