@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fa">
+<meta name="description" content="Rechtliches, Datenschutz, Browser-Speicher, Nutzungsregeln, Lizenzen und Fehlerhilfe für LiveOS.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://liveosai.github.io/LiveOS/rechtliches.html">
+<link rel="icon" type="image/svg+xml" href="./assets/liveos-icon.svg">
+<link rel="stylesheet" href="./assets/legal.css">
+<title>Rechtliches & Transparenz – LiveOS</title>
+</head>
+<body>
+<div class="legal-wrap">
+<header class="legal-header">
+<a class="legal-brand" href="./" aria-label="LiveOS Startseite"><img src="./assets/liveos-icon.svg" alt="">LiveOS</a>
+<a class="back-link" href="./">Zurück zu LiveOS</a>
+</header>
+
+<section class="hero">
+<div class="eyebrow">LiveOS · Rechtliches & Transparenz</div>
+<h1>Offen erklärt.<br>Nachvollziehbar geregelt.</h1>
+<p>Hier findest du Informationen zum Anbieter, zur Verarbeitung deiner Daten, zum Browser-Speicher, zu den eingesetzten Komponenten, den Nutzungsregeln und zu häufigen Fehlermeldungen.</p>
+<div class="notice warning"><strong>Wichtiger Stand-Hinweis · 11. Dezember 2026</strong><br>Die technischen Abläufe wurden anhand der veröffentlichten LiveOS-Version dokumentiert. Die Angaben zum rechtlich verantwortlichen Betreiber und seiner ladungsfähigen Anschrift sind noch nicht hinterlegt. Diese Seite ist deshalb eine öffentliche Transparenzfassung, aber noch kein vollständiges, abschließend geprüftes Impressum oder Ersatz für eine juristische Prüfung.</div>
+</section>
+
+<nav class="legal-nav" aria-label="Rechtliche Themen">
+<a href="#impressum">Impressum</a><a href="#datenschutz">Datenschutz</a><a href="#speicher">Cookies & Speicher</a><a href="#nutzung">Nutzung</a><a href="#urheberrecht">Urheberrecht & Marke</a><a href="#lizenzen">Lizenzen</a><a href="#fehler">Fehlerhilfe</a>
+</nav>
+
+<section class="legal-section" id="impressum">
+<h2>1. Anbieterkennzeichnung / Impressum</h2>
+<p>Angaben nach § 5 Digitale-Dienste-Gesetz (DDG), soweit die Vorschrift auf das konkrete Angebot anwendbar ist:</p>
+<div class="pending"><strong>Vor einer geschäftsmäßigen bzw. kommerziellen Bereitstellung ergänzen:</strong><br>
+[Vollständiger Vor- und Nachname des Diensteanbieters oder vollständige Firma]<br>
+[Ladungsfähige Straße und Hausnummer]<br>
+[Postleitzahl und Ort]<br>
+[Staat]<br>
+[E-Mail-Adresse für unmittelbare Kontaktaufnahme]</div>
+<p>Eine bloße Projektbezeichnung, ein GitHub-Benutzername oder eine Postfachadresse ersetzt die erforderlichen Anbieterangaben nicht. Bei einer juristischen Person sind zusätzlich Rechtsform und vertretungsberechtigte Person anzugeben. Weitere Angaben, etwa zu einer Aufsichtsbehörde, sind nur aufzunehmen, soweit sie für den Anbieter einschlägig sind.</p>
+<p class="small">Rechtsgrundlage: <a href="https://www.gesetze-im-internet.de/ddg/__5.html" target="_blank" rel="noopener noreferrer">§ 5 DDG</a>. Die konkrete Pflicht und die vollständigen Angaben müssen anhand der tatsächlichen Betreiber- und Geschäftsstruktur geprüft werden.</p>
+</section>
+
+<section class="legal-section" id="datenschutz">
+<h2>2. Datenschutzhinweise</h2>
+<h3>2.1 Verantwortlicher</h3>
+<div class="pending">Verantwortlicher im Sinne der DSGVO:<br>[Vollständiger Name oder Firma und ladungsfähige Anschrift ergänzen]<br>[Datenschutz-/Kontakt-E-Mail ergänzen]</div>
+<p>Die verantwortliche Stelle entscheidet über Zwecke und Mittel der Verarbeitung. Sie muss vor dem Regelbetrieb eindeutig benannt werden. Ein Datenschutzbeauftragter wird nur benannt, sofern einer bestellt werden muss oder freiwillig bestellt wurde.</p>
+
+<h3>2.2 Welche Daten LiveOS verarbeitet</h3>
+<ul>
+<li><strong>Konto und Anmeldung:</strong> E-Mail-Adresse, Konto-ID, Anmeldestatus und gegebenenfalls ein freiwillig hinterlegter Anzeigename. Die Authentifizierung wird über Supabase Auth abgewickelt; LiveOS speichert Passwörter nicht in der eigenen Chat-Tabelle.</li>
+<li><strong>Unterhaltungen:</strong> Chat-Titel, Nachrichten, Rollen, Zeitangaben, Quellenangaben und technische Gesprächsmetadaten. Der Cloud-Verlauf liegt in der privaten Tabelle <code>liveos_ai_conversations</code>; Row-Level-Security (RLS) ist aktiviert.</li>
+<li><strong>Einstellungen:</strong> Anzeigename, Antwortstil, Denkstufe, kompakte Darstellung und Einstellung für einen lokalen Verlaufscache.</li>
+<li><strong>Zugangscodes:</strong> Freischaltstufe sowie Einlöse-/Widerrufsstatus. Zugangscodes werden serverseitig gehasht gespeichert. LiveOS bietet derzeit keine Zahlungsabwicklung.</li>
+<li><strong>Technische Daten:</strong> IP-Adresse, Browser-/Geräteinformationen, Zeitpunkte und angeforderte Ressourcen können bei Hosting-, CDN-, Authentifizierungs- und Backend-Diensten in deren technischen Sicherheits- und Zugriffsprotokollen anfallen.</li>
+</ul>
+
+<h3>2.3 Lokale KI und Cloud-Verarbeitung</h3>
+<p>Normale KI-Antworten werden nach dem Laden der WebLLM-Bibliothek und der gewählten Modell-Dateien direkt auf dem Endgerät mit WebGPU berechnet. Der eingegebene Prompt wird für diese lokale Inferenz nicht an einen externen KI-Anbieter gesendet. LiveOS verwendet keinen externen KI-Fallback.</p>
+<p>Für den erstmaligen Start werden die WebLLM-Laufzeit und Modell-Artefakte über externe Auslieferungsdienste geladen. Dabei können diese Dienste die IP-Adresse, Browserinformationen und die angeforderten Datei-URLs verarbeiten. Das sind Datei-/Bibliotheksabrufe, nicht die Übertragung des Chat-Prompts an ein KI-Modell.</p>
+<p>Wenn LiveOS eine Web-Recherche ausführt, wird die dafür verwendete Suchanfrage an die eigene LiveOS-Suchfunktion im Supabase-Projekt übermittelt, um den eigenen Quellenindex abzufragen. Der Suchtext wird dabei an das LiveOS-Backend übertragen, nicht an einen externen KI-Chatdienst.</p>
+<p>Chatnachrichten und Kontoeinstellungen werden zur Synchronisierung an das eigene Supabase-Backend übertragen. Die lokale KI-Ausführung und die Cloud-Synchronisierung sind daher zwei getrennte Vorgänge.</p>
+
+<h3>2.4 Eingesetzte Dienstleister / Empfänger</h3>
+<table class="data-list">
+<thead><tr><th>Dienst</th><th>Aufgabe und Datenfluss</th></tr></thead>
+<tbody>
+<tr><td><strong>GitHub Pages / GitHub</strong></td><td>Statisches Hosting und Bereitstellung der LiveOS-Webseite. GitHub dokumentiert, dass Besucher-IP-Adressen bei GitHub-Pages-Aufrufen aus Sicherheitsgründen protokolliert werden können.</td></tr>
+<tr><td><strong>Supabase</strong></td><td>Konten, Authentifizierung, Chatdaten, Einstellungen, Suchindex, Edge Functions und Realtime-Synchronisierung. Das LiveOS-Projekt ist in der Region eu-central-1 (Frankfurt) angelegt.</td></tr>
+<tr><td><strong>jsDelivr</strong></td><td>Auslieferung der Supabase-JavaScript-Bibliothek an den Browser. Beim Abruf fallen beim CDN technische Zugriffsdaten an.</td></tr>
+<tr><td><strong>esm.run / WebLLM</strong></td><td>Auslieferung der lokalen WebLLM-Laufzeit, wenn die lokale KI gestartet wird.</td></tr>
+<tr><td><strong>Hugging Face und GitHub Raw / MLC</strong></td><td>Auslieferung von Modellgewichten bzw. Modellbibliotheken, die WebLLM für die lokale Ausführung benötigt. Diese Anfragen enthalten Dateiabrufe und technische Verbindungsdaten.</td></tr>
+</tbody>
+</table>
+<p class="small">Die jeweiligen Anbieter handeln nach ihren eigenen Datenschutz- und Vertragsbedingungen. Der Betreiber muss die erforderlichen Auftragsverarbeitungsverträge, Unterauftragnehmer und etwaige Drittlandübermittlungen prüfen und dokumentieren. Eine vollständige Prüfung dieser Vertragsunterlagen ist durch diese technische Dokumentation nicht ersetzt.</p>
+
+<h3>2.5 Zwecke und Rechtsgrundlagen</h3>
+<ul>
+<li>Bereitstellung des Kontos, Authentifizierung, Chat-Synchronisierung und gewünschte Einstellungen: Art. 6 Abs. 1 lit. b DSGVO, soweit zur Bereitstellung des angeforderten Dienstes erforderlich.</li>
+<li>Sicherheits-, Stabilitäts- und Fehlerprotokolle: Art. 6 Abs. 1 lit. f DSGVO, soweit ein berechtigtes Interesse und die Interessenabwägung im Einzelfall dies tragen.</li>
+<li>Freiwilliger Abruf des lokalen KI-Modells: Bereitstellung der ausdrücklich angeforderten lokalen KI-Funktion; vor dem ersten Modelldownload zeigt LiveOS einen eigenen Bestätigungsschritt.</li>
+<li>Gesetzliche Aufbewahrungspflichten: Art. 6 Abs. 1 lit. c DSGVO, soweit einschlägig.</li>
+</ul>
+
+<h3>2.6 Speicherdauer und Löschung</h3>
+<p>Cloud-Unterhaltungen bleiben im Konto gespeichert, bis sie gelöscht werden oder das Konto bzw. die Daten auf wirksame Anfrage entfernt werden. Einzelne Unterhaltungen können in LiveOS gelöscht werden. Die Einstellung „Verlauf speichern“ steuert den zusätzlichen lokalen Browsercache; sie löscht nicht automatisch den Cloud-Verlauf. Browser-Caches und lokal gespeicherte Modell-Dateien können unabhängig davon im Browser verbleiben, bis sie ersetzt, entfernt oder durch die Browser-Speicherverwaltung gelöscht werden.</p>
+<p>Technische Sicherheitsprotokolle und Backups der beteiligten Plattformanbieter folgen deren jeweiligen Aufbewahrungsfristen. Die genaue Frist ist vom Betreiber anhand der tatsächlich vereinbarten Anbieterbedingungen zu ergänzen.</p>
+
+<h3>2.7 Rechte betroffener Personen</h3>
+<p>Nach Maßgabe der gesetzlichen Voraussetzungen bestehen Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie Widerspruch gegen bestimmte Verarbeitungen. Erteilte Einwilligungen können mit Wirkung für die Zukunft widerrufen werden. Außerdem besteht ein Beschwerderecht bei einer zuständigen Datenschutzaufsichtsbehörde.</p>
+<p>Für Anfragen ist die oben genannte verantwortliche Stelle zu kontaktieren. Die Kontaktangaben müssen vor dem Regelbetrieb ergänzt werden.</p>
+</section>
+
+<section class="legal-section" id="speicher">
+<h2>3. Cookies, lokale Speicherung und PWA</h2>
+<p><strong>LiveOS bindet derzeit keine Werbe-, Marketing- oder Analyse-Tracker ein.</strong> Es gibt deshalb aktuell keine optionalen Tracking-Cookie-Kategorien, für die ein Werbe-/Analyse-Einwilligungsbanner eine echte Wahl anbieten müsste. LiveOS setzt seine wesentlichen Funktionen stattdessen mit notwendigem Browser-Speicher um.</p>
+<table class="data-list">
+<thead><tr><th>Speicher</th><th>Wofür LiveOS ihn verwendet</th></tr></thead>
+<tbody>
+<tr><td><strong>localStorage</strong></td><td>Kontositzung des Auth-SDK, lokale Einstellungen, optionaler benutzerspezifischer Chatcache sowie die Bestätigung des ersten lokalen Modelldownloads.</td></tr>
+<tr><td><strong>sessionStorage</strong></td><td>Kurzlebige Information zum Zeitfenster für das erneute Anfordern einer Bestätigungs-E-Mail.</td></tr>
+<tr><td><strong>Cache API / Browser-Cache</strong></td><td>App-Shell und Ressourcen des installierbaren Webangebots sowie heruntergeladene lokale Modell-Dateien, damit die KI nicht bei jeder Nachricht erneut heruntergeladen werden muss.</td></tr>
+<tr><td><strong>Service Worker</strong></td><td>Zwischenspeicherung der Web-App-Dateien und Aktualisierung der App-Version.</td></tr>
+</tbody>
+</table>
+<p>Diese Speicherungen dienen der Anmeldung, der vom Nutzer gewünschten Chat-/Einstellungsfunktion, der Installation als Web-App und der lokalen KI-Ausführung. Ob eine konkrete Speicherung im Einzelfall unter die Ausnahme für unbedingt erforderliche Endeinrichtungszugriffe fällt, richtet sich nach ihrem tatsächlichen Zweck und der Konfiguration.</p>
+<p>Die lokalen Chats können über die Verlauf-/Speichereinstellungen und die Browser-Speicherverwaltung beeinflusst werden. Das Löschen von Website-Daten kann auch die Anmeldung, den lokalen Chatcache und heruntergeladene KI-Modelle entfernen. Der Cloud-Verlauf muss davon getrennt in LiveOS gelöscht werden.</p>
+<p class="small">Rechtsgrundlage für den Zugriff auf Endeinrichtungen: <a href="https://www.gesetze-im-internet.de/ttdsg/__25.html" target="_blank" rel="noopener noreferrer">§ 25 TDDDG</a>. Falls künftig optionale Analyse-, Marketing- oder Komfort-Tracker hinzukommen, müssen sie vor dem Einsatz separat beschrieben und – soweit erforderlich – erst nach wirksamer Einwilligung aktiviert werden.</p>
+</section>
+
+<section class="legal-section" id="nutzung">
+<h2>4. Hinweise zur Nutzung von LiveOS</h2>
+<ul>
+<li>LiveOS ist ein KI-Assistent. KI-Ausgaben können falsch, unvollständig, veraltet oder missverständlich sein. Prüfe wichtige Informationen eigenständig.</li>
+<li>Lokale KI-Funktionen setzen einen kompatiblen Browser, WebGPU und ausreichende Geräteleistung voraus. Ein externer KI-Ersatz wird nicht verwendet.</li>
+<li>Für Anmeldung, Chat-Synchronisierung und LiveOS Search ist eine Internetverbindung erforderlich. Die eigentliche Modell-Inferenz läuft nach dem Download lokal auf dem Endgerät.</li>
+<li>LiveOS ist derzeit kostenlos und verwendet Freischaltcodes für Pro-/Ultra-Stufen. Es gibt im aktuellen Stand keine integrierte Zahlungsabwicklung und keine automatische Abbuchung.</li>
+<li>Gib keine Passwörter, geheimen Schlüssel oder Daten ein, die du nicht in deinem LiveOS-Konto speichern möchtest. Chatnachrichten werden zur Synchronisierung in deinem Konto gespeichert.</li>
+<li>Du bist für die Rechte an Texten und Dateien verantwortlich, die du einfügst oder hochlädst. Nutze LiveOS nicht, um Rechte Dritter zu verletzen oder Sicherheitsmaßnahmen zu umgehen.</li>
+</ul>
+<p>LiveOS wird weiterentwickelt. Funktionen, unterstützte Geräte und Modellgrößen können sich ändern. Eine jederzeitige Verfügbarkeit oder fehlerfreie KI-Antwort wird nicht zugesichert. Zwingende gesetzliche Verbraucherrechte bleiben unberührt.</p>
+</section>
+
+<section class="legal-section" id="urheberrecht">
+<h2>5. Urheberrecht, Logo und Markenhinweis</h2>
+<p><strong>Projektmaterialien:</strong> Eigenständige, entsprechend geschützte Programmteile, Texte, Benutzeroberflächen und Grafiken des LiveOS-Projekts sind – soweit die erforderlichen Rechte beim Projekt bzw. seinen Rechteinhabern liegen – urheberrechtlich geschützt. <strong>© 2026 LiveOS-Projekt · Rechte an eigenen Projektbeiträgen vorbehalten.</strong></p>
+<p>Die Copyright-Zeile ist ein Hinweis, keine nachträgliche Übertragung oder Erzeugung von Rechten. In Deutschland entsteht Urheberrecht an einer hinreichend individuellen persönlichen geistigen Schöpfung grundsätzlich mit ihrer Schaffung; Urheber ist eine natürliche Person. Bei gemeinsam, extern oder mit generativen Werkzeugen erstellten Bestandteilen müssen Urheberschaft, Nutzungsrechte und etwaige Fremdanteile separat geprüft und dokumentiert werden.</p>
+<p>Für das LiveOS-Gehirn-Logo muss daher nachvollziehbar sein, wer die konkrete Grafik erstellt hat und ob alle erforderlichen Nutzungsrechte beim Projekt liegen. Diese Seite behauptet nicht, dass sämtliche Bestandteile automatisch ausschließlich dem Betreiber gehören.</p>
+<p><strong>Marken:</strong> Die Bezeichnung „LiveOS“ wird als Projektname verwendet. Mit dieser Nutzung wird nicht behauptet, dass die Wortmarke LiveOS zugunsten dieses Projekts eingetragen ist oder dass eine ausschließliche Markenposition besteht. Vor einer kommerziellen Ausweitung sollte eine professionelle Ähnlichkeits- und Kollisionsrecherche für die relevanten Länder und Waren-/Dienstleistungsklassen erfolgen.</p>
+<p class="small">Hintergrund: <a href="https://www.dpma.de/schuetzen/urheberrecht" target="_blank" rel="noopener noreferrer">DPMA – Urheberrecht</a> und <a href="https://www.dpma.de/recherchieren/schutzrechte-recherchieren/marken-recherchieren" target="_blank" rel="noopener noreferrer">DPMA – Markenrecherche</a>.</p>
+</section>
+
+<section class="legal-section" id="lizenzen">
+<h2>6. Drittanbieter und Open-Source-Lizenzen</h2>
+<p>LiveOS besteht nicht ausschließlich aus selbst entwickelten Bestandteilen. Die folgenden Komponenten und Modellfamilien behalten ihre eigenen Namen, Schutzrechte und Lizenzbedingungen:</p>
+<ul>
+<li><strong>WebLLM</strong> – In-Browser-Inferenzlaufzeit, Version 0.2.89, Apache License 2.0. <a href="https://github.com/mlc-ai/web-llm/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Lizenztext und Drittanbieterhinweise</a>.</li>
+<li><strong>Qwen2.5-Instruct</strong> – lokal geladene Modellgewichte in den jeweiligen MLC-Varianten. Die Qwen2.5-0.5B-Instruct-Modellkarte nennt Apache 2.0; die Lizenz des konkret geladenen Modell-Repositories ist vor jeder Verteilung erneut zu prüfen. <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct" target="_blank" rel="noopener noreferrer">Modellkarte und Lizenz</a>.</li>
+<li><strong>Supabase JavaScript Client</strong> – Version 2.119.2, MIT License. <a href="https://github.com/supabase/supabase-js/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">Lizenztext</a>.</li>
+<li><strong>Supabase-Dienste, GitHub Pages, jsDelivr, esm.run und Hugging Face</strong> – externe Plattformen und Auslieferungsdienste, die nicht Eigentum des LiveOS-Projekts sind und deren eigene Bedingungen gelten.</li>
+</ul>
+<p>Open-Source-Lizenzen gelten nur für die jeweils erfassten Drittanbieterkomponenten. Sie übertragen keine Rechte an LiveOS-Marke, Logo oder eigenständigem Projektcode. Umgekehrt kann LiveOS keine Rechte an Drittanbieter-Modellen oder Bibliotheken beanspruchen.</p>
+</section>
+
+<section class="legal-section" id="fehler">
+<h2>7. Öffentliche Fehlerhilfe und Transparenz</h2>
+<p>Hier werden allgemeine, für alle Nutzer hilfreiche Fehlerbilder erklärt. Individuelle Chat-Inhalte, E-Mail-Adressen, Zugriffstoken, interne Schlüssel, Stacktraces und private Serverprotokolle werden nicht öffentlich veröffentlicht. Solche Details dürfen nur zur Fehlerbehebung im erforderlichen Umfang verarbeitet werden.</p>
+<h3>„Kein kompatibler WebGPU-Grafikprozessor“</h3>
+<p>Der Browser stellt LiveOS keinen verwendbaren Grafikadapter bereit. Die lokale KI kann dann nicht starten. Ein aktueller Browser und ein unterstütztes Gerät sind erforderlich. LiveOS versucht keinen externen KI-Anbieter als Ersatz.</p>
+<h3>„Lokale KI konnte nicht antworten“</h3>
+<p>Das lokale Modell, der Web-Worker oder die Grafikausführung ist fehlgeschlagen. Prüfe freien Speicher, Browseraktualisierungen und die Gerätekompatibilität. Bereits synchronisierte Chats bleiben davon getrennt.</p>
+<h3>„Cloud-Verlauf konnte nicht geladen werden“ / „Nicht alle Chats konnten angezeigt werden“</h3>
+<p>Der Abruf der Cloud-Unterhaltungen oder die Darstellung der Verlaufsliste war nicht vollständig erfolgreich. Das bedeutet nicht automatisch, dass Daten gelöscht wurden. Ein lokaler Verlaufscache kann verfügbar sein, sofern das Speichern im Browser aktiviert war. Bei einem wiederkehrenden Fehler sollte die Meldung mit Datum und Uhrzeit an den Betreiber übermittelt werden.</p>
+<h3>„LiveOS konnte nicht starten“</h3>
+<p>Ein Fehler beim Laden einer Ressource, beim Startskript oder bei der Anmeldung hat den App-Start unterbrochen. Lade die Seite neu und notiere den angezeigten Fehlercode bzw. die allgemeine Fehlermeldung. Persönliche Diagnosedetails gehören nicht in öffentliche Foren.</p>
+</section>
+
+<footer class="legal-footer">
+<span>© 2026 LiveOS-Projekt · Eigene Projektbeiträge vorbehalten · Drittanbieterrechte bleiben unberührt.</span>
+<span><a href="./">LiveOS</a> · <a href="https://github.com/liveosai/LiveOS" target="_blank" rel="noopener noreferrer">Quellcode</a></span>
+</footer>
+</div>
+</body>
+</html>
