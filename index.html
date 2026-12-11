@@ -2258,8 +2258,8 @@
         <div class="setting-help">Zeigt Nachrichten etwas dichter an, ohne die Lesbarkeit zu verlieren.</div>
       </div>
       <div class="setting-group">
-        <div class="setting-row"><span>Lokale Chat-Kopie auf diesem Gerät speichern</span><input class="switch" id="saveHistoryToggle" type="checkbox" aria-label="Chatverlauf speichern"></div>
-        <div class="setting-help">Deine Chats bleiben in deinem LiveOS-Konto gespeichert. Diese Option steuert nur die zusätzliche Kopie im aktuellen Browser.</div>
+        <div class="setting-row"><span>Zusätzliche lokale Chat-Kopie erlauben</span><input class="switch" id="saveHistoryToggle" type="checkbox" aria-label="Chatverlauf speichern"></div>
+        <div class="setting-help">Standardmäßig aus. Wenn du sie einschaltest, speichert LiveOS zusätzlich eine Kopie deiner Chats im Browser dieses Geräts. Deine Cloud-Unterhaltungen bleiben davon unabhängig in deinem LiveOS-Konto gespeichert. <a href="./rechtliches.html#speicher" target="_blank" rel="noopener noreferrer">Mehr zu Cookies &amp; Browser-Speicher</a>.</div>
       </div>
       <div class="setting-group">
         <div class="setting-label">Dateianhänge</div>
@@ -2672,7 +2672,8 @@
           replyStyle: ['balanced','direct','detailed','creative'].includes(value.replyStyle) ? value.replyStyle : 'balanced',
           thinkingMode: value.thinkingMode === 'high' ? 'high' : 'auto',
           compact: value.compact === true,
-          saveHistory: value.saveHistory !== false
+          localHistoryConsent: value.localHistoryConsent === true,
+          saveHistory: value.localHistoryConsent === true && value.saveHistory === true
         };
       }
       function persistPreferences() { return writeStorage(SETTINGS_KEY, JSON.stringify(preferences)); }
@@ -2742,12 +2743,17 @@
         };
       }
       function cacheKey(userId) { return `${CACHE_PREFIX}${userId}`; }
-      function persistLocalCache() {
-        if (!currentUser || !preferences.saveHistory) {
-          if (localCacheKey) { try { localStorage.removeItem(localCacheKey); } catch {} }
+      function persistLocalCache({ preserveExisting = false } = {}) {
+        if (!currentUser) return false;
+        localCacheKey = cacheKey(currentUser.id);
+        if (!preferences.localHistoryConsent || !preferences.saveHistory) {
+          // A prior cache may contain messages that were never synchronized.
+          // Keep it temporarily if a cloud sync failed; a successful sync clears it.
+          if (!preserveExisting) {
+            try { localStorage.removeItem(localCacheKey); } catch {}
+          }
           return false;
         }
-        localCacheKey = cacheKey(currentUser.id);
         const saved = writeStorage(localCacheKey, JSON.stringify(chats.slice(0,100)));
         return saved;
       }
@@ -3734,17 +3740,22 @@
           return [chat.id, chat];
         }));
         const cachedChats = loadCachedChats(userId);
+        let cachedChatsSynced = true;
 
-        // A user-scoped local copy is safe to merge automatically. Keep the
-        // newest version and try to sync missing/newer local conversations.
+        // A user-scoped local copy is merged before a previous optional cache
+        // is removed. This protects messages that were not yet synchronized.
         for (const localChat of cachedChats) {
           const remoteChat = mergedChats.get(localChat.id);
           if (!remoteChat || localChat.updatedAt > remoteChat.updatedAt) {
             mergedChats.set(localChat.id, localChat);
             try {
               const sync = await supabase.from(CHAT_TABLE).upsert(rowFromChat(localChat), { onConflict:'id' });
-              if (sync.error) console.warn('LiveOS cached chat remains local:', sync.error.message);
+              if (sync.error) {
+                cachedChatsSynced = false;
+                console.warn('LiveOS cached chat remains local:', sync.error.message);
+              }
             } catch (syncError) {
+              cachedChatsSynced = false;
               console.warn('LiveOS cached chat sync failed:', syncError);
             }
           }
@@ -3783,7 +3794,7 @@
         if (currentUser?.id !== userId) return;
         chats = [...mergedChats.values()].sort((a,b) => b.updatedAt - a.updatedAt).slice(0,100);
         activeChatId = null;
-        persistLocalCache();
+        persistLocalCache({ preserveExisting: !cachedChatsSynced && !preferences.localHistoryConsent });
         renderAll();
       }
       function applyCloudPreferences(value, render = true) {
@@ -3793,7 +3804,8 @@
           replyStyle: ['balanced','direct','detailed','creative'].includes(value.replyStyle) ? value.replyStyle : preferences.replyStyle,
           thinkingMode: value.thinkingMode === 'high' ? 'high' : 'auto',
           compact: typeof value.compact === 'boolean' ? value.compact : preferences.compact,
-          saveHistory: typeof value.saveHistory === 'boolean' ? value.saveHistory : preferences.saveHistory
+          localHistoryConsent: value.localHistoryConsent === true,
+          saveHistory: value.localHistoryConsent === true && value.saveHistory === true
         };
         const changed = JSON.stringify(next) !== JSON.stringify(preferences);
         preferences = next;
@@ -4093,12 +4105,14 @@
       function closeSettings() { settingsOverlay.classList.remove('open'); }
       async function saveSettings() {
         const newName = $('#displayNameInput').value.trim().slice(0,50);
+        const allowLocalHistory = $('#saveHistoryToggle').checked;
         preferences = {
           displayName:newName,
           replyStyle:$('#replyStyle').value,
           thinkingMode:preferences.thinkingMode,
           compact:$('#compactToggle').checked,
-          saveHistory:$('#saveHistoryToggle').checked
+          localHistoryConsent:allowLocalHistory,
+          saveHistory:allowLocalHistory
         };
         persistPreferences();
         let cloudSaved = false;
@@ -4112,7 +4126,7 @@
           else cloudSaved = true;
         }
         if (currentUser) currentUser = { ...currentUser, user_metadata:{ ...(currentUser.user_metadata || {}), display_name:newName } };
-        if (preferences.saveHistory) persistLocalCache(); else if (localCacheKey) { try { localStorage.removeItem(localCacheKey); } catch {} }
+        persistLocalCache();
         showToast(cloudSaved ? 'Einstellungen gespeichert und synchronisiert.' : 'Einstellungen lokal gespeichert.', cloudSaved ? 'success' : '');
         renderAll(); closeSettings();
       }
