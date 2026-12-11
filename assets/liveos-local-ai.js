@@ -188,7 +188,8 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
           failLoad("Safari konnte die Antwort des lokalen KI-Prozesses nicht lesen. Lade LiveOS neu.", "LIVEOS_WORKER_MESSAGE_ERROR");
         });
 
-        const loadPromise = webllm.CreateWebWorkerMLCEngine(worker, modelId, {
+        const loadPromise = Promise.resolve().then(() =>
+          webllm.CreateWebWorkerMLCEngine(worker, modelId, {
           appConfig: { ...webllm.prebuiltAppConfig, cacheBackend: "cache" },
           initProgressCallback: report => {
             if (loadFinished) return;
@@ -201,7 +202,8 @@ export function createLiveOSAI({ supabaseClient, onStatus, modelOverride = "auto
             setStatus(onStatus, "loading", label, detail);
           },
           logLevel: "WARN"
-        }, { context_window_size: contextSize });
+        }, { context_window_size: contextSize })
+        );
 
         try {
           const loadedEngine = await Promise.race([loadPromise, watchdog]);
