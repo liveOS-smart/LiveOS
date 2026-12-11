@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "liveos-shell-v27";
+const CACHE_NAME = "liveos-shell-v28";
 const SHELL_FILES = [
   "./index.html",
   "./search.html",
