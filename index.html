@@ -3403,12 +3403,19 @@
         localAIClientPromise = null;
         showSplash();
         activationPromise = (async () => {
-          // Die Oberfläche zuerst öffnen. Cloud-Daten dürfen den App-Start nicht blockieren.
-          startAccountRealtime(userId);
-          renderAll();
-          if (currentUser?.id === userId) {
-            showApp();
+          // Die sichtbare App zuerst öffnen. Realtime und Cloud-Daten dürfen
+          // den Startbildschirm niemals festhalten.
+          if (currentUser?.id === userId) showApp();
+          try {
+            startAccountRealtime(userId);
+          } catch (error) {
+            console.warn('LiveOS realtime could not start:', error);
+          }
+          try {
             renderAll();
+          } catch (error) {
+            console.error('LiveOS initial UI rendering failed:', error);
+            showToast('LiveOS wurde geöffnet, aber ein Teil des Verlaufs konnte nicht angezeigt werden.');
           }
 
           const metaName = user.user_metadata?.display_name;
@@ -3679,7 +3686,14 @@
               setAuthMode('recovery');
               return;
             }
-            setTimeout(() => handleSession(session), 0);
+            setTimeout(() => {
+              handleSession(session).catch(error => {
+                console.error('LiveOS session activation failed:', error);
+                if (currentUser) showApp();
+                else showAuthGate();
+                showToast('LiveOS konnte den Kontostart nicht vollständig abschließen. Die App bleibt geöffnet; lade sie bei Bedarf neu.');
+              });
+            }, 0);
           });
           try {
             const result = await withTimeout(
