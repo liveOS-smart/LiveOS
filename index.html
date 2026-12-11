@@ -4037,9 +4037,9 @@
         renderAll();
         let assistantMessageToReveal = null;
         try {
-          // Die erste Nachricht sofort lokal sichern. Die Cloud-Synchronisierung
-          // erfolgt gesammelt nach der lokalen Antwort und blockiert die KI nicht.
-          persistLocalCache();
+          // Die erste Nachricht lokal sichern, wenn der Nutzer die Zusatzkopie erlaubt hat.
+          // Eine ältere, noch nicht synchronisierte Kopie wird ohne Einwilligung nicht überschrieben.
+          persistLocalCache({ preserveExisting: !preferences.localHistoryConsent });
           if (attachments.some(item => item.kind !== 'text')) {
             throw new Error('Die lokale LiveOS-KI kann nur Text- und Code-Dateien verarbeiten. Bitte entferne Bild- oder PDF-Anhänge.');
           }
