@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "liveos-shell-v40";
+const CACHE_NAME = "liveos-shell-v41";
 const SHELL_FILES = [
   "./index.html",
   "./search.html",
@@ -7,7 +7,9 @@ const SHELL_FILES = [
   "./assets/liveos-icon.svg",
   "./assets/liveos-icon-192.png",
   "./assets/liveos-local-ai.js",
-  "./assets/liveos-ai-worker.js"
+  "./assets/liveos-ai-worker.js",
+  "./rechtliches.html",
+  "./assets/legal.css"
 ];
 
 self.addEventListener("install", event => {
@@ -47,14 +49,20 @@ self.addEventListener("fetch", event => {
         if (response && response.ok) {
           const key = url.pathname.endsWith("/search.html")
             ? new URL("./search.html", self.registration.scope).href
-            : new URL("./index.html", self.registration.scope).href;
+            : url.pathname.endsWith("/rechtliches.html")
+              ? new URL("./rechtliches.html", self.registration.scope).href
+              : new URL("./index.html", self.registration.scope).href;
           await cache.put(key, response.clone());
           return response;
         }
       } catch {
         // Use the cached shell when navigation has no network connection.
       }
-      const fallback = url.pathname.endsWith("/search.html") ? "./search.html" : "./index.html";
+      const fallback = url.pathname.endsWith("/search.html")
+        ? "./search.html"
+        : url.pathname.endsWith("/rechtliches.html")
+          ? "./rechtliches.html"
+          : "./index.html";
       const cached = await cache.match(new URL(fallback, self.registration.scope).href);
       if (cached) return cached;
       return new Response("LiveOS ist offline. Bitte verbinde dich erneut mit dem Internet.", {
