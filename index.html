@@ -3883,7 +3883,7 @@
             renderAll();
           } catch (error) {
             console.error('LiveOS initial UI rendering failed:', error);
-            showToast('LiveOS wurde geöffnet, aber ein Teil des Verlaufs konnte nicht angezeigt werden.');
+            showToast('LiveOS konnte einen Bereich beim Start nicht darstellen: ' + (error?.message || 'Unbekannter Darstellungsfehler'));
           }
 
           const metaName = user.user_metadata?.display_name;
